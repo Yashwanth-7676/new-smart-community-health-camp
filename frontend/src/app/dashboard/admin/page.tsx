@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -8,16 +8,23 @@ import {
   CalendarClock,
   CalendarPlus,
   HeartHandshake,
-  RefreshCw,
+  QrCode,
   Stethoscope,
   Tent,
   Users,
 } from "lucide-react";
+import {
+  CommandCenterShell,
+  type CommandCenterStatCardData,
+} from "@/components/command-center";
+import {
+  buildCampCommandZones,
+  toCampChoice,
+} from "@/components/command-center/buildCampCommandZones";
 import { Badge } from "@/components/data-display/Badge";
 import { Alert } from "@/components/feedback/Alert";
 import { EmptyState, Skeleton } from "@/components/feedback/States";
 import { useToast } from "@/components/feedback/Toast";
-import { Button } from "@/components/ui/Button";
 import { StatCard } from "@/components/ui/Cards";
 import { GlassCard } from "@/components/ui/GlassCard";
 import {
@@ -26,28 +33,74 @@ import {
   fetchAuditLogs,
 } from "@/services/admin.service";
 import { extractApiErrorMessage } from "@/services/api-client";
+import {
+  fetchCampOperationsList,
+  fetchCampOperationsWorkspace,
+  transitionCampLifecycle,
+  updateCampChecklistItem,
+} from "@/services/camp-operations.service";
 import type { AdminOverview, AuditLogItem, HealthCampItem } from "@/types/auth";
+import type {
+  CampOperationItem,
+  CampOperationsWorkspaceResponse,
+} from "@/types/camp-operations";
 
 export default function AdminOverviewPage() {
   const { pushToast } = useToast();
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [recentCamps, setRecentCamps] = useState<HealthCampItem[]>([]);
   const [recentLogs, setRecentLogs] = useState<AuditLogItem[]>([]);
+  const [opsCamps, setOpsCamps] = useState<CampOperationItem[]>([]);
+  const [selectedCampId, setSelectedCampId] = useState<string>("");
+  const [workspace, setWorkspace] = useState<CampOperationsWorkspaceResponse | null>(
+    null
+  );
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const loadWorkspace = useCallback(async (campId: string) => {
+    if (!campId) {
+      setWorkspace(null);
+      return;
+    }
+    try {
+      const ws = await fetchCampOperationsWorkspace(campId);
+      setWorkspace(ws);
+    } catch {
+      setWorkspace(null);
+    }
+  }, []);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [ov, camps, logs] = await Promise.all([
+      const [ov, camps, logs, opsRes] = await Promise.all([
         fetchAdminOverview(),
         fetchAdminCamps({ page: 1, page_size: 4 }),
         fetchAuditLogs({ page: 1, page_size: 5 }),
+        fetchCampOperationsList({ page: 1, page_size: 10 }).catch(() => null),
       ]);
       setOverview(ov);
       setRecentCamps(camps.items);
       setRecentLogs(logs.items);
+
+      const opsItems = opsRes?.items ?? [];
+      setOpsCamps(opsItems);
+
+      const preferredCamp =
+        opsItems.find((c) => c.id === selectedCampId) ??
+        opsItems.find((c) => c.lifecycle_state === "IN_PROGRESS") ??
+        opsItems.find((c) => c.lifecycle_state === "REGISTRATION_OPEN") ??
+        opsItems[0];
+
+      if (preferredCamp) {
+        setSelectedCampId(preferredCamp.id);
+        await loadWorkspace(preferredCamp.id);
+      } else {
+        setWorkspace(null);
+      }
     } catch (err) {
       const msg = extractApiErrorMessage(err);
       setErrorMsg(msg);
@@ -55,55 +108,196 @@ export default function AdminOverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [pushToast]);
+  }, [loadWorkspace, pushToast, selectedCampId]);
 
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+    // Initial load triggers telemetry hydration; camp switching loads workspace independently.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSelectCamp = async (campId: string) => {
+    setSelectedCampId(campId);
+    await loadWorkspace(campId);
+  };
+
+  const activeCamp = useMemo(
+    () =>
+      workspace?.camp ??
+      opsCamps.find((c) => c.id === selectedCampId) ??
+      opsCamps[0] ??
+      null,
+    [opsCamps, selectedCampId, workspace]
+  );
+
+  const handleToggleRegistrationGate = useCallback(
+    async (nextOpen: boolean) => {
+      if (!activeCamp) return;
+      const action = nextOpen ? "open_registration" : "close_registration";
+      setBusyActionId("reg-gate");
+      try {
+        await transitionCampLifecycle(activeCamp.id, action);
+        pushToast({
+          title: nextOpen ? "Camp registration opened" : "Camp registration closed",
+          tone: "success",
+        });
+        await loadData();
+      } catch (err) {
+        pushToast({
+          title: "Cannot change registration state",
+          description: extractApiErrorMessage(err),
+          tone: "error",
+        });
+      } finally {
+        setBusyActionId(null);
+      }
+    },
+    [activeCamp, loadData, pushToast]
+  );
+
+  const handleToggleChecklist = useCallback(
+    async (itemId: string, nextCompleted: boolean) => {
+      if (!activeCamp) return;
+      setBusyActionId(itemId);
+      try {
+        await updateCampChecklistItem(activeCamp.id, itemId, {
+          is_completed: nextCompleted,
+        });
+        await loadWorkspace(activeCamp.id);
+        pushToast({
+          title: nextCompleted ? "Checkpoint completed" : "Checkpoint reopened",
+          tone: "success",
+        });
+      } catch (err) {
+        pushToast({
+          title: "Checklist update failed",
+          description: extractApiErrorMessage(err),
+          tone: "error",
+        });
+      } finally {
+        setBusyActionId(null);
+      }
+    },
+    [activeCamp, loadWorkspace, pushToast]
+  );
 
   const pendingTotal =
     (overview?.pending_doctors ?? 0) + (overview?.pending_organizers ?? 0);
 
+  const zones = useMemo(
+    () =>
+      buildCampCommandZones({
+        roleScope: "ADMIN",
+        camp: activeCamp,
+        workspace,
+        totals: {
+          totalCamps: overview?.total_camps ?? 0,
+          ongoingCamps: overview?.ongoing_camps ?? 0,
+          upcomingCamps: overview?.upcoming_camps ?? 0,
+          primaryPopulationLabel: "Registered Patients",
+          primaryPopulationValue: overview?.total_patients ?? 0,
+          doctorsCount: overview?.verified_doctors ?? 0,
+          pendingDoctorsCount: overview?.pending_doctors ?? 0,
+          volunteersCount: overview?.active_volunteers ?? 0,
+          appointmentsOrPendingCount: overview?.total_appointments ?? 0,
+          appointmentsOrPendingLabel: "Total Appointments",
+        },
+        busyActionId,
+        onToggleRegistrationGate: handleToggleRegistrationGate,
+        onToggleChecklistItem: handleToggleChecklist,
+      }),
+    [
+      activeCamp,
+      busyActionId,
+      handleToggleChecklist,
+      handleToggleRegistrationGate,
+      overview,
+      workspace,
+    ]
+  );
+
+  const floatingStats: CommandCenterStatCardData[] = useMemo(
+    () => [
+      {
+        id: "stat-patients",
+        label: "Patients",
+        value: String(overview?.total_patients ?? 0),
+        statusLabel: "Registered",
+        tone: "cyan",
+        zoneId: "overview",
+        icon: <Users className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "stat-checkin",
+        label: "Camp Enrollment",
+        value: activeCamp
+          ? `${activeCamp.registered_count}/${activeCamp.max_capacity}`
+          : String(overview?.total_camps ?? 0),
+        statusLabel: activeCamp ? `${activeCamp.attended_count} Checked In` : "Camps",
+        tone: "emerald",
+        zoneId: "registration",
+        icon: <QrCode className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "stat-doctors",
+        label: "Doctors",
+        value: String(overview?.verified_doctors ?? 0),
+        statusLabel:
+          (overview?.pending_doctors ?? 0) > 0
+            ? `${overview?.pending_doctors} Pending`
+            : "Verified",
+        tone: (overview?.pending_doctors ?? 0) > 0 ? "amber" : "blue",
+        zoneId: "consultation",
+        icon: <Stethoscope className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "stat-volunteers",
+        label: "Volunteers",
+        value: String(overview?.active_volunteers ?? 0),
+        statusLabel: `${overview?.total_appointments ?? 0} Appts`,
+        tone: "cyan",
+        zoneId: "waiting",
+        icon: <HeartHandshake className="h-3.5 w-3.5" />,
+      },
+    ],
+    [activeCamp, overview]
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Badge label="REAL-TIME DATABASE TELEMETRY" tone="cyan" dot />
-          <h1 className="text-page-title mt-2">Command Center Overview</h1>
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          loading={loading}
-          leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-          onClick={() => void loadData()}
-        >
-          Refresh Telemetry
-        </Button>
-      </div>
-
-      {errorMsg ? (
-        <Alert variant="error" title="Database Query Error" description={errorMsg} />
-      ) : null}
-
-      {pendingTotal > 0 ? (
-        <Alert
-          variant="warning"
-          title={`${pendingTotal} Credential Application${pendingTotal > 1 ? "s" : ""} Awaiting Review`}
-          description={`${overview?.pending_doctors ?? 0} pending doctor(s) and ${overview?.pending_organizers ?? 0} pending organizer(s).`}
-          action={
-            <Link
-              href="/dashboard/admin/medical-operations"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-triage-amber/40 bg-triage-amber/15 px-3 text-xs font-semibold text-amber-200 transition hover:bg-triage-amber/25"
-            >
-              <span>Open Approval Center</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          }
-        />
-      ) : null}
-
-      {/* 6 Required KPI Cards */}
+    <CommandCenterShell
+      badgeLabel="REAL-TIME DATABASE TELEMETRY"
+      badgeTone="cyan"
+      title="Camp Command Center"
+      subtitle="Inspect camp zones, verify clinician readiness, and monitor real-time operations across all community venues."
+      loading={loading}
+      hasData={Boolean(overview)}
+      errorMsg={errorMsg}
+      onRefresh={() => void loadData()}
+      camps={opsCamps.map(toCampChoice)}
+      selectedCampId={activeCamp?.id}
+      onSelectCamp={(id) => void handleSelectCamp(id)}
+      zones={zones}
+      floatingStats={floatingStats}
+      topAlert={
+        pendingTotal > 0 ? (
+          <Alert
+            variant="warning"
+            title={`${pendingTotal} Credential Application${pendingTotal > 1 ? "s" : ""} Awaiting Review`}
+            description={`${overview?.pending_doctors ?? 0} pending doctor(s) and ${overview?.pending_organizers ?? 0} pending organizer(s).`}
+            action={
+              <Link
+                href="/dashboard/admin/medical-operations"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-triage-amber/40 bg-triage-amber/15 px-3 text-xs font-semibold text-amber-200 transition hover:bg-triage-amber/25"
+              >
+                <span>Open Approval Center</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            }
+          />
+        ) : null
+      }
+    >
+      {/* Flat Glass KPI Summary Row */}
       {loading && !overview ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -120,7 +314,7 @@ export default function AdminOverviewPage() {
             label="Total Registered Patients"
             value={String(overview?.total_patients ?? 0)}
             icon={<Users className="h-4 w-4" />}
-            supportingText="Patient accounts recorded in PostgreSQL/DB"
+            supportingText="Patient accounts recorded in database"
           />
           <StatCard
             label="Total Verified Doctors"
@@ -155,7 +349,7 @@ export default function AdminOverviewPage() {
         </div>
       )}
 
-      {/* Operational Panels */}
+      {/* Flat Operational Lists & Audit Activity */}
       <div className="grid gap-6 lg:grid-cols-2">
         <GlassCard className="space-y-4">
           <div className="flex items-center justify-between">
@@ -247,6 +441,6 @@ export default function AdminOverviewPage() {
           )}
         </GlassCard>
       </div>
-    </div>
+    </CommandCenterShell>
   );
 }

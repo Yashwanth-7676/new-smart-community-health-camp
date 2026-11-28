@@ -1,9 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Activity, ShieldCheck } from "lucide-react";
 import type { Shared3DSceneKind } from "@/components/3d/core/Scene3DShellInner";
+import {
+  CampSite2DFallback,
+  type Camp2DZoneSummary,
+} from "@/components/3d/scenes/CampSite2DFallback";
+import type { CampSiteZoneStatusMap } from "@/components/3d/scenes/CampSiteScene3D";
+import type { CampZoneId } from "@/components/command-center/types";
 import { cn } from "@/components/ui/cn";
 import { use3DRuntime } from "@/hooks/use3DRuntime";
 
@@ -26,6 +32,11 @@ const LazyScene3DInner = dynamic(() => import("@/components/3d/core/Scene3DShell
 interface Scene3DShellProps {
   scene: Shared3DSceneKind;
   scrollLinked?: boolean;
+  activeZone?: CampZoneId;
+  onSelectZone?: (zone: CampZoneId) => void;
+  zoneTones?: CampSiteZoneStatusMap;
+  camp2DZones?: Camp2DZoneSummary[];
+  prefer2DOnMobile?: boolean;
   ariaLabel?: string;
   decorative?: boolean;
   className?: string;
@@ -81,6 +92,11 @@ function StaticCssGradientFallback({
 export function Scene3DShell({
   scene,
   scrollLinked = false,
+  activeZone = "overview",
+  onSelectZone,
+  zoneTones,
+  camp2DZones,
+  prefer2DOnMobile = true,
   ariaLabel = "Interactive 3D healthcare visualization",
   decorative = false,
   className,
@@ -88,18 +104,29 @@ export function Scene3DShell({
   const containerRef = useRef<HTMLDivElement>(null);
   const profile = use3DRuntime(containerRef);
   const [contextLost, setContextLost] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isCampMobileFallback =
+    scene === "camp" && prefer2DOnMobile && profile.deviceTier === "mobile";
 
   const useStaticFallback =
     !profile.webglSupported ||
     profile.isLowEndDevice ||
     profile.reducedMotion ||
-    contextLost;
+    contextLost ||
+    isCampMobileFallback;
 
   const reasonLabel = profile.reducedMotion
     ? "Reduced-Motion Static View"
-    : profile.isLowEndDevice
-      ? "Power-Saving Static View"
-      : "Accessible Gradient View";
+    : isCampMobileFallback
+      ? "Mobile 2D Camp Map"
+      : profile.isLowEndDevice
+        ? "Power-Saving Static View"
+        : "Accessible Gradient View";
 
   return (
     <div
@@ -110,13 +137,30 @@ export function Scene3DShell({
       className={cn("relative h-full w-full overflow-hidden", className)}
     >
       {useStaticFallback ? (
-        <StaticCssGradientFallback decorative={decorative} reasonLabel={reasonLabel} />
-      ) : (
+        scene === "camp" ? (
+          <CampSite2DFallback
+            activeZone={activeZone}
+            onSelectZone={onSelectZone}
+            zones={camp2DZones}
+            reasonLabel={reasonLabel}
+          />
+        ) : (
+          <StaticCssGradientFallback decorative={decorative} reasonLabel={reasonLabel} />
+        )
+      ) : mounted ? (
         <LazyScene3DInner
           scene={scene}
           profile={profile}
           scrollLinked={scrollLinked}
+          activeZone={activeZone}
+          onSelectZone={onSelectZone}
+          zoneTones={zoneTones}
           onContextLost={() => setContextLost(true)}
+        />
+      ) : (
+        <StaticCssGradientFallback
+          decorative={decorative}
+          reasonLabel="Initializing View"
         />
       )}
     </div>

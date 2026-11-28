@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -11,35 +11,90 @@ import {
   HandHelping,
   MapPin,
   PlusCircle,
-  RefreshCw,
+  QrCode,
   Stethoscope,
   Tent,
   Users,
 } from "lucide-react";
+import {
+  CommandCenterShell,
+  type CommandCenterStatCardData,
+} from "@/components/command-center";
+import {
+  buildCampCommandZones,
+  toCampChoice,
+} from "@/components/command-center/buildCampCommandZones";
 import { Badge } from "@/components/data-display/Badge";
 import { ProgressBar } from "@/components/data-display/ProgressIndicators";
-import { Alert } from "@/components/feedback/Alert";
 import { Skeleton } from "@/components/feedback/States";
 import { useToast } from "@/components/feedback/Toast";
 import { Button } from "@/components/ui/Button";
 import { StatCard } from "@/components/ui/Cards";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { extractApiErrorMessage } from "@/services/api-client";
+import {
+  fetchCampOperationsList,
+  fetchCampOperationsWorkspace,
+  transitionCampLifecycle,
+  updateCampChecklistItem,
+} from "@/services/camp-operations.service";
 import { fetchOrganizerOverview } from "@/services/organizer.service";
+import type {
+  CampOperationItem,
+  CampOperationsWorkspaceResponse,
+} from "@/types/camp-operations";
 import type { OrganizerOverview } from "@/types/organizer";
 
 export default function OrganizerOverviewPage() {
   const { pushToast } = useToast();
   const [overview, setOverview] = useState<OrganizerOverview | null>(null);
+  const [opsCamps, setOpsCamps] = useState<CampOperationItem[]>([]);
+  const [selectedCampId, setSelectedCampId] = useState<string>("");
+  const [workspace, setWorkspace] = useState<CampOperationsWorkspaceResponse | null>(
+    null
+  );
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const loadWorkspace = useCallback(async (campId: string) => {
+    if (!campId) {
+      setWorkspace(null);
+      return;
+    }
+    try {
+      const ws = await fetchCampOperationsWorkspace(campId);
+      setWorkspace(ws);
+    } catch {
+      setWorkspace(null);
+    }
+  }, []);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const data = await fetchOrganizerOverview();
+      const [data, opsRes] = await Promise.all([
+        fetchOrganizerOverview(),
+        fetchCampOperationsList({ page: 1, page_size: 10 }).catch(() => null),
+      ]);
       setOverview(data);
+
+      const opsItems = opsRes?.items ?? [];
+      setOpsCamps(opsItems);
+
+      const preferredCamp =
+        opsItems.find((c) => c.id === selectedCampId) ??
+        opsItems.find((c) => c.lifecycle_state === "IN_PROGRESS") ??
+        opsItems.find((c) => c.lifecycle_state === "REGISTRATION_OPEN") ??
+        opsItems[0];
+
+      if (preferredCamp) {
+        setSelectedCampId(preferredCamp.id);
+        await loadWorkspace(preferredCamp.id);
+      } else {
+        setWorkspace(null);
+      }
     } catch (err) {
       const msg = extractApiErrorMessage(err);
       setErrorMsg(msg);
@@ -51,11 +106,78 @@ export default function OrganizerOverviewPage() {
     } finally {
       setLoading(false);
     }
-  }, [pushToast]);
+  }, [loadWorkspace, pushToast, selectedCampId]);
 
   useEffect(() => {
     void loadOverview();
-  }, [loadOverview]);
+    // Initial hydration runs once on mount; camp switcher updates workspace separately.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSelectCamp = async (campId: string) => {
+    setSelectedCampId(campId);
+    await loadWorkspace(campId);
+  };
+
+  const activeCamp = useMemo(
+    () =>
+      workspace?.camp ??
+      opsCamps.find((c) => c.id === selectedCampId) ??
+      opsCamps[0] ??
+      null,
+    [opsCamps, selectedCampId, workspace]
+  );
+
+  const handleToggleRegistrationGate = useCallback(
+    async (nextOpen: boolean) => {
+      if (!activeCamp) return;
+      const action = nextOpen ? "open_registration" : "close_registration";
+      setBusyActionId("reg-gate");
+      try {
+        await transitionCampLifecycle(activeCamp.id, action);
+        pushToast({
+          title: nextOpen ? "Camp registration opened" : "Camp registration closed",
+          tone: "success",
+        });
+        await loadOverview();
+      } catch (err) {
+        pushToast({
+          title: "Cannot change registration state",
+          description: extractApiErrorMessage(err),
+          tone: "error",
+        });
+      } finally {
+        setBusyActionId(null);
+      }
+    },
+    [activeCamp, loadOverview, pushToast]
+  );
+
+  const handleToggleChecklist = useCallback(
+    async (itemId: string, nextCompleted: boolean) => {
+      if (!activeCamp) return;
+      setBusyActionId(itemId);
+      try {
+        await updateCampChecklistItem(activeCamp.id, itemId, {
+          is_completed: nextCompleted,
+        });
+        await loadWorkspace(activeCamp.id);
+        pushToast({
+          title: nextCompleted ? "Checkpoint completed" : "Checkpoint reopened",
+          tone: "success",
+        });
+      } catch (err) {
+        pushToast({
+          title: "Checklist update failed",
+          description: extractApiErrorMessage(err),
+          tone: "error",
+        });
+      } finally {
+        setBusyActionId(null);
+      }
+    },
+    [activeCamp, loadWorkspace, pushToast]
+  );
 
   const todayLabel = new Date().toLocaleDateString(undefined, {
     weekday: "long",
@@ -64,87 +186,155 @@ export default function OrganizerOverviewPage() {
     day: "numeric",
   });
 
-  return (
-    <div className="space-y-6">
-      {/* Command Center Welcome Banner */}
-      <GlassCard variant="floating" className="p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge label="APPROVED ORGANIZER" tone="emerald" dot />
-              {overview?.organization_type ? (
-                <Badge label={overview.organization_type} tone="cyan" />
-              ) : null}
-            </div>
-            <h1 className="text-page-title">
-              {overview?.organization_name ?? "Health Camp Operations Center"}
-            </h1>
-            <p className="text-sm text-ink-secondary">
-              Managed by {overview?.organizer_name ?? "Organizer"} · {todayLabel}
-            </p>
-            <div className="max-w-sm pt-1">
-              <ProgressBar
-                label="Organization Profile Completion"
-                value={overview?.profile_completion_percent ?? 0}
-                tone="cyan"
-              />
-            </div>
-          </div>
+  const zones = useMemo(
+    () =>
+      buildCampCommandZones({
+        roleScope: "ORGANIZER",
+        camp: activeCamp,
+        workspace,
+        totals: {
+          totalCamps: overview?.total_camps ?? 0,
+          ongoingCamps: overview?.ongoing_camps ?? 0,
+          upcomingCamps: overview?.upcoming_camps ?? 0,
+          primaryPopulationLabel: "Camp Registrations",
+          primaryPopulationValue: overview?.total_registrations ?? 0,
+          doctorsCount: overview?.assigned_doctors ?? 0,
+          volunteersCount: overview?.assigned_volunteers ?? 0,
+          appointmentsOrPendingCount: overview?.pending_registrations ?? 0,
+          appointmentsOrPendingLabel: "Pending Attendance",
+        },
+        busyActionId,
+        onToggleRegistrationGate: handleToggleRegistrationGate,
+        onToggleChecklistItem: handleToggleChecklist,
+      }),
+    [
+      activeCamp,
+      busyActionId,
+      handleToggleChecklist,
+      handleToggleRegistrationGate,
+      overview,
+      workspace,
+    ]
+  );
 
+  const floatingStats: CommandCenterStatCardData[] = useMemo(
+    () => [
+      {
+        id: "org-stat-camps",
+        label: "Managed Camps",
+        value: String(overview?.total_camps ?? 0),
+        statusLabel: `${overview?.ongoing_camps ?? 0} Ongoing`,
+        tone: (overview?.ongoing_camps ?? 0) > 0 ? "emerald" : "cyan",
+        zoneId: "overview",
+        icon: <Tent className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "org-stat-regs",
+        label: "Registrations",
+        value: activeCamp
+          ? `${activeCamp.registered_count}/${activeCamp.max_capacity}`
+          : String(overview?.total_registrations ?? 0),
+        statusLabel: `${overview?.pending_registrations ?? 0} Pending`,
+        tone: (overview?.pending_registrations ?? 0) > 0 ? "amber" : "cyan",
+        zoneId: "registration",
+        icon: <QrCode className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "org-stat-docs",
+        label: "Doctors Rostered",
+        value: String(overview?.assigned_doctors ?? 0),
+        statusLabel: "Verified Staff",
+        tone: "blue",
+        zoneId: "consultation",
+        icon: <Stethoscope className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "org-stat-vols",
+        label: "Volunteers",
+        value: String(overview?.assigned_volunteers ?? 0),
+        statusLabel: "Field Support",
+        tone: "emerald",
+        zoneId: "waiting",
+        icon: <HandHelping className="h-3.5 w-3.5" />,
+      },
+    ],
+    [activeCamp, overview]
+  );
+
+  return (
+    <CommandCenterShell
+      badgeLabel={
+        overview?.organization_type
+          ? `APPROVED ORGANIZER · ${overview.organization_type}`
+          : "APPROVED ORGANIZER"
+      }
+      badgeTone="emerald"
+      title={overview?.organization_name ?? "Health Camp Operations Center"}
+      subtitle={`Managed by ${overview?.organizer_name ?? "Organizer"} · ${todayLabel}`}
+      loading={loading}
+      hasData={Boolean(overview)}
+      errorMsg={errorMsg}
+      onRefresh={() => void loadOverview()}
+      camps={opsCamps.map(toCampChoice)}
+      selectedCampId={activeCamp?.id}
+      onSelectCamp={(id) => void handleSelectCamp(id)}
+      zones={zones}
+      floatingStats={floatingStats}
+      headerActions={
+        <Link href="/dashboard/organizer/camps/new">
           <Button
             size="sm"
-            variant="outline"
-            loading={loading}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            onClick={() => void loadOverview()}
+            variant="primary"
+            leftIcon={<PlusCircle className="h-3.5 w-3.5" />}
           >
-            Refresh
+            Create Camp
           </Button>
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-2.5 border-t border-white/10 pt-5">
-          <Link href="/dashboard/organizer/camps/new">
-            <Button
-              size="sm"
-              variant="primary"
-              leftIcon={<PlusCircle className="h-4 w-4" />}
-            >
-              Create Health Camp
-            </Button>
-          </Link>
-          <Link href="/dashboard/organizer/doctors">
-            <Button
-              size="sm"
-              variant="secondary"
-              leftIcon={<Stethoscope className="h-4 w-4" />}
-            >
-              Coordinate Doctors
-            </Button>
-          </Link>
-          <Link href="/dashboard/organizer/attendance">
-            <Button
-              size="sm"
-              variant="outline"
-              leftIcon={<CheckCircle2 className="h-4 w-4" />}
-            >
-              Attendance Desk
-            </Button>
-          </Link>
-          <Link href="/dashboard/organizer/analytics">
-            <Button
-              size="sm"
-              variant="outline"
-              leftIcon={<Activity className="h-4 w-4" />}
-            >
-              Camp Analytics
-            </Button>
-          </Link>
+        </Link>
+      }
+    >
+      {/* Flat Profile Readiness & Quick Actions Bar */}
+      <GlassCard className="p-5 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="w-full max-w-md">
+            <ProgressBar
+              label="Organization Profile Completion"
+              value={overview?.profile_completion_percent ?? 0}
+              tone="cyan"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Link href="/dashboard/organizer/doctors">
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<Stethoscope className="h-4 w-4" />}
+              >
+                Coordinate Doctors
+              </Button>
+            </Link>
+            <Link href="/dashboard/organizer/attendance">
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<CheckCircle2 className="h-4 w-4" />}
+              >
+                Attendance Desk
+              </Button>
+            </Link>
+            <Link href="/dashboard/organizer/analytics">
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<Activity className="h-4 w-4" />}
+              >
+                Camp Analytics
+              </Button>
+            </Link>
+          </div>
         </div>
       </GlassCard>
 
-      {errorMsg ? <Alert variant="error" title={errorMsg} /> : null}
-
-      {/* 8 Real KPI Cards */}
+      {/* 8 Real KPI Cards in Flat Glass Cards */}
       {loading && !overview ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -204,9 +394,9 @@ export default function OrganizerOverviewPage() {
         </div>
       ) : null}
 
+      {/* Flat Operational Schedules & Feeds */}
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Upcoming & Active Camps */}
           <GlassCard className="space-y-4 p-6 lg:col-span-7">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h2 className="font-display text-base font-bold text-ink-primary">
@@ -266,7 +456,6 @@ export default function OrganizerOverviewPage() {
             )}
           </GlassCard>
 
-          {/* Operational Feeds */}
           <div className="space-y-5 lg:col-span-5">
             <GlassCard className="space-y-3 p-5">
               <div className="flex items-center justify-between">
@@ -357,6 +546,6 @@ export default function OrganizerOverviewPage() {
           </div>
         </div>
       ) : null}
-    </div>
+    </CommandCenterShell>
   );
 }

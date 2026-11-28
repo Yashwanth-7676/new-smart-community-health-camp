@@ -18,6 +18,8 @@ export {
   DEMO_GLOBE_NODES,
   HealthcareGlobe,
 } from "@/components/3d/scenes/HealthcareGlobe";
+export { CampSite2DFallback } from "@/components/3d/scenes/CampSite2DFallback";
+export { CampSiteScene3D } from "@/components/3d/scenes/CampSiteScene3D";
 export { FloatingGlassClinicScene } from "@/components/3d/scenes/FloatingGlassClinicScene";
 export { HumanAnatomyScene } from "@/components/3d/scenes/HumanAnatomyScene";
 export { MedicalHeroScene } from "@/components/3d/scenes/MedicalHeroScene";
