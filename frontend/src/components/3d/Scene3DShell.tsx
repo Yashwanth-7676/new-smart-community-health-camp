@@ -1,0 +1,124 @@
+"use client";
+
+import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { Activity, ShieldCheck } from "lucide-react";
+import type { Shared3DSceneKind } from "@/components/3d/core/Scene3DShellInner";
+import { cn } from "@/components/ui/cn";
+import { use3DRuntime } from "@/hooks/use3DRuntime";
+
+const LazyScene3DInner = dynamic(() => import("@/components/3d/core/Scene3DShellInner"), {
+  ssr: false,
+  loading: () => (
+    <div className="relative h-full w-full overflow-hidden bg-midnight">
+      <div
+        aria-hidden="true"
+        className="bg-hero-radial pointer-events-none absolute inset-0"
+      />
+      <div
+        aria-hidden="true"
+        className="bg-telemetry-grid pointer-events-none absolute inset-0 opacity-50"
+      />
+    </div>
+  ),
+});
+
+interface Scene3DShellProps {
+  scene: Shared3DSceneKind;
+  scrollLinked?: boolean;
+  ariaLabel?: string;
+  decorative?: boolean;
+  className?: string;
+}
+
+function StaticCssGradientFallback({
+  decorative = false,
+  reasonLabel,
+}: {
+  decorative?: boolean;
+  reasonLabel: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-midnight",
+        !decorative && "p-6 text-center"
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_35%_30%,rgba(0,217,255,0.22),transparent_55%),radial-gradient(circle_at_75%_70%,rgba(37,99,235,0.24),transparent_60%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="bg-telemetry-grid pointer-events-none absolute inset-0 opacity-60"
+      />
+      {!decorative ? (
+        <div className="relative flex flex-col items-center gap-3">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-neon-cyan/35 bg-surface/80 text-neon-cyan shadow-cyan-glow">
+            <Activity className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <p className="font-display text-sm font-semibold text-ink-primary">
+            PulseCamp Spatial Healthcare View
+          </p>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-clinical-emerald/35 bg-clinical-emerald/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            {reasonLabel}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Shared R3F/Drei 3D Scene Shell:
+ * - Dynamically loaded client-only (`ssr: false`)
+ * - DPR capped at `[1, 2]` (lighter on tablet/mobile)
+ * - Paused automatically when browser tab is hidden or scrolled off-screen
+ * - Renders static CSS gradient fallback for no-WebGL, low-end devices, and `prefers-reduced-motion`
+ */
+export function Scene3DShell({
+  scene,
+  scrollLinked = false,
+  ariaLabel = "Interactive 3D healthcare visualization",
+  decorative = false,
+  className,
+}: Scene3DShellProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const profile = use3DRuntime(containerRef);
+  const [contextLost, setContextLost] = useState(false);
+
+  const useStaticFallback =
+    !profile.webglSupported ||
+    profile.isLowEndDevice ||
+    profile.reducedMotion ||
+    contextLost;
+
+  const reasonLabel = profile.reducedMotion
+    ? "Reduced-Motion Static View"
+    : profile.isLowEndDevice
+      ? "Power-Saving Static View"
+      : "Accessible Gradient View";
+
+  return (
+    <div
+      ref={containerRef}
+      role={decorative ? undefined : "region"}
+      aria-label={decorative ? undefined : ariaLabel}
+      aria-hidden={decorative ? "true" : undefined}
+      className={cn("relative h-full w-full overflow-hidden", className)}
+    >
+      {useStaticFallback ? (
+        <StaticCssGradientFallback decorative={decorative} reasonLabel={reasonLabel} />
+      ) : (
+        <LazyScene3DInner
+          scene={scene}
+          profile={profile}
+          scrollLinked={scrollLinked}
+          onContextLost={() => setContextLost(true)}
+        />
+      )}
+    </div>
+  );
+}

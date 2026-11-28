@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Building2, MapPin, Stethoscope, Users } from "lucide-react";
 import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { TiltCard } from "@/components/ui/TiltCard";
 import { usePublicOverview } from "@/hooks/usePublicOverview";
 import { fadeSlideUp, staggerContainer, viewportReveal } from "@/lib/animation/motion";
 
@@ -74,20 +74,20 @@ export function ImpactStatsSection() {
             const Icon = stat.icon;
             return (
               <motion.div key={stat.key} variants={fadeSlideUp}>
-                <GlassCard variant="interactive" className="h-full p-5">
+                <TiltCard variant="interactive" className="h-full p-5">
                   <div className="flex items-start justify-between gap-3">
                     <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                       {stat.label}
                     </span>
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neon-cyan/25 bg-neon-cyan/10 text-neon-cyan">
-                      <Icon className="h-4 w-4" />
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </div>
                   <p className="text-clinical-value mt-4 text-2xl font-bold text-ink-primary">
                     {loading ? "..." : "Pending Live DB"}
                   </p>
                   <p className="mt-1.5 text-xs text-ink-muted">{stat.note}</p>
-                </GlassCard>
+                </TiltCard>
               </motion.div>
             );
           })}

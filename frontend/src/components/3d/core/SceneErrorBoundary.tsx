@@ -6,6 +6,7 @@ import { Fallback3DVisual } from "@/components/3d/core/Fallback3DVisual";
 interface Props {
   children: ReactNode;
   fallbackTitle?: string;
+  fallback?: ReactNode;
 }
 
 interface State {
@@ -29,6 +30,10 @@ export class SceneErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      if (this.props.fallback !== undefined) {
+        return this.props.fallback;
+      }
+
       return (
         <Fallback3DVisual
           title={this.props.fallbackTitle ?? "3D Viewport Recovered"}

@@ -1,19 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Globe2 } from "lucide-react";
-import { Medical3DLoader } from "@/components/3d/core/Medical3DLoader";
+import { Scene3DShell } from "@/components/3d/Scene3DShell";
 import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { fadeSlideUp, viewportReveal } from "@/lib/animation/motion";
-
-const LazyGlobe3D = dynamic(() => import("@/components/3d/Landing3DCanvas"), {
-  ssr: false,
-  loading: () => <Medical3DLoader label="Loading Network Globe..." />,
-});
 
 export function CommunityImpactSection() {
   return (
@@ -43,18 +38,19 @@ export function CommunityImpactSection() {
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link
+              <GlowButton
                 href="/auth/register"
-                className="inline-flex h-11 items-center gap-2 rounded-xl border border-neon-cyan/40 bg-electric-blue px-5 text-sm font-semibold text-white shadow-blue-glow transition hover:bg-blue-500"
+                variant="primary"
+                size="md"
+                rightIcon={<ArrowRight className="h-4 w-4" />}
               >
-                <span>Join as Organizer, Doctor, or Volunteer</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+                Join as Organizer, Doctor, or Volunteer
+              </GlowButton>
               <Link
                 href="/3d-showcase"
                 className="glass-control inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-ink-primary transition hover:border-neon-cyan/45 hover:text-neon-cyan"
               >
-                <Globe2 className="h-4 w-4 text-neon-cyan" />
+                <Globe2 className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
                 <span>Inspect 3D Network</span>
               </Link>
             </div>
@@ -71,7 +67,11 @@ export function CommunityImpactSection() {
               variant="floating"
               className="relative h-[340px] overflow-hidden p-0 sm:h-[420px]"
             >
-              <LazyGlobe3D variant="globe" />
+              <Scene3DShell
+                scene="globe"
+                ariaLabel="3D community healthcare network globe visualization"
+                className="h-full w-full rounded-2xl"
+              />
               <div className="pointer-events-none absolute left-4 top-4">
                 <Badge label="TEMPORARY DEMO HUB NODES" tone="cyan" dot />
               </div>

@@ -2,9 +2,9 @@
 
 import { motion } from "framer-motion";
 import { CalendarCheck, FileHeart, MapPinned, Stethoscope } from "lucide-react";
-import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TiltCard } from "@/components/ui/TiltCard";
 import { fadeSlideUp, staggerContainer, viewportReveal } from "@/lib/animation/motion";
 
 const STEPS = [
@@ -42,16 +42,13 @@ export function HowItWorksSection() {
   return (
     <section className="py-16 sm:py-24">
       <PageContainer>
-        <div className="mx-auto max-w-2xl text-center">
-          <Badge label="HOW IT WORKS" tone="blue" />
-          <h2 className="text-page-title mt-3">
-            Four Clear Steps from Discovery to Care Continuity
-          </h2>
-          <p className="mt-2.5 text-sm text-ink-secondary sm:text-base">
-            Designed so patients, volunteers, and clinicians always know what happens
-            next.
-          </p>
-        </div>
+        <SectionHeading
+          badge="HOW IT WORKS"
+          badgeTone="blue"
+          align="center"
+          title="Four Clear Steps from Discovery to Care Continuity"
+          description="Designed so patients, volunteers, and clinicians always know what happens next."
+        />
 
         <motion.div
           variants={staggerContainer}
@@ -70,10 +67,10 @@ export function HowItWorksSection() {
             const Icon = item.icon;
             return (
               <motion.div key={item.step} variants={fadeSlideUp}>
-                <GlassCard variant="interactive" className="relative h-full p-6">
+                <TiltCard variant="interactive" className="relative h-full p-6">
                   <div className="flex items-center justify-between">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-neon-cyan/35 bg-obsidian text-neon-cyan shadow-cyan-glow">
-                      <Icon className="h-5 w-5" />
+                      <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="font-mono text-xs font-bold text-ink-muted">
                       STEP {item.step}
@@ -85,7 +82,7 @@ export function HowItWorksSection() {
                   <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
                     {item.description}
                   </p>
-                </GlassCard>
+                </TiltCard>
               </motion.div>
             );
           })}

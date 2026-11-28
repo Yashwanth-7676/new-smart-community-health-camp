@@ -2,9 +2,10 @@
 
 import { motion } from "framer-motion";
 import { Compass, HeartHandshake, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TiltCard } from "@/components/ui/TiltCard";
 import { fadeSlideUp, viewportReveal } from "@/lib/animation/motion";
 
 const MISSION_PILLARS = [
@@ -173,30 +174,26 @@ export function AboutMissionSection() {
             variants={fadeSlideUp}
             className="space-y-6 lg:col-span-7"
           >
-            <Badge label="ABOUT OUR MISSION" tone="blue" />
-            <h2 className="text-page-title">
-              Preventive Healthcare Should Never Depend on Distance or Paperwork.
-            </h2>
-            <p className="text-base leading-relaxed text-ink-secondary">
-              Millions of people rely on local health camps for vital screenings and
-              physician guidance—yet many camps still run on disconnected spreadsheets and
-              paper slips. PulseCamp unifies camp logistics, clinical workflows, and
-              patient health records into one calm, dependable digital foundation.
-            </p>
+            <SectionHeading
+              badge="ABOUT OUR MISSION"
+              badgeTone="blue"
+              title="Preventive Healthcare Should Never Depend on Distance or Paperwork."
+              description="Millions of people rely on local health camps for vital screenings and physician guidance—yet many camps still run on disconnected spreadsheets and paper slips. PulseCamp unifies camp logistics, clinical workflows, and patient health records into one calm, dependable digital foundation."
+            />
 
             <div className="grid gap-4 pt-2 sm:grid-cols-3">
               {MISSION_PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
-                  <GlassCard key={pillar.title} variant="subtle" className="p-4">
-                    <Icon className="h-5 w-5 text-neon-cyan" />
+                  <TiltCard key={pillar.title} variant="subtle" className="p-4">
+                    <Icon className="h-5 w-5 text-neon-cyan" aria-hidden="true" />
                     <h3 className="mt-3 font-display text-sm font-semibold text-ink-primary">
                       {pillar.title}
                     </h3>
                     <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
                       {pillar.description}
                     </p>
-                  </GlassCard>
+                  </TiltCard>
                 );
               })}
             </div>

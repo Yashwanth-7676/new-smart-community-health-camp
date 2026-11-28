@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { TiltCard } from "@/components/ui/TiltCard";
 import { HEALTHCARE_SERVICES } from "@/constants/landing";
 import { fadeSlideUp, staggerContainer, viewportReveal } from "@/lib/animation/motion";
 
@@ -29,16 +30,11 @@ export function HealthcareServicesSection({
   return (
     <section id="services" className="scroll-mt-24 py-16 sm:py-24">
       <PageContainer>
-        <div className="max-w-2xl space-y-3">
-          <Badge label="HEALTHCARE SERVICES" tone="cyan" />
-          <h2 className="text-page-title">
-            Clinical &amp; Community Programs Supported at Every Camp
-          </h2>
-          <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
-            Each service module activates based on the verified medical specialists and
-            volunteers rostered for a specific community camp.
-          </p>
-        </div>
+        <SectionHeading
+          badge="HEALTHCARE SERVICES"
+          title="Clinical & Community Programs Supported at Every Camp"
+          description="Each service module activates based on the verified medical specialists and volunteers rostered for a specific community camp."
+        />
 
         <motion.div
           variants={staggerContainer}
@@ -51,7 +47,7 @@ export function HealthcareServicesSection({
             const Icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
             return (
               <motion.div key={service.id} variants={fadeSlideUp}>
-                <GlassCard
+                <TiltCard
                   variant="interactive"
                   className="flex h-full flex-col justify-between p-6"
                 >
@@ -90,7 +86,7 @@ export function HealthcareServicesSection({
                       </Link>
                     )}
                   </div>
-                </GlassCard>
+                </TiltCard>
               </motion.div>
             );
           })}

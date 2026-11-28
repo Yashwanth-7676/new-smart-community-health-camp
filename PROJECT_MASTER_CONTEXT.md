@@ -127,10 +127,13 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 10. Environment Requirements & Design System
+## 10. Environment Requirements & Design System (Updated Stage UI-1)
 - **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
 - **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`.
-- **Design System (`frontend/src/styles/design-tokens.css`)**: Midnight (`#080d18`) dark glassmorphic UI with Electric Blue (`#2563eb`), Neon Cyan (`#00d9ff`), WCAG AA muted text (`#8b9bb4`), `Space Grotesk` / `Inter` / `JetBrains Mono`, and responsive WebGL 3D scenes (`HeroSection`, `HealthcareGlobe`).
+- **Design System (`frontend/tailwind.config.ts`, `frontend/src/styles/design-tokens.css`)**:
+  - **Tokens**: Midnight `#080D18`, Obsidian `#0D1626`, Surface `#111E30`, Surface-Elevated `#17283C`, Electric Blue `#2563EB`, Neon Cyan `#00D9FF`, Ink Primary `#F4F8FF`, Ink Secondary `#A6B5C9`, Ink Muted `#8B9BB4` (WCAG AA compliant).
+  - **Reusable UI Primitives (`frontend/src/components/ui/`)**: `GlassCard`, `GlowButton`, `TiltCard`, `SectionHeading`.
+  - **Shared 3D Foundation (`frontend/src/components/3d/Scene3DShell.tsx`)**: Dynamic `next/dynamic({ ssr: false })` loader over `@react-three/fiber` + `@react-three/drei`, `dpr` capped at `[1, 2]`, paused on hidden tabs (`visibilitychange`) and off-screen scroll (`IntersectionObserver`), static CSS gradient fallback for no-WebGL, low-end devices, and `prefers-reduced-motion`, plus `FloatingGlassClinicScene` (scroll-linked camera drift) on `/` and ambient 3D backdrop on `/auth/login` & `/auth/register`. No 3D inside clinical tables, forms, records, or prescriptions.
 
 ---
 

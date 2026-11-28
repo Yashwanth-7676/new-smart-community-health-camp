@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, MapPin } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { GlassCard } from "@/components/ui/GlassCard";
+import { GlowButton } from "@/components/ui/GlowButton";
 import { fadeSlideUp, viewportReveal } from "@/lib/animation/motion";
 
 export function FinalCTASection() {
@@ -39,16 +40,17 @@ export function FinalCTASection() {
                 href="/camps"
                 className="glass-control inline-flex h-12 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-ink-primary transition hover:border-neon-cyan/50 hover:text-neon-cyan sm:text-base"
               >
-                <MapPin className="h-4 w-4 text-neon-cyan" />
+                <MapPin className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
                 <span>Find a Health Camp</span>
               </Link>
-              <Link
+              <GlowButton
                 href="/auth/register"
-                className="inline-flex h-12 items-center gap-2 rounded-xl border border-neon-cyan/45 bg-gradient-to-r from-electric-blue to-blue-500 px-6 text-sm font-semibold text-ink-primary shadow-blue-glow transition hover:from-blue-500 hover:to-cyan-500 sm:text-base"
+                variant="primary"
+                size="lg"
+                rightIcon={<ArrowRight className="h-4 w-4" />}
               >
-                <span>Get Started</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+                Get Started
+              </GlowButton>
             </div>
           </GlassCard>
         </motion.div>

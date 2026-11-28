@@ -13,6 +13,7 @@ import {
   Stethoscope,
   UserPlus,
 } from "lucide-react";
+import { Scene3DShell } from "@/components/3d/Scene3DShell";
 import { Badge } from "@/components/data-display/Badge";
 import { Alert } from "@/components/feedback/Alert";
 import { useToast } from "@/components/feedback/Toast";
@@ -124,8 +125,15 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="py-10 sm:py-14">
-      <PageContainer className="max-w-3xl space-y-6">
+    <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden py-10 sm:py-14">
+      <div className="pointer-events-none fixed inset-0 -z-10 opacity-75">
+        <Scene3DShell scene="auth" decorative className="h-full w-full" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-midnight/65 via-midnight/75 to-midnight/90 backdrop-blur-[2px]"
+        />
+      </div>
+      <PageContainer className="relative z-10 max-w-3xl space-y-6">
         <GlassCard variant="floating" className="p-7 sm:p-10">
           <div className="space-y-3">
             <Badge label="SECURE ONBOARDING" tone="cyan" dot />
