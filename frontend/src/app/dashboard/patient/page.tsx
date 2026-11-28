@@ -1,33 +1,49 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Bell,
   CalendarCheck,
   CalendarClock,
   ClipboardList,
   Compass,
   FileHeart,
   Pill,
-  RefreshCw,
+  QrCode,
   Stethoscope,
   UserCircle,
 } from "lucide-react";
-import { Badge } from "@/components/data-display/Badge";
+import {
+  CommandCenterShell,
+  type CommandCenterStatCardData,
+  buildPatientCommandZones,
+  resolvePatientNextStep,
+  toPatientCampChoice,
+} from "@/components/command-center";
 import { ProgressBar } from "@/components/data-display/ProgressIndicators";
-import { Alert } from "@/components/feedback/Alert";
 import { Skeleton } from "@/components/feedback/States";
 import { useToast } from "@/components/feedback/Toast";
-import { Button } from "@/components/ui/Button";
 import { StatCard } from "@/components/ui/Cards";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { extractApiErrorMessage } from "@/services/api-client";
-import { fetchPatientOverview } from "@/services/patient.service";
-import type { PatientOverview } from "@/types/patient";
+import {
+  fetchPatientAppointments,
+  fetchPatientOverview,
+  fetchPatientRegistrations,
+} from "@/services/patient.service";
+import type {
+  PatientAppointmentItem,
+  PatientOverview,
+  PatientRegistrationItem,
+} from "@/types/patient";
 
 export default function PatientOverviewPage() {
   const { pushToast } = useToast();
   const [overview, setOverview] = useState<PatientOverview | null>(null);
+  const [registrations, setRegistrations] = useState<PatientRegistrationItem[]>([]);
+  const [appointments, setAppointments] = useState<PatientAppointmentItem[]>([]);
+  const [selectedRegId, setSelectedRegId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -35,8 +51,20 @@ export default function PatientOverviewPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const data = await fetchPatientOverview();
-      setOverview(data);
+      const [ov, regs, appts] = await Promise.all([
+        fetchPatientOverview(),
+        fetchPatientRegistrations().catch(() => [] as PatientRegistrationItem[]),
+        fetchPatientAppointments("UPCOMING").catch(() => [] as PatientAppointmentItem[]),
+      ]);
+      setOverview(ov);
+      const activeRegs = regs.filter((r) => r.status !== "CANCELLED");
+      setRegistrations(activeRegs);
+      setAppointments(appts);
+
+      setSelectedRegId((prev) => {
+        if (prev && activeRegs.some((r) => r.id === prev)) return prev;
+        return activeRegs[0]?.id ?? "";
+      });
     } catch (err) {
       const msg = extractApiErrorMessage(err);
       setErrorMsg(msg);
@@ -54,46 +82,129 @@ export default function PatientOverviewPage() {
     void loadOverview();
   }, [loadOverview]);
 
+  const activeReg = useMemo(
+    () => registrations.find((r) => r.id === selectedRegId) ?? registrations[0] ?? null,
+    [registrations, selectedRegId]
+  );
+
+  const nextAppt = useMemo(() => {
+    if (activeReg) {
+      const match = appointments.find((a) => a.camp_id === activeReg.camp_id);
+      if (match) return match;
+    }
+    return appointments[0] ?? null;
+  }, [activeReg, appointments]);
+
+  const nextStep = useMemo(
+    () => resolvePatientNextStep(overview, activeReg, nextAppt),
+    [activeReg, nextAppt, overview]
+  );
+
+  const zones = useMemo(
+    () => buildPatientCommandZones({ overview, activeReg, nextAppt }),
+    [activeReg, nextAppt, overview]
+  );
+
+  const floatingStats: CommandCenterStatCardData[] = useMemo(() => {
+    const slotDate = nextAppt?.slot_start ?? overview?.next_appointment_slot ?? null;
+    const unread = overview?.unread_notifications ?? 0;
+
+    return [
+      {
+        id: "pat-float-appt",
+        label: "Next Appointment",
+        value: nextAppt?.camp_title ?? overview?.next_appointment_camp ?? "None Booked",
+        statusLabel: slotDate
+          ? new Date(slotDate).toLocaleDateString([], {
+              month: "short",
+              day: "numeric",
+            })
+          : "Explore Camps",
+        tone: slotDate ? "cyan" : "blue",
+        zoneId: "consultation",
+        meta: slotDate
+          ? new Date(slotDate).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : undefined,
+        icon: <CalendarClock className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "pat-float-reg",
+        label: "Registration Status",
+        value:
+          activeReg?.status ??
+          ((overview?.registered_camps ?? 0) > 0 ? "REGISTERED" : "NOT ENROLLED"),
+        statusLabel:
+          activeReg?.registration_code ?? `${overview?.registered_camps ?? 0} Active`,
+        tone: activeReg?.status === "ATTENDED" ? "emerald" : activeReg ? "cyan" : "amber",
+        zoneId: "registration",
+        meta: activeReg?.queue_number ? `Token ${activeReg.queue_number}` : undefined,
+        icon: <QrCode className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "pat-float-notif",
+        label: "Notifications",
+        value: String(unread),
+        unit: unread === 1 ? "Unread" : "Alerts",
+        statusLabel: unread > 0 ? "Actionable" : "All Read",
+        tone: unread > 0 ? "amber" : "emerald",
+        zoneId: "waiting",
+        icon: <Bell className="h-3.5 w-3.5" />,
+      },
+    ];
+  }, [activeReg, nextAppt, overview]);
+
   return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <GlassCard variant="floating" className="p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge label="PERSONAL HEALTH PORTAL" tone="cyan" dot />
-              {overview ? (
-                <Badge label={`ID: ${overview.patient_code}`} tone="blue" />
-              ) : null}
-            </div>
-            <h1 className="text-page-title">
-              Welcome back, {overview?.full_name ?? "Patient"}
-            </h1>
-            <p className="text-sm leading-relaxed text-ink-secondary">
-              Stay ahead with preventive checkups, manage your camp appointments, and
-              access your encrypted medical summaries and clinician prescriptions in one
-              secure place.
-            </p>
-          </div>
-
-          <Button
-            size="sm"
-            variant="outline"
-            loading={loading}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            onClick={() => void loadOverview()}
+    <CommandCenterShell
+      badgeLabel={
+        overview?.patient_code
+          ? `PERSONAL HEALTH PORTAL · ${overview.patient_code}`
+          : "PERSONAL HEALTH PORTAL"
+      }
+      badgeTone="cyan"
+      title={`Welcome back, ${overview?.full_name ?? "Patient"}`}
+      subtitle={`Next step: ${nextStep.title} — ${nextStep.guidance}`}
+      loading={loading}
+      hasData={Boolean(overview)}
+      errorMsg={errorMsg}
+      onRefresh={() => void loadOverview()}
+      camps={registrations.map(toPatientCampChoice)}
+      selectedCampId={activeReg?.id}
+      onSelectCamp={setSelectedRegId}
+      initialZone={nextStep.zoneId}
+      zones={zones}
+      floatingStats={floatingStats}
+      headerActions={
+        activeReg ? (
+          <Link
+            href={`/dashboard/patient/passes?registrationId=${activeReg.id}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neon-cyan/40 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
           >
-            Refresh
-          </Button>
-        </div>
-
-        <div className="mt-6 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
+            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Open QR Pass</span>
+          </Link>
+        ) : (
+          <Link
+            href="/dashboard/patient/camps"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neon-cyan/40 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+          >
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Find Health Camps</span>
+          </Link>
+        )
+      }
+    >
+      {/* Profile Readiness Strip */}
+      <GlassCard className="p-5 sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-2 sm:items-center">
           <ProgressBar
             label="Profile Completion"
             value={overview?.profile_completion_percent ?? 0}
             tone="cyan"
           />
-          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-obsidian/70 px-4 py-3 text-xs">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/70 px-4 py-3 text-xs">
             {overview?.next_appointment_camp && overview.next_appointment_slot ? (
               <div>
                 <p className="font-semibold text-neon-cyan">Next Appointment</p>
@@ -112,7 +223,7 @@ export default function PatientOverviewPage() {
             )}
             <Link
               href="/dashboard/patient/appointments"
-              className="text-xs font-semibold text-neon-cyan hover:underline"
+              className="shrink-0 text-xs font-semibold text-neon-cyan hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
             >
               Manage
             </Link>
@@ -120,11 +231,7 @@ export default function PatientOverviewPage() {
         </div>
       </GlassCard>
 
-      {errorMsg ? (
-        <Alert variant="error" title="Overview Unavailable" description={errorMsg} />
-      ) : null}
-
-      {/* 5 Real Overview KPI Cards */}
+      {/* 5 Real Overview KPI Cards (Flat Glass) */}
       {loading && !overview ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[1, 2, 3, 4, 5].map((i) => (
@@ -200,15 +307,15 @@ export default function PatientOverviewPage() {
               <Link
                 key={action.href}
                 href={action.href}
-                className="glass-control flex min-h-[52px] items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-ink-primary transition hover:border-neon-cyan/50 hover:text-neon-cyan"
+                className="glass-control flex min-h-[52px] items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-ink-primary transition hover:border-neon-cyan/50 hover:text-neon-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
               >
-                <Icon className="h-4 w-4 shrink-0 text-neon-cyan" />
+                <Icon className="h-4 w-4 shrink-0 text-neon-cyan" aria-hidden="true" />
                 <span>{action.label}</span>
               </Link>
             );
           })}
         </div>
       </GlassCard>
-    </div>
+    </CommandCenterShell>
   );
 }

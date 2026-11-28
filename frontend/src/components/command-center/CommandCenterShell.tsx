@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LayoutGrid, Pill, QrCode, RefreshCw, Stethoscope, Users } from "lucide-react";
 import { Scene3DShell } from "@/components/3d/Scene3DShell";
 import type { Camp2DZoneSummary } from "@/components/3d/scenes/CampSite2DFallback";
@@ -34,6 +34,7 @@ interface CommandCenterShellProps {
   camps?: CommandCenterCampChoice[];
   selectedCampId?: string;
   onSelectCamp?: (campId: string) => void;
+  initialZone?: CampZoneId;
   zones: CommandCenterZoneData[];
   floatingStats: CommandCenterStatCardData[];
   headerActions?: ReactNode;
@@ -79,14 +80,22 @@ export function CommandCenterShell({
   camps = [],
   selectedCampId,
   onSelectCamp,
+  initialZone = "overview",
   zones,
   floatingStats,
   headerActions,
   topAlert,
   children,
 }: CommandCenterShellProps) {
-  const [activeZoneId, setActiveZoneId] = useState<CampZoneId>("overview");
+  const [activeZoneId, setActiveZoneId] = useState<CampZoneId>(initialZone);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const userSelectedZoneRef = useRef(false);
+
+  useEffect(() => {
+    if (!userSelectedZoneRef.current) {
+      setActiveZoneId(initialZone);
+    }
+  }, [initialZone]);
 
   const activeZone = zones.find((z) => z.id === activeZoneId) ?? zones[0];
 
@@ -136,6 +145,7 @@ export function CommandCenterShell({
   );
 
   const handleSelectZone = (zoneId: CampZoneId, openMobileSheet = false) => {
+    userSelectedZoneRef.current = true;
     setActiveZoneId(zoneId);
     if (openMobileSheet) {
       setMobileSheetOpen(true);
@@ -262,7 +272,14 @@ export function CommandCenterShell({
                 </div>
 
                 {/* Top Floating Stat Cards */}
-                <div className="pointer-events-none relative z-20 grid grid-cols-2 gap-2.5 p-3 sm:gap-3 sm:p-4 xl:grid-cols-4">
+                <div
+                  className={cn(
+                    "pointer-events-none relative z-20 grid gap-2.5 p-3 sm:gap-3 sm:p-4",
+                    floatingStats.length === 3
+                      ? "grid-cols-1 sm:grid-cols-3"
+                      : "grid-cols-2 xl:grid-cols-4"
+                  )}
+                >
                   {floatingStats.slice(0, 4).map((stat) => (
                     <div key={stat.id} className="pointer-events-auto">
                       <FloatingStatCard

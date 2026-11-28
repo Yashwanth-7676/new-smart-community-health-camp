@@ -281,7 +281,7 @@ export default function PatientPrescriptionsPage() {
                   {rx.items.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-white/10 bg-deep-navy/70 p-3.5"
+                      className="rounded-xl border border-white/10 bg-obsidian/75 p-3.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-semibold text-ink-primary">

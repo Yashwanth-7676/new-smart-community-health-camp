@@ -1,4 +1,10 @@
 export { CommandCenterShell } from "@/components/command-center/CommandCenterShell";
+export {
+  buildPatientCommandZones,
+  resolvePatientNextStep,
+  toPatientCampChoice,
+  type PatientJourneyStep,
+} from "@/components/command-center/buildPatientCommandZones";
 export { DetailPanelCard } from "@/components/command-center/DetailPanelCard";
 export { FloatingStatCard } from "@/components/command-center/FloatingStatCard";
 export { SegmentedBar } from "@/components/command-center/SegmentedBar";

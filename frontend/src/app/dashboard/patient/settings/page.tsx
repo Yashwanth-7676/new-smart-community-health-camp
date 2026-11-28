@@ -61,7 +61,7 @@ export default function PatientSettingsPage() {
             </h2>
           </div>
 
-          <div className="space-y-3 rounded-xl border border-white/10 bg-deep-navy/70 p-4 text-sm">
+          <div className="space-y-3 rounded-xl border border-white/10 bg-obsidian/75 p-4 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="text-ink-muted">Signed in Email</span>
               <span className="font-medium text-ink-primary">{user?.email ?? "—"}</span>
