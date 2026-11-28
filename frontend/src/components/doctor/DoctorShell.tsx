@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
+  Bot,
   CalendarCheck,
   CalendarClock,
   ChevronLeft,
@@ -45,6 +46,7 @@ export const DOCTOR_NAV_ITEMS = [
   { label: "Medical Records", href: "/dashboard/doctor/records", icon: FileHeart },
   { label: "My Health Camps", href: "/dashboard/doctor/camps", icon: Tent },
   { label: "Availability", href: "/dashboard/doctor/availability", icon: CalendarClock },
+  { label: "AI Assistant", href: "/dashboard/doctor/ai-assistant", icon: Bot },
   { label: "Notifications", href: "/dashboard/doctor/notifications", icon: Bell },
   { label: "My Profile", href: "/dashboard/doctor/profile", icon: UserCircle },
   { label: "Settings", href: "/dashboard/doctor/settings", icon: Settings },

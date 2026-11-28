@@ -100,6 +100,7 @@ async def notifications_sse_stream_route(
     request: Request,
     current_user: Annotated[User, Depends(require_active_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
+    max_events: int | None = Query(default=None, ge=1, le=500),
 ) -> StreamingResponse:
     """Authenticated owner-scoped SSE notification stream (never uses query tokens)."""
     initial_unread = await get_user_unread_count(db, current_user.id)
@@ -107,15 +108,22 @@ async def notifications_sse_stream_route(
 
     async def event_generator() -> AsyncIterator[str]:
         queue = notification_broker.subscribe(user_id)
+        emitted = 0
         try:
             init_payload = json.dumps({"type": "connected", "unread_count": initial_unread})
             yield f"data: {init_payload}\n\n"
+            emitted += 1
+            if max_events is not None and emitted >= max_events:
+                return
             while True:
                 if await request.is_disconnected():
                     break
                 try:
                     msg = await asyncio.wait_for(queue.get(), timeout=15.0)
                     yield msg
+                    emitted += 1
+                    if max_events is not None and emitted >= max_events:
+                        break
                 except TimeoutError:
                     yield ": keepalive\n\n"
         finally:

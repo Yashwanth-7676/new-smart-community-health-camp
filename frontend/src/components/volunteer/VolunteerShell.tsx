@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
+  Bot,
   CalendarClock,
   CheckSquare,
   ChevronLeft,
@@ -53,6 +54,7 @@ export const VOLUNTEER_NAV_ITEMS = [
     icon: UserCheck,
   },
   { label: "Camp Information", href: "/dashboard/volunteer/camp-info", icon: MapPin },
+  { label: "AI Assistant", href: "/dashboard/volunteer/ai-assistant", icon: Bot },
   { label: "Notifications", href: "/dashboard/volunteer/notifications", icon: Bell },
   { label: "My Profile", href: "/dashboard/volunteer/profile", icon: UserCircle },
   { label: "Settings", href: "/dashboard/volunteer/settings", icon: Settings },

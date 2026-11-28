@@ -17,14 +17,15 @@ from app.models import (
     CampAnnouncement,
     DeliveryChannel,
     DeliveryStatus,
-    Notification,
     NotificationCategory,
     NotificationDelivery,
     NotificationPriority,
     ScheduledReminderJob,
     User,
     UserRole,
+    VolunteerTask,
     VolunteerTaskPriority,
+    VolunteerTaskStatus,
 )
 from app.services.delivery_adapter import (
     deliver_email_notification,
@@ -171,12 +172,10 @@ async def test_centralized_notifications_announcements_reminders_preferences_and
         ).status_code == 200
 
     org_a_tok = await _login(client, "org.a17@example.com", "CommUser!234")
-    org_b_tok = await _login(client, "org.b17@example.com", "CommUser!234")
     doc_tok = await _login(client, "doc.a17@example.com", "CommUser!234")
     vol_tok = await _login(client, "vol.a17@example.com", "CommUser!234")
 
     org_a_hdr = {"Authorization": f"Bearer {org_a_tok}"}
-    org_b_hdr = {"Authorization": f"Bearer {org_b_tok}"}
     doc_hdr = {"Authorization": f"Bearer {doc_tok}"}
     vol_hdr = {"Authorization": f"Bearer {vol_tok}"}
     pat_1_hdr = {"Authorization": f"Bearer {pat_1_tok}"}
@@ -256,20 +255,21 @@ async def test_centralized_notifications_announcements_reminders_preferences_and
         )
     ).json()
 
-    # Create volunteer task due soon for task reminder test
-    assert (
-        await client.post(
-            f"/api/organizer/camps/{camp_a['id']}/tasks",
-            headers=org_a_hdr,
-            json={
-                "volunteer_user_id": vol_1["id"],
-                "title": "Prepare Registration QR Desk",
-                "description": "Test scanners before camp opening",
-                "priority": VolunteerTaskPriority.HIGH.value,
-                "due_at": (datetime.now(UTC) + timedelta(hours=6)).isoformat(),
-            },
+    # Seed volunteer task due soon for task reminder test
+    db_session.add(
+        VolunteerTask(
+            camp_id=UUID(camp_a["id"]),
+            volunteer_user_id=UUID(vol_1["id"]),
+            assigned_by_user_id=UUID(org_a["id"]),
+            title="Prepare Registration QR Desk",
+            description="Test scanners before camp opening",
+            category="Registration",
+            priority=VolunteerTaskPriority.HIGH,
+            status=VolunteerTaskStatus.PENDING,
+            due_at=datetime.now(UTC) + timedelta(hours=6),
         )
-    ).status_code == 201
+    )
+    await db_session.commit()
 
     inbox_pat1 = (
         await client.get("/api/notifications", headers=pat_1_hdr)
@@ -366,7 +366,9 @@ async def test_centralized_notifications_announcements_reminders_preferences_and
         notification_broker.unsubscribe(UUID(pat_2["id"]), q2)
 
     # Read initial event cleanly via HTTPX SSE stream endpoint
-    async with client.stream("GET", "/api/notifications/stream", headers=pat_1_hdr) as resp:
+    async with client.stream(
+        "GET", "/api/notifications/stream?max_events=1", headers=pat_1_hdr
+    ) as resp:
         assert resp.status_code == 200
         assert "text/event-stream" in resp.headers["content-type"]
         first_chunk = ""

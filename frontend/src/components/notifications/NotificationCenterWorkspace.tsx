@@ -251,9 +251,7 @@ export function NotificationCenterWorkspace({
   const handleMarkRead = async (id: string) => {
     try {
       await markCentralNotificationRead(id);
-      setItems((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
-      );
+      setItems((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
       setUnreadCount((u) => Math.max(0, u - 1));
     } catch (err) {
       pushToast({
@@ -672,7 +670,10 @@ export function NotificationCenterWorkspace({
                   Publish Authorized Camp Announcement
                 </h2>
               </div>
-              <form onSubmit={(e) => void handlePublishAnnouncement(e)} className="space-y-3">
+              <form
+                onSubmit={(e) => void handlePublishAnnouncement(e)}
+                className="space-y-3"
+              >
                 <div className="grid gap-3 md:grid-cols-3">
                   <Input
                     label="Announcement Title"
@@ -843,9 +844,14 @@ export function NotificationCenterWorkspace({
               <ShieldAlert className="h-4 w-4 text-emerald-300" />
               Security Alerts: Always Enabled
             </span>
-            <span>· Email Provider: {prefs.email_configured ? "Ready" : "Offline/Unconfigured"}</span>
+            <span>
+              · Email Provider:{" "}
+              {prefs.email_configured ? "Ready" : "Offline/Unconfigured"}
+            </span>
             <span>· SMS Provider: {prefs.sms_configured ? "Ready" : "Unconfigured"}</span>
-            <span>· Push Provider: {prefs.push_configured ? "Ready" : "Unconfigured"}</span>
+            <span>
+              · Push Provider: {prefs.push_configured ? "Ready" : "Unconfigured"}
+            </span>
           </div>
         </GlassCard>
       )}

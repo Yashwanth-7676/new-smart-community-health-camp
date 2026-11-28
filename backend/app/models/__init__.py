@@ -1,5 +1,22 @@
 """ORM models package."""
 
+from app.models.ai_assistant import (
+    AIConversation,
+    AIConversationMode,
+    AIMessage,
+    AIMessageSender,
+    AISafetyFlag,
+    AIUsageLog,
+)
+from app.models.analytics import (
+    AnalyticsReport,
+    AnalyticsReportFormat,
+    AnalyticsReportStatus,
+    AnalyticsReportType,
+    ReportScheduleCadence,
+    ScheduledReportConfig,
+    ScheduledReportRun,
+)
 from app.models.auth import AuthAuditLog, RefreshSession, TokenPurpose, VerificationToken
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.medical_record import (
@@ -83,7 +100,17 @@ from app.models.user import (
 )
 
 __all__ = [
+    "AIConversation",
+    "AIConversationMode",
+    "AIMessage",
+    "AIMessageSender",
+    "AISafetyFlag",
+    "AIUsageLog",
     "AccountStatus",
+    "AnalyticsReport",
+    "AnalyticsReportFormat",
+    "AnalyticsReportStatus",
+    "AnalyticsReportType",
     "AnnouncementAudience",
     "AnnouncementRecipient",
     "AnnouncementStatus",

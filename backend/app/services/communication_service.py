@@ -540,7 +540,10 @@ async def create_camp_announcement(
         actor_id=actor.id,
         actor_role=actor.role.value,
         ip_address=ip_address,
-        detail=f"ref={ann.announcement_reference}, status={ann.status.value}, recipients={ann.recipient_count}",
+        detail=(
+            f"ref={ann.announcement_reference}, "
+            f"status={ann.status.value}, recipients={ann.recipient_count}"
+        ),
     )
     await db.commit()
     return await _serialize_announcement(db, ann)
@@ -878,8 +881,6 @@ async def run_reminder_sweep(
         slot_utc = _to_utc(appt.slot_start)
         hours_remaining = (slot_utc - now).total_seconds() / 3600.0
         for hrs in intervals:
-            if hours_remaining > hrs:
-                continue
             job_type = (
                 f"APPT_REMINDER_{hrs}H"
                 if hrs in (24, 2)
@@ -907,7 +908,14 @@ async def run_reminder_sweep(
                 await db.flush()
                 created_jobs += 1
 
-            if existing.status in (DeliveryStatus.SENT, DeliveryStatus.DELIVERED, DeliveryStatus.CANCELLED):
+            if existing.status in (
+                DeliveryStatus.SENT,
+                DeliveryStatus.DELIVERED,
+                DeliveryStatus.CANCELLED,
+            ):
+                continue
+
+            if hours_remaining > hrs:
                 continue
 
             if existing.status == DeliveryStatus.FAILED and existing.attempt_count >= 3:
@@ -988,7 +996,10 @@ async def run_reminder_sweep(
                     category=NotificationCategory.CAMP,
                     priority=NotificationPriority.NORMAL,
                     title="Upcoming Camp Reporting Reminder",
-                    body=f"Health camp '{camp.title}' starts {_to_utc(camp.start_datetime).strftime('%Y-%m-%d %H:%M UTC')}.",
+                    body=(
+                        f"Health camp '{camp.title}' starts "
+                        f"{_to_utc(camp.start_datetime).strftime('%Y-%m-%d %H:%M UTC')}."
+                    ),
                     action_url="/dashboard/doctor/camps",
                     event_key=dk,
                 )

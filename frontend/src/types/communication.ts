@@ -11,20 +11,11 @@ export type AnnouncementAudience =
   | "PLATFORM_ALL";
 
 export type AnnouncementStatus =
-  | "DRAFT"
-  | "SCHEDULED"
-  | "PUBLISHED"
-  | "EXPIRED"
-  | "CANCELLED";
+  "DRAFT" | "SCHEDULED" | "PUBLISHED" | "EXPIRED" | "CANCELLED";
 
 export type DeliveryChannel = "IN_APP" | "EMAIL" | "SMS" | "PUSH";
 export type DeliveryStatus =
-  | "PENDING"
-  | "PROCESSING"
-  | "SENT"
-  | "DELIVERED"
-  | "FAILED"
-  | "CANCELLED";
+  "PENDING" | "PROCESSING" | "SENT" | "DELIVERED" | "FAILED" | "CANCELLED";
 
 export interface CentralNotificationItem {
   id: string;

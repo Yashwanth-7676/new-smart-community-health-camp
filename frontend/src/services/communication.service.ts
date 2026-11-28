@@ -68,10 +68,9 @@ export async function markAllCentralNotificationsRead(): Promise<{ message: stri
 export async function archiveCentralNotification(
   notificationId: string
 ): Promise<CentralNotificationItem> {
-  return apiRequest<CentralNotificationItem>(
-    `/notifications/${notificationId}/archive`,
-    { method: "PATCH" }
-  );
+  return apiRequest<CentralNotificationItem>(`/notifications/${notificationId}/archive`, {
+    method: "PATCH",
+  });
 }
 
 export async function deleteCentralNotification(
@@ -190,9 +189,7 @@ export function subscribeNotificationStream(
           const trimmed = rawLine.trim();
           if (trimmed.startsWith("data: ")) {
             try {
-              const payload = JSON.parse(
-                trimmed.slice(6)
-              ) as RealtimeNotificationEvent;
+              const payload = JSON.parse(trimmed.slice(6)) as RealtimeNotificationEvent;
               onEvent(payload);
             } catch {
               // ignore malformed chunk

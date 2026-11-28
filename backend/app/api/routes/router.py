@@ -4,6 +4,8 @@ from fastapi import APIRouter
 
 from app.api.routes.admin import router as admin_router
 from app.api.routes.admin_operations import router as admin_operations_router
+from app.api.routes.ai_assistant import router as ai_assistant_router
+from app.api.routes.analytics import router as analytics_router
 from app.api.routes.appointments import router as appointments_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.camp_checkin import router as camp_checkin_router
@@ -32,3 +34,5 @@ api_router.include_router(appointments_router)
 api_router.include_router(workspaces_router)
 api_router.include_router(records_router)
 api_router.include_router(notifications_router)
+api_router.include_router(ai_assistant_router)
+api_router.include_router(analytics_router)

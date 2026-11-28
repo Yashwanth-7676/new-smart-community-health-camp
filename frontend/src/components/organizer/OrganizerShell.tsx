@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart3,
   Bell,
+  Bot,
   Building2,
   CalendarClock,
   ChevronLeft,
@@ -65,6 +66,7 @@ export const ORGANIZER_NAV_ITEMS = [
     href: "/dashboard/organizer/analytics",
     icon: BarChart3,
   },
+  { label: "AI Assistant", href: "/dashboard/organizer/ai-assistant", icon: Bot },
   { label: "Notifications", href: "/dashboard/organizer/notifications", icon: Bell },
   {
     label: "Organization Profile",

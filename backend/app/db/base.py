@@ -1,6 +1,10 @@
 """Import all ORM models here so Alembic autogenerate discovers them."""
 
 from app.models import (
+    AIConversation,
+    AIMessage,
+    AIUsageLog,
+    AnalyticsReport,
     AnnouncementRecipient,
     Appointment,
     AppointmentHistory,
@@ -41,6 +45,8 @@ from app.models import (
     PrescriptionVersion,
     RefreshSession,
     ScheduledReminderJob,
+    ScheduledReportConfig,
+    ScheduledReportRun,
     User,
     VerificationToken,
     VitalSignMeasurement,
@@ -49,6 +55,9 @@ from app.models import (
 )
 
 __all__ = [
+    "AIConversation",
+    "AIMessage",
+    "AIUsageLog",
     "AnnouncementRecipient",
     "Appointment",
     "AppointmentHistory",

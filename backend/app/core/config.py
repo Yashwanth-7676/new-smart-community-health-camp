@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
     clinical_storage_dir: str = "private_storage/clinical_documents"
     clinical_max_document_bytes: int = 5 * 1024 * 1024
+    analytics_reports_dir: str = "private_storage/analytics_reports"
+    analytics_max_export_rows: int = 5000
+    analytics_max_file_bytes: int = 10 * 1024 * 1024
+    enable_scheduled_reports_worker: bool = False
 
     smtp_host: str = "localhost"
     smtp_port: int = 1025
@@ -74,6 +78,12 @@ class Settings(BaseSettings):
     ai_provider: Literal["gemini", "openai", "mock"] = "gemini"
     ai_api_key: str = ""
     ai_model: str = "gemini-2.5-flash"
+    ai_timeout_seconds: float = 20.0
+    ai_max_input_chars: int = 2000
+    ai_max_output_tokens: int = 700
+    ai_rate_limit_requests: int = 12
+    ai_rate_limit_window_seconds: int = 60
+    ai_retention_days: int = 30
 
     @property
     def is_sqlite(self) -> bool:

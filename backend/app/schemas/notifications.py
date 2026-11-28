@@ -1,4 +1,4 @@
-"""Pydantic schemas for Step 17 centralized notifications, announcements, preferences & reminders."""
+"""Pydantic schemas for Step 17 centralized notifications, announcements & reminders."""
 
 from datetime import datetime
 from typing import Literal

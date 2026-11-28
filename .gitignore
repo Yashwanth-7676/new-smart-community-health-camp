@@ -34,3 +34,6 @@ local_storage/
 Thumbs.db
 .vscode/
 .idea/
+
+# TypeScript build cache
+*.tsbuildinfo
