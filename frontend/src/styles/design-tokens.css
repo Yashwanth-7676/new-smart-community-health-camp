@@ -1,0 +1,73 @@
+/* ==========================================================================
+ * PulseCamp Health — Design System Tokens (Step 03)
+ * Midnight Black · Electric Blue · Neon Cyan · Controlled Glassmorphism
+ * ========================================================================== */
+
+:root {
+  /* Core Surfaces */
+  --color-bg-primary: #080d18;
+  --color-bg-secondary: #0d1626;
+  --color-surface: #111e30;
+  --color-surface-elevated: #17283c;
+
+  /* Brand Accents */
+  --color-electric-blue: #2563eb;
+  --color-electric-blue-hover: #3b82f6;
+  --color-neon-cyan: #00d9ff;
+  --color-neon-cyan-soft: rgba(0, 217, 255, 0.14);
+
+  /* Typography Hierarchy */
+  --color-text-primary: #f4f8ff;
+  --color-text-secondary: #a6b5c9;
+  --color-text-muted: #718198;
+
+  /* Semantic Palette */
+  --color-success: #10b981;
+  --color-success-soft: rgba(16, 185, 129, 0.14);
+  --color-warning: #f59e0b;
+  --color-warning-soft: rgba(245, 158, 11, 0.14);
+  --color-error: #ef4444;
+  --color-error-soft: rgba(239, 68, 68, 0.14);
+  --color-info: #38bdf8;
+  --color-info-soft: rgba(56, 189, 248, 0.14);
+
+  /* Medical Status Accents */
+  --color-med-routine: #10b981;
+  --color-med-urgent: #f59e0b;
+  --color-med-critical: #f43f5e;
+  --color-med-active: #00d9ff;
+  --color-med-completed: #3b82f6;
+
+  /* Glassmorphism Surfaces */
+  --glass-nav-bg: rgba(8, 13, 24, 0.8);
+  --glass-card-bg: rgba(17, 30, 48, 0.58);
+  --glass-floating-bg: rgba(23, 40, 60, 0.72);
+  --glass-modal-bg: rgba(13, 22, 38, 0.9);
+  --glass-sidebar-bg: rgba(13, 22, 38, 0.78);
+  --glass-control-bg: rgba(17, 30, 48, 0.72);
+
+  /* Borders & Specular Highlights */
+  --border-subtle: rgba(244, 248, 255, 0.08);
+  --border-default: rgba(166, 181, 201, 0.16);
+  --border-cyan: rgba(0, 217, 255, 0.24);
+  --border-blue: rgba(37, 99, 235, 0.4);
+
+  /* Shadows & Elevation */
+  --shadow-card:
+    0 12px 36px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(244, 248, 255, 0.06);
+  --shadow-elevated:
+    0 20px 48px -12px rgba(0, 0, 0, 0.78), 0 0 28px -8px rgba(0, 217, 255, 0.16),
+    inset 0 1px 0 rgba(0, 217, 255, 0.16);
+  --shadow-modal:
+    0 28px 72px -12px rgba(0, 0, 0, 0.88), 0 0 40px -12px rgba(37, 99, 235, 0.28);
+
+  /* Radii & Motion */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 400ms;
+}

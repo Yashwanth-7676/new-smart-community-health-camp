@@ -1,0 +1,98 @@
+"""Application settings loaded safely from environment variables."""
+
+from functools import lru_cache
+from typing import Literal
+from urllib.parse import urlsplit, urlunsplit
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Typed runtime configuration for the SCHCMS backend."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="SCHCMS_",
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_name: str = "Smart Community Health Camp Management System"
+    app_version: str = "0.3.0"
+    app_env: Literal["development", "test", "staging", "production"] = "development"
+    debug: bool = True
+
+    api_prefix: str = "/api"
+    api_v1_prefix: str = "/api/v1"
+
+    database_url: str = Field(
+        default="postgresql+asyncpg://schcms:schcms_dev_password_change_me@localhost:5432/schcms",
+        description="Async SQLAlchemy connection string (PostgreSQL 16 default).",
+    )
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+    db_echo: bool = False
+
+    jwt_secret_key: str = "dev-only-replace-with-random-64-char-secret"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
+    remember_me_refresh_days: int = 30
+    email_verify_expire_hours: int = 24
+    password_reset_expire_minutes: int = 30
+    cookie_secure: bool = False
+    field_encryption_key: str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+    login_rate_limit_attempts: int = 8
+    login_rate_limit_window_seconds: int = 60
+    account_lockout_threshold: int = 5
+    account_lockout_minutes: int = 15
+
+    frontend_url: str = "http://localhost:3000"
+    cors_origins: list[str] = ["http://localhost:3000"]
+
+    s3_endpoint_url: str = "http://localhost:9000"
+    s3_access_key: str = "minioadmin"
+    s3_secret_key: str = "minioadmin_change_me"
+    s3_bucket_name: str = "schcms-medical-records"
+    s3_region: str = "us-east-1"
+    clinical_storage_dir: str = "private_storage/clinical_documents"
+    clinical_max_document_bytes: int = 5 * 1024 * 1024
+
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_from_email: str = "noreply@schcms.local"
+    smtp_use_tls: bool = False
+    smtp_enabled: bool = False
+    sms_provider: str = ""
+    push_provider: str = ""
+    enable_reminder_worker: bool = False
+    reminder_poll_interval_seconds: int = 60
+
+    ai_provider: Literal["gemini", "openai", "mock"] = "gemini"
+    ai_api_key: str = ""
+    ai_model: str = "gemini-2.5-flash"
+
+    @property
+    def is_sqlite(self) -> bool:
+        """Return True when configured with an SQLite driver."""
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def sanitized_database_target(self) -> str:
+        """Return database host/name without exposing credentials."""
+        parsed = urlsplit(self.database_url)
+        if parsed.scheme.startswith("sqlite"):
+            return parsed.scheme
+        hostname = parsed.hostname or "localhost"
+        port = f":{parsed.port}" if parsed.port else ""
+        netloc = f"{hostname}{port}"
+        return urlunsplit((parsed.scheme, netloc, parsed.path, "", ""))
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached settings instance."""
+    return Settings()
