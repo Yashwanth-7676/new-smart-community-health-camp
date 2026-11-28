@@ -144,14 +144,17 @@ def build_valid_pdf_bytes(
     pages_placeholder_idx = add_obj("")  # patched once page IDs known
 
     for p_idx, p_lines in enumerate(pages_lines, start=1):
-        stream_cmds = ["BT", f"/F2 11 Tf", "40 760 Td"]
+        stream_cmds = ["BT", "/F2 11 Tf", "40 760 Td"]
         y_pos = 760
         for is_bold, text in p_lines:
             font = "/F2" if is_bold else "/F1"
             size = "10" if is_bold else "9"
             stream_cmds.append(f"1 0 0 1 40 {y_pos} Tm {font} {size} Tf ({_pdf_escape(text)}) Tj")
             y_pos -= 16
-        footer = f"PulseCamp Health Confidential Operational Analytics   |   Page {p_idx} of {total_pages}"
+        footer = (
+            f"PulseCamp Health Confidential Operational Analytics   |   "
+            f"Page {p_idx} of {total_pages}"
+        )
         stream_cmds.append(f"1 0 0 1 40 32 Tm /F1 8 Tf ({_pdf_escape(footer)}) Tj")
         stream_cmds.append("ET")
         stream_bytes = "\n".join(stream_cmds).encode("latin-1")
@@ -248,20 +251,23 @@ def build_valid_xlsx_bytes(
     ]
     data_rows: list[list[object]] = [list(headers), *[list(r) for r in rows]]
 
+    ct_prefix = "application/vnd.openxmlformats-officedocument.spreadsheetml"
+    rel_prefix = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    pkg_rel = "application/vnd.openxmlformats-package.relationships+xml"
     content_types = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        f'<Default Extension="rels" ContentType="{pkg_rel}"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
-        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
-        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-        '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        f'<Override PartName="/xl/workbook.xml" ContentType="{ct_prefix}.sheet.main+xml"/>'
+        f'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="{ct_prefix}.worksheet+xml"/>'
+        f'<Override PartName="/xl/worksheets/sheet2.xml" ContentType="{ct_prefix}.worksheet+xml"/>'
         "</Types>"
     )
     rels = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+        f'<Relationship Id="rId1" Type="{rel_prefix}/officeDocument" Target="xl/workbook.xml"/>'
         "</Relationships>"
     )
     workbook = (
@@ -276,8 +282,8 @@ def build_valid_xlsx_bytes(
     wb_rels = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
-        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
+        f'<Relationship Id="rId1" Type="{rel_prefix}/worksheet" Target="worksheets/sheet1.xml"/>'
+        f'<Relationship Id="rId2" Type="{rel_prefix}/worksheet" Target="worksheets/sheet2.xml"/>'
         "</Relationships>"
     )
 
@@ -366,10 +372,32 @@ async def _collect_report_dataset(
                 else "N/A",
             ),
         ]
-        headers = ["Camp", "Location", "Status", "Capacity", "Registrations", "Attended", "Utilization %"]
+        headers = [
+            "Camp",
+            "Location",
+            "Status",
+            "Capacity",
+            "Registrations",
+            "Attended",
+            "Utilization %",
+        ]
         for c in res.camp_performance:
-            u = f"{c.capacity_utilization_percent}%" if c.capacity_utilization_percent is not None else "N/A"
-            rows.append([c.title, c.location_name, c.status, str(c.max_capacity), str(c.valid_registrations), str(c.attended_count), u])
+            u = (
+                f"{c.capacity_utilization_percent}%"
+                if c.capacity_utilization_percent is not None
+                else "N/A"
+            )
+            rows.append(
+                [
+                    c.title,
+                    c.location_name,
+                    c.status,
+                    str(c.max_capacity),
+                    str(c.valid_registrations),
+                    str(c.attended_count),
+                    u,
+                ]
+            )
             dict_rows.append(c.model_dump())
         defs = res.metric_definitions
         notes = res.data_quality_notes
@@ -416,9 +444,23 @@ async def _collect_report_dataset(
             ("Appointment Workload", str(res.appointment_workload)),
             ("Completed Consultations", str(res.completed_consultations)),
         ]
-        headers = ["Doctor", "Specialization", "Assigned Camps", "Appointments", "Completed Consults"]
+        headers = [
+            "Doctor",
+            "Specialization",
+            "Assigned Camps",
+            "Appointments",
+            "Completed Consults",
+        ]
         for w in res.workloads:
-            rows.append([w.doctor_name, w.specialization, str(w.assigned_camps), str(w.appointments_in_range), str(w.completed_consultations)])
+            rows.append(
+                [
+                    w.doctor_name,
+                    w.specialization,
+                    str(w.assigned_camps),
+                    str(w.appointments_in_range),
+                    str(w.completed_consultations),
+                ]
+            )
             dict_rows.append(w.model_dump())
         defs = res.metric_definitions
         notes = res.notes
@@ -443,9 +485,25 @@ async def _collect_report_dataset(
             ("Registrations", str(res.total_registrations)),
             ("Open Issues", str(res.open_issues)),
         ]
-        headers = ["Organization", "Camps Created", "Completed", "Registrations", "Attendance", "Open Issues"]
+        headers = [
+            "Organization",
+            "Camps Created",
+            "Completed",
+            "Registrations",
+            "Attendance",
+            "Open Issues",
+        ]
         for org in res.organizations:
-            rows.append([org.organization_name, str(org.camps_created), str(org.camps_completed), str(org.registrations), str(org.attendance), str(org.open_issues)])
+            rows.append(
+                [
+                    org.organization_name,
+                    str(org.camps_created),
+                    str(org.camps_completed),
+                    str(org.registrations),
+                    str(org.attendance),
+                    str(org.open_issues),
+                ]
+            )
             dict_rows.append(org.model_dump())
         defs = res.metric_definitions
     elif report_type in (AnalyticsReportType.CONSULTATIONS, AnalyticsReportType.PRESCRIPTIONS):
@@ -630,7 +688,10 @@ async def generate_custom_report(
         actor_id=actor.id,
         actor_role=actor.role.value,
         ip_address=ip_address,
-        detail=f"type={payload.report_type.value}, fmt={payload.output_format.value}, rows={len(rows)}",
+        detail=(
+            f"type={payload.report_type.value}, "
+            f"fmt={payload.output_format.value}, rows={len(rows)}"
+        ),
     )
     await db.commit()
     await db.refresh(report_row)
@@ -865,9 +926,7 @@ async def create_scheduled_report(
     )
 
 
-async def list_scheduled_reports(
-    db: AsyncSession, actor: User
-) -> list[ScheduledReportItem]:
+async def list_scheduled_reports(db: AsyncSession, actor: User) -> list[ScheduledReportItem]:
     """List recurring report configurations belonging to the actor/org."""
     stmt = select(ScheduledReportConfig)
     if actor.role == UserRole.ORGANIZER:

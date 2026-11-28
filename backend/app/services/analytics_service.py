@@ -1,12 +1,11 @@
 """Real SQL-aggregated analytics, data-quality validation, comparisons & insights engine."""
 
-import math
 from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import case, desc, func, select
+from sqlalchemy import and_, case, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.medical_record import (
@@ -135,16 +134,18 @@ def resolve_date_window(
     today = now.date()
 
     if date_from is not None or date_to is not None or preset == AnalyticsDatePreset.CUSTOM:
-        start_d = date_from or (date_to - timedelta(days=29) if date_to else today - timedelta(days=29))
+        start_d = date_from or (
+            date_to - timedelta(days=29) if date_to else today - timedelta(days=29)
+        )
         end_d = date_to or today
         if start_d > end_d:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="date_from must be on or before date_to.",
             )
         if (end_d - start_d).days > MAX_CUSTOM_DAYS:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Date range cannot exceed {MAX_CUSTOM_DAYS} days.",
             )
         start_utc = datetime.combine(start_d, time.min, tzinfo=UTC)
@@ -245,6 +246,22 @@ async def validate_analytics_scope(
     )
 
 
+def _camp_in_window(f: AnalyticsFilterEcho):
+    """Match camps scheduled OR created in the selected UTC boundary cleanly."""
+    return or_(
+        and_(HealthCamp.start_datetime >= f.start_utc, HealthCamp.start_datetime <= f.end_utc),
+        and_(HealthCamp.created_at >= f.start_utc, HealthCamp.created_at <= f.end_utc),
+    )
+
+
+def _appt_in_window(f: AnalyticsFilterEcho):
+    """Match appointments scheduled OR booked in the selected UTC boundary cleanly."""
+    return or_(
+        and_(Appointment.slot_start >= f.start_utc, Appointment.slot_start <= f.end_utc),
+        and_(Appointment.created_at >= f.start_utc, Appointment.created_at <= f.end_utc),
+    )
+
+
 def _apply_camp_filters(stmt, f: AnalyticsFilterEcho):
     if f.organization_id is not None:
         stmt = stmt.where(HealthCamp.organizer_id == f.organization_id)
@@ -261,9 +278,7 @@ async def _matching_camp_ids(db: AsyncSession, f: AnalyticsFilterEcho) -> list[U
     return list((await db.execute(stmt)).scalars().all())
 
 
-async def get_filter_options(
-    db: AsyncSession, actor: User
-) -> AnalyticsFilterOptionsResponse:
+async def get_filter_options(db: AsyncSession, actor: User) -> AnalyticsFilterOptionsResponse:
     """Return scoped dropdown filter options for locations, camps, organizations & doctors."""
     locs = (
         await db.execute(select(CampLocation.id, CampLocation.name).order_by(CampLocation.name))
@@ -323,8 +338,7 @@ async def get_command_center_overview(
             await db.execute(
                 select(HealthCamp.status, HealthCamp.max_capacity).where(
                     HealthCamp.id.in_(camp_ids),
-                    HealthCamp.start_datetime >= f.start_utc,
-                    HealthCamp.start_datetime <= f.end_utc,
+                    _camp_in_window(f),
                 )
             )
         ).all()
@@ -361,13 +375,14 @@ async def get_command_center_overview(
             Appointment.status, Appointment.lifecycle_state, Appointment.slot_start
         ).where(
             Appointment.camp_id.in_(camp_ids),
-            Appointment.slot_start >= f.start_utc,
-            Appointment.slot_start <= f.end_utc,
+            _appt_in_window(f),
         )
         if f.doctor_id:
             appt_stmt = appt_stmt.where(Appointment.doctor_user_id == f.doctor_id)
         if f.appointment_status:
-            appt_stmt = appt_stmt.where(Appointment.status == AppointmentStatus(f.appointment_status))
+            appt_stmt = appt_stmt.where(
+                Appointment.status == AppointmentStatus(f.appointment_status)
+            )
         appt_rows = (await db.execute(appt_stmt)).all()
 
     total_appts = len(appt_rows)
@@ -425,7 +440,10 @@ async def get_command_center_overview(
         )
 
     dq_notes: list[str] = [
-        "Cancelled camps and zero-capacity camps are excluded from capacity utilization denominators.",
+        (
+            "Cancelled camps and zero-capacity camps are excluded from "
+            "capacity utilization denominators."
+        ),
     ]
     if total_cap == 0:
         dq_notes.append("No non-zero camp capacity exists in the selected filter window.")
@@ -454,7 +472,9 @@ async def get_command_center_overview(
             MetricDefinitionItem(
                 metric="Capacity Utilization %",
                 formula="(valid_registrations / total_non_zero_camp_capacity) * 100",
-                exclusions_and_notes="Excludes CANCELLED registrations, CANCELLED camps, and zero-capacity camps.",
+                exclusions_and_notes=(
+                    "Excludes CANCELLED registrations, CANCELLED camps, and zero-capacity camps."
+                ),
             ),
             MetricDefinitionItem(
                 metric="Appointment Completion Rate %",
@@ -472,10 +492,7 @@ async def get_health_camp_analytics(
     stmt = (
         select(HealthCamp, CampLocation.name)
         .join(CampLocation, CampLocation.id == HealthCamp.location_id)
-        .where(
-            HealthCamp.start_datetime >= f.start_utc,
-            HealthCamp.start_datetime <= f.end_utc,
-        )
+        .where(_camp_in_window(f))
     )
     stmt = _apply_camp_filters(stmt, f)
     camps_with_locs = (await db.execute(stmt.order_by(desc(HealthCamp.start_datetime)))).all()
@@ -527,7 +544,9 @@ async def get_health_camp_analytics(
 
     # Include appointment-level NO_SHOW / MISSED cleanly if camp completed
     total_camps = len(camps_with_locs)
-    draft_camps = sum(1 for c, _ in camps_with_locs if c.lifecycle_state == CampLifecycleState.DRAFT)
+    draft_camps = sum(
+        1 for c, _ in camps_with_locs if c.lifecycle_state == CampLifecycleState.DRAFT
+    )
     approved_camps = sum(
         1
         for c, _ in camps_with_locs
@@ -549,7 +568,9 @@ async def get_health_camp_analytics(
     zero_cap_camps = sum(1 for c, _ in camps_with_locs if c.max_capacity <= 0)
 
     total_cap = sum(
-        c.max_capacity for c, _ in camps_with_locs if c.max_capacity > 0 and c.status != CampStatus.CANCELLED
+        c.max_capacity
+        for c, _ in camps_with_locs
+        if c.max_capacity > 0 and c.status != CampStatus.CANCELLED
     )
     non_cancelled_camps = total_camps - cancelled_camps
 
@@ -587,10 +608,12 @@ async def get_health_camp_analytics(
     dq_notes: list[str] = []
     if zero_cap_camps > 0:
         dq_notes.append(
-            f"{zero_cap_camps} camp(s) have max_capacity <= 0 and report utilization as N/A instead of 0%."
+            f"{zero_cap_camps} camp(s) have max_capacity <= 0 and report N/A instead of 0%."
         )
     if cancelled_camps > 0:
-        dq_notes.append(f"{cancelled_camps} cancelled camp(s) excluded from completion/capacity base.")
+        dq_notes.append(
+            f"{cancelled_camps} cancelled camp(s) excluded from completion/capacity base."
+        )
 
     return HealthCampAnalyticsResponse(
         filters=f,
@@ -620,23 +643,23 @@ async def get_health_camp_analytics(
             TimeSeriesPoint(date=k, count=att_trend_map[k]) for k in sorted(att_trend_map.keys())
         ],
         status_distribution=[
-            DistributionItem(
-                label=k, count=v, percentage=_pct(v, total_camps)
-            )
+            DistributionItem(label=k, count=v, percentage=_pct(v, total_camps))
             for k, v in sorted(status_map.items())
         ],
         location_distribution=[
-            DistributionItem(
-                label=k, count=v, percentage=_pct(v, total_camps)
-            )
+            DistributionItem(label=k, count=v, percentage=_pct(v, total_camps))
             for k, v in sorted(loc_map.items())
         ],
         camp_performance=perf_rows[:50],
         metric_definitions=[
             MetricDefinitionItem(
                 metric="Capacity Utilization %",
-                formula="valid_registrations / sum(max_capacity > 0 for active/completed camps) * 100",
-                exclusions_and_notes="Zero-capacity and cancelled camps excluded; null if denominator is 0.",
+                formula=(
+                    "valid_registrations / sum(max_capacity > 0 for non-cancelled camps) * 100"
+                ),
+                exclusions_and_notes=(
+                    "Zero-capacity and cancelled camps excluded; null if denominator is 0."
+                ),
             ),
             MetricDefinitionItem(
                 metric="Camp Completion Rate %",
@@ -683,12 +706,13 @@ async def get_patient_analytics(
 
         city_rows = (
             await db.execute(
-                select(func.coalesce(PatientProfile.city, "Unspecified"), func.count(PatientProfile.id))
-                .group_by(func.coalesce(PatientProfile.city, "Unspecified"))
+                select(
+                    func.coalesce(PatientProfile.city, "Unspecified"), func.count(PatientProfile.id)
+                ).group_by(func.coalesce(PatientProfile.city, "Unspecified"))
             )
         ).all()
     else:
-        # Organizer gets camp-scoped patient participation counts ONLY (never global patient directory)
+        # Organizer gets camp-scoped participation counts ONLY (no global directory)
         total_patients = (
             (
                 await db.execute(
@@ -735,8 +759,7 @@ async def get_patient_analytics(
             await db.execute(
                 select(func.count(func.distinct(Appointment.patient_user_id))).where(
                     Appointment.camp_id.in_(camp_ids),
-                    Appointment.slot_start >= f.start_utc,
-                    Appointment.slot_start <= f.end_utc,
+                    _appt_in_window(f),
                 )
             )
         ).scalar_one()
@@ -747,15 +770,19 @@ async def get_patient_analytics(
     reg_dates = []
     if camp_ids:
         reg_dates = (
-            await db.execute(
-                select(CampRegistration.registered_at).where(
-                    CampRegistration.camp_id.in_(camp_ids),
-                    CampRegistration.status != RegistrationStatus.CANCELLED,
-                    CampRegistration.registered_at >= f.start_utc,
-                    CampRegistration.registered_at <= f.end_utc,
+            (
+                await db.execute(
+                    select(CampRegistration.registered_at).where(
+                        CampRegistration.camp_id.in_(camp_ids),
+                        CampRegistration.status != RegistrationStatus.CANCELLED,
+                        CampRegistration.registered_at >= f.start_utc,
+                        CampRegistration.registered_at <= f.end_utc,
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
     trend_map: dict[str, int] = defaultdict(int)
     for dt in reg_dates:
         trend_map[ensure_utc(dt).strftime("%Y-%m-%d")] += 1
@@ -790,13 +817,18 @@ async def get_patient_analytics(
         min_cohort_size_enforced=MIN_COHORT_SIZE,
         privacy_notes=[
             "No patient names, emails, phones, diagnoses, or clinical notes are returned.",
-            f"Demographic city cohorts smaller than {MIN_COHORT_SIZE} patients are suppressed/grouped.",
+            (
+                f"Demographic city cohorts below {MIN_COHORT_SIZE} patients are "
+                "suppressed/grouped cleanly."
+            ),
         ],
         metric_definitions=[
             MetricDefinitionItem(
                 metric="Unique Camp & Appointment Participation",
                 formula="count(distinct patient_user_id) for non-cancelled records in date window",
-                exclusions_and_notes="Organizers see only patients registered in their own organization's camps.",
+                exclusions_and_notes=(
+                    "Organizers see only patients registered in their own organization's camps."
+                ),
             )
         ],
     )
@@ -815,8 +847,7 @@ async def get_appointment_analytics(
             .outerjoin(User, User.id == Appointment.doctor_user_id)
             .where(
                 Appointment.camp_id.in_(camp_ids),
-                Appointment.slot_start >= f.start_utc,
-                Appointment.slot_start <= f.end_utc,
+                _appt_in_window(f),
             )
         )
         if f.doctor_id:
@@ -850,11 +881,18 @@ async def get_appointment_analytics(
             AppointmentLifecycleState.IN_PROGRESS,
         ):
             confirmed += 1
-        elif lc == AppointmentLifecycleState.COMPLETED or appt.status == AppointmentStatus.COMPLETED:
+        elif (
+            lc == AppointmentLifecycleState.COMPLETED or appt.status == AppointmentStatus.COMPLETED
+        ):
             completed += 1
-        elif lc == AppointmentLifecycleState.CANCELLED or appt.status == AppointmentStatus.CANCELLED:
+        elif (
+            lc == AppointmentLifecycleState.CANCELLED or appt.status == AppointmentStatus.CANCELLED
+        ):
             cancelled += 1
-        elif lc == AppointmentLifecycleState.NO_SHOW or appt.attendance_status == AttendanceStatus.MISSED:
+        elif (
+            lc == AppointmentLifecycleState.NO_SHOW
+            or appt.attendance_status == AttendanceStatus.MISSED
+        ):
             no_show += 1
         elif lc == AppointmentLifecycleState.RESCHEDULED or appt.rescheduled_from_id is not None:
             rescheduled += 1
@@ -916,15 +954,13 @@ async def get_appointment_analytics(
             completed_consultations=consult_counts.get(did, 0),
             scheduled_slot_capacity=0,
         )
-        for (did, dname), cnt in sorted(
-            doc_appt_map.items(), key=lambda x: x[1], reverse=True
-        )
+        for (did, dname), cnt in sorted(doc_appt_map.items(), key=lambda x: x[1], reverse=True)
     ]
 
     dq_notes: list[str] = []
     if excluded_lead > 0:
         dq_notes.append(
-            f"{excluded_lead} appointment(s) with negative/missing booking lead timestamps excluded from average lead time."
+            f"{excluded_lead} appointment(s) with negative/missing lead times were excluded."
         )
 
     return AppointmentAnalyticsResponse(
@@ -943,9 +979,7 @@ async def get_appointment_analytics(
             round(sum(lead_hours) / len(lead_hours), 2) if lead_hours else None
         ),
         excluded_invalid_lead_time_count=excluded_lead,
-        volume_trends=[
-            TimeSeriesPoint(date=k, count=vol_map[k]) for k in sorted(vol_map.keys())
-        ],
+        volume_trends=[TimeSeriesPoint(date=k, count=vol_map[k]) for k in sorted(vol_map.keys())],
         status_distribution=[
             DistributionItem(label=k, count=v, percentage=_pct(v, total))
             for k, v in sorted(status_map.items())
@@ -963,16 +997,16 @@ async def get_appointment_analytics(
             MetricDefinitionItem(
                 metric="Booking Lead Time (Hours)",
                 formula="mean((slot_start - created_at) in hours for valid non-negative deltas)",
-                exclusions_and_notes="Negative/missing timestamps excluded and reported explicitly.",
+                exclusions_and_notes=(
+                    "Negative or missing timestamps excluded and reported explicitly."
+                ),
             )
         ],
         data_quality_notes=dq_notes,
     )
 
 
-async def get_doctor_analytics(
-    db: AsyncSession, f: AnalyticsFilterEcho
-) -> DoctorAnalyticsResponse:
+async def get_doctor_analytics(db: AsyncSession, f: AnalyticsFilterEcho) -> DoctorAnalyticsResponse:
     """Operational staffing and slot utilization analytics without unsupported quality ranking."""
     camp_ids = await _matching_camp_ids(db, f)
     if f.scope_role == UserRole.ADMIN.value:
@@ -1038,8 +1072,7 @@ async def get_doctor_analytics(
             await db.execute(
                 select(func.count(Appointment.id)).where(
                     Appointment.camp_id.in_(camp_ids),
-                    Appointment.slot_start >= f.start_utc,
-                    Appointment.slot_start <= f.end_utc,
+                    _appt_in_window(f),
                     Appointment.status != AppointmentStatus.CANCELLED,
                 )
             )
@@ -1069,11 +1102,7 @@ async def get_doctor_analytics(
                 select(func.coalesce(func.sum(DoctorAvailabilitySlot.max_appointments), 0)).where(
                     DoctorAvailabilitySlot.slot_start >= f.start_utc,
                     DoctorAvailabilitySlot.slot_start <= f.end_utc,
-                    *(
-                        [DoctorAvailabilitySlot.camp_id.in_(camp_ids)]
-                        if camp_ids
-                        else []
-                    ),
+                    *([DoctorAvailabilitySlot.camp_id.in_(camp_ids)] if camp_ids else []),
                 )
             )
         ).scalar_one()
@@ -1134,11 +1163,14 @@ async def get_doctor_analytics(
         )
 
     notes = [
-        "Doctors are NOT ranked by clinical outcomes; only objective scheduling & consultation counts are shown.",
+        (
+            "Doctors are NOT ranked by clinical outcomes; objective scheduling "
+            "& consultation counts only."
+        ),
     ]
     if slot_cap == 0:
         notes.append(
-            "No explicit availability slots found in window; availability utilization reported as N/A."
+            "No availability slots found in window; availability utilization is N/A."
         )
 
     return DoctorAnalyticsResponse(
@@ -1157,7 +1189,9 @@ async def get_doctor_analytics(
         metric_definitions=[
             MetricDefinitionItem(
                 metric="Availability Utilization %",
-                formula="active_appointments / sum(doctor_availability_slots.max_appointments) * 100",
+                formula=(
+                    "active_appointments / sum(doctor_availability_slots.max_appointments) * 100"
+                ),
                 exclusions_and_notes="Reported as null if zero configured slot capacity exists.",
             )
         ],
@@ -1269,8 +1303,7 @@ async def get_volunteer_analytics(
         completed_tasks=completed_tasks,
         task_completion_rate_percent=_pct(completed_tasks, total_tasks),
         participation_trends=[
-            TimeSeriesPoint(date=k, count=part_trend_map[k])
-            for k in sorted(part_trend_map.keys())
+            TimeSeriesPoint(date=k, count=part_trend_map[k]) for k in sorted(part_trend_map.keys())
         ],
         assignment_distribution=[
             DistributionItem(label=k, count=v, percentage=_pct(v, len(assign_rows)))
@@ -1298,9 +1331,11 @@ async def get_organizer_analytics_summary(
     db: AsyncSession, f: AnalyticsFilterEcho
 ) -> OrganizerAnalyticsSummaryResponse:
     """Organization-level analytics strictly isolated for non-admin Organizers."""
-    org_stmt = select(User.id, User.full_name, OrganizerProfile.organization_name).outerjoin(
-        OrganizerProfile, OrganizerProfile.user_id == User.id
-    ).where(User.role == UserRole.ORGANIZER)
+    org_stmt = (
+        select(User.id, User.full_name, OrganizerProfile.organization_name)
+        .outerjoin(OrganizerProfile, OrganizerProfile.user_id == User.id)
+        .where(User.role == UserRole.ORGANIZER)
+    )
     if f.organization_id is not None:
         org_stmt = org_stmt.where(User.id == f.organization_id)
     org_rows = (await db.execute(org_stmt)).all()
@@ -1318,8 +1353,7 @@ async def get_organizer_analytics_summary(
     for oid, oname, org_label in org_rows:
         camp_stmt = select(HealthCamp.id, HealthCamp.status).where(
             HealthCamp.organizer_id == oid,
-            HealthCamp.start_datetime >= f.start_utc,
-            HealthCamp.start_datetime <= f.end_utc,
+            _camp_in_window(f),
         )
         if f.location_id:
             camp_stmt = camp_stmt.where(HealthCamp.location_id == f.location_id)
@@ -1478,9 +1512,7 @@ async def get_clinical_ops_analytics(
         ).all()
         p_rows = (
             await db.execute(
-                select(
-                    Prescription.status, Prescription.issued_at, Prescription.amended_at
-                ).where(
+                select(Prescription.status, Prescription.issued_at, Prescription.amended_at).where(
                     Prescription.camp_id.in_(camp_ids),
                     Prescription.issued_at >= f.start_utc,
                     Prescription.issued_at <= f.end_utc,
@@ -1491,9 +1523,7 @@ async def get_clinical_ops_analytics(
             await db.execute(
                 select(func.count(FollowUpRecord.id)).where(
                     FollowUpRecord.camp_id.in_(camp_ids),
-                    FollowUpRecord.status.in_(
-                        [FollowUpStatus.PENDING, FollowUpStatus.SCHEDULED]
-                    ),
+                    FollowUpRecord.status.in_([FollowUpStatus.PENDING, FollowUpStatus.SCHEDULED]),
                 )
             )
         ).scalar_one()
@@ -1541,7 +1571,9 @@ async def get_clinical_ops_analytics(
             MetricDefinitionItem(
                 metric="Operational Consultation & Prescription Counts",
                 formula="Grouped SQL counts on consultations & prescriptions within date range",
-                exclusions_and_notes="Clinical text fields are encrypted and never queried or projected here.",
+                exclusions_and_notes=(
+                    "Clinical text fields are encrypted and never queried or projected here."
+                ),
             )
         ],
     )
@@ -1557,10 +1589,14 @@ async def get_attendance_analytics(
     regs = []
     if camp_ids:
         passes = (
-            await db.execute(
-                select(CampDigitalPass.status).where(CampDigitalPass.camp_id.in_(camp_ids))
+            (
+                await db.execute(
+                    select(CampDigitalPass.status).where(CampDigitalPass.camp_id.in_(camp_ids))
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         checkins = (
             await db.execute(
                 select(CampCheckinEvent.checkin_method, CampCheckinEvent.checked_in_at).where(
@@ -1603,7 +1639,8 @@ async def get_attendance_analytics(
             1
             for st, qst in regs
             if st != RegistrationStatus.CANCELLED
-            and qst in (CampQueueStatus.CHECKED_IN, CampQueueStatus.WAITING, CampQueueStatus.IN_SERVICE)
+            and qst
+            in (CampQueueStatus.CHECKED_IN, CampQueueStatus.WAITING, CampQueueStatus.IN_SERVICE)
         ),
         total_attended_registrations=sum(
             1
@@ -1611,7 +1648,9 @@ async def get_attendance_analytics(
             if st == RegistrationStatus.ATTENDED or qst == CampQueueStatus.COMPLETED
         ),
         no_show_or_missed=sum(
-            1 for st, qst in regs if st != RegistrationStatus.CANCELLED and qst == CampQueueStatus.REGISTERED
+            1
+            for st, qst in regs
+            if st != RegistrationStatus.CANCELLED and qst == CampQueueStatus.REGISTERED
         ),
         checkin_trends=[
             TimeSeriesPoint(date=k, count=chk_trend[k]) for k in sorted(chk_trend.keys())
@@ -1641,40 +1680,52 @@ async def generate_rules_based_insights(
     for row in camp_data.camp_performance:
         if row.status in ("UPCOMING", "ONGOING") and row.capacity_utilization_percent is not None:
             if row.capacity_utilization_percent >= 85.0:
+                util_pct = row.capacity_utilization_percent
                 insights.append(
                     InsightItem(
                         code="HIGH_REGISTRATION_DEMAND",
                         severity="HIGH",
                         title=f"High registration demand at {row.title}",
                         summary=(
-                            f"Utilization reached {row.capacity_utilization_percent}% "
+                            f"Utilization reached {util_pct}% "
                             f"({row.valid_registrations}/{row.max_capacity} seats)."
                         ),
                         evidence=f"Camp '{row.title}' at {row.location_name}",
-                        calculation=f"{row.valid_registrations} / {row.max_capacity} * 100 = {row.capacity_utilization_percent}%",
+                        calculation=(
+                            f"{row.valid_registrations} / {row.max_capacity} "
+                            f"* 100 = {util_pct}%"
+                        ),
                     )
                 )
             elif row.capacity_utilization_percent < 40.0 and row.max_capacity >= 10:
+                util_pct = row.capacity_utilization_percent
                 insights.append(
                     InsightItem(
                         code="LOW_CAMP_UTILIZATION",
                         severity="MEDIUM",
                         title=f"Below-capacity registration at {row.title}",
                         summary=(
-                            f"Only {row.capacity_utilization_percent}% of capacity is registered "
+                            f"Only {util_pct}% of capacity is registered "
                             f"({row.valid_registrations}/{row.max_capacity})."
                         ),
                         evidence=f"Camp '{row.title}' in filtered window",
-                        calculation=f"{row.valid_registrations} / {row.max_capacity} * 100 = {row.capacity_utilization_percent}%",
+                        calculation=(
+                            f"{row.valid_registrations} / {row.max_capacity} "
+                            f"* 100 = {util_pct}%"
+                        ),
                     )
                 )
 
     # 2. Incomplete staff assignments or checklists on active camps
-    camp_ids = [UUID(c.camp_id) for c in camp_data.camp_performance if c.status in ("UPCOMING", "ONGOING")]
+    camp_ids = [
+        UUID(c.camp_id) for c in camp_data.camp_performance if c.status in ("UPCOMING", "ONGOING")
+    ]
     if camp_ids:
         active_camps = (
-            await db.execute(select(HealthCamp).where(HealthCamp.id.in_(camp_ids)))
-        ).scalars().all()
+            (await db.execute(select(HealthCamp).where(HealthCamp.id.in_(camp_ids))))
+            .scalars()
+            .all()
+        )
         for c in active_camps:
             doc_cnt = (
                 await db.execute(
@@ -1684,13 +1735,14 @@ async def generate_rules_based_insights(
                 )
             ).scalar_one()
             if doc_cnt == 0:
+                start_iso = ensure_utc(c.start_datetime).date().isoformat()
                 insights.append(
                     InsightItem(
                         code="INCOMPLETE_DOCTOR_ASSIGNMENT",
                         severity="CRITICAL",
                         title=f"No doctor assigned to {c.title}",
                         summary="An active/upcoming camp currently has 0 doctor assignments.",
-                        evidence=f"camp_id={c.id}, start={ensure_utc(c.start_datetime).date().isoformat()}",
+                        evidence=f"camp_id={c.id}, start={start_iso}",
                         calculation="count(camp_doctor_assignments) == 0",
                     )
                 )
@@ -1728,7 +1780,9 @@ async def generate_rules_based_insights(
                             code="VENUE_TIME_CONFLICT",
                             severity="HIGH",
                             title="Multiple camps overlap at the same location",
-                            summary=f"'{c1.title}' and '{c2.title}' overlap in schedule at the same venue.",
+                            summary=(
+                                f"'{c1.title}' and '{c2.title}' overlap in schedule at venue."
+                            ),
                             evidence=f"location_id={c1.location_id}",
                             calculation="start_a < end_b AND start_b < end_a at same location_id",
                         )
@@ -1738,14 +1792,18 @@ async def generate_rules_based_insights(
     if vol_data.assigned_volunteers > 0:
         att_rate = (vol_data.attendance_records / max(1, vol_data.assigned_volunteers)) * 100.0
         if att_rate < 70.0:
+            assigned_v = vol_data.assigned_volunteers
+            att_v = vol_data.attendance_records
             insights.append(
                 InsightItem(
                     code="LOW_VOLUNTEER_ATTENDANCE",
                     severity="MEDIUM",
                     title="Volunteer shift attendance below 70% threshold",
-                    summary=f"Recorded volunteer attendance is {round(att_rate, 1)}% across assigned shifts.",
-                    evidence=f"{vol_data.attendance_records} check-in/completed of {vol_data.assigned_volunteers} assigned",
-                    calculation=f"{vol_data.attendance_records} / {vol_data.assigned_volunteers} * 100 = {round(att_rate, 2)}%",
+                    summary=(
+                        f"Recorded volunteer attendance is {round(att_rate, 1)}% across shifts."
+                    ),
+                    evidence=f"{att_v} check-in/completed of {assigned_v} assigned",
+                    calculation=f"{att_v} / {assigned_v} * 100 = {round(att_rate, 2)}%",
                 )
             )
 
@@ -1755,6 +1813,7 @@ async def generate_rules_based_insights(
         and appt_data.cancellation_rate_percent is not None
         and appt_data.cancellation_rate_percent >= 20.0
     ):
+        win_lbl = f"{f.start_utc.date().isoformat()} to {f.end_utc.date().isoformat()}"
         insights.append(
             InsightItem(
                 code="ELEVATED_APPOINTMENT_CANCELLATIONS",
@@ -1764,7 +1823,7 @@ async def generate_rules_based_insights(
                     f"Cancellation rate is {appt_data.cancellation_rate_percent}% "
                     f"({appt_data.cancelled_appointments}/{appt_data.total_appointments})."
                 ),
-                evidence=f"Window {f.start_utc.date().isoformat()} to {f.end_utc.date().isoformat()}",
+                evidence=f"Window {win_lbl}",
                 calculation=(
                     f"{appt_data.cancelled_appointments} / {appt_data.total_appointments} * 100 = "
                     f"{appt_data.cancellation_rate_percent}%"
@@ -1867,8 +1926,7 @@ async def get_role_personal_analytics(
             await db.execute(
                 select(Appointment.status, Appointment.slot_start).where(
                     Appointment.doctor_user_id == actor.id,
-                    Appointment.slot_start >= start_utc,
-                    Appointment.slot_start <= end_utc,
+                    _appt_in_window(f),
                 )
             )
         ).all()
@@ -1907,8 +1965,9 @@ async def get_role_personal_analytics(
     elif actor.role == UserRole.VOLUNTEER:
         assigns = (
             await db.execute(
-                select(CampVolunteerAssignment.assignment_status, CampVolunteerAssignment.checked_in_at)
-                .where(CampVolunteerAssignment.volunteer_user_id == actor.id)
+                select(
+                    CampVolunteerAssignment.assignment_status, CampVolunteerAssignment.checked_in_at
+                ).where(CampVolunteerAssignment.volunteer_user_id == actor.id)
             )
         ).all()
         tasks = (

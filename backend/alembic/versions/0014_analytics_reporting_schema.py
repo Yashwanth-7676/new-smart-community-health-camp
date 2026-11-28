@@ -132,9 +132,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("report_reference"),
     )
-    op.create_index(
-        "ix_analytics_reports_owner_user_id", "analytics_reports", ["owner_user_id"]
-    )
+    op.create_index("ix_analytics_reports_owner_user_id", "analytics_reports", ["owner_user_id"])
     op.create_index(
         "ix_analytics_reports_organization_id", "analytics_reports", ["organization_id"]
     )
@@ -206,9 +204,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["schedule_id"], ["scheduled_report_configs.id"], ondelete="CASCADE"
         ),
-        sa.ForeignKeyConstraint(
-            ["report_id"], ["analytics_reports.id"], ondelete="SET NULL"
-        ),
+        sa.ForeignKeyConstraint(["report_id"], ["analytics_reports.id"], ondelete="SET NULL"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("run_window_key"),
     )
@@ -247,9 +243,7 @@ def downgrade() -> None:
     op.drop_index("ix_scheduled_report_runs_schedule_id", table_name="scheduled_report_runs")
     op.drop_table("scheduled_report_runs")
 
-    op.drop_index(
-        "ix_scheduled_report_configs_next_run_at", table_name="scheduled_report_configs"
-    )
+    op.drop_index("ix_scheduled_report_configs_next_run_at", table_name="scheduled_report_configs")
     op.drop_index(
         "ix_scheduled_report_configs_owner_user_id", table_name="scheduled_report_configs"
     )

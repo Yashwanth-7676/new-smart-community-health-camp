@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -184,6 +184,30 @@ def _resolve_safe_storage_path(storage_key: str) -> Path:
             detail="Unsafe document storage path rejected.",
         )
     return candidate
+
+
+async def read_upload_bounded(file: UploadFile, max_bytes: int | None = None) -> bytes:
+    """Read an uploaded file in bounded 64KB chunks to prevent memory exhaustion."""
+    limit = (
+        max_bytes
+        if max_bytes is not None
+        else _get_effective_settings().clinical_max_document_bytes
+    )
+    chunks: list[bytes] = []
+    total = 0
+    chunk_size = 64 * 1024
+    while True:
+        chunk = await file.read(chunk_size)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > limit:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=f"Document exceeds maximum allowed size of {limit // (1024 * 1024)} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _sanitize_and_validate_upload(

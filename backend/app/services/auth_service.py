@@ -405,6 +405,7 @@ async def authenticate_user(
         subject=str(user.id),
         role=user.role.value,
         account_status=user.account_status.value,
+        token_version=user.token_version,
     )
     token_response = AuthTokenResponse(
         access_token=access_token,
@@ -502,6 +503,7 @@ async def rotate_refresh_session(
         subject=str(user.id),
         role=user.role.value,
         account_status=user.account_status.value,
+        token_version=user.token_version,
     )
     return (
         AuthTokenResponse(
@@ -720,6 +722,7 @@ async def reset_user_password(
 
     record.consumed_at = now
     user.password_hash = hash_password(new_password)
+    user.token_version += 1
     user.failed_login_attempts = 0
     user.locked_until = None
 

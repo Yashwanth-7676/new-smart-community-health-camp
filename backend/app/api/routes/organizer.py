@@ -354,10 +354,13 @@ async def organizer_export_registrations(
     """Export non-clinical operational registrations CSV for an owned camp."""
     ip = request.client.host if request.client else None
     csv_text, filename = await export_camp_registrations_csv(db, organizer, camp_id, ip)
+    from app.core.security import sanitize_content_disposition_filename
+
+    safe_name = sanitize_content_disposition_filename(filename, "registrations.csv")
     return Response(
         content=csv_text,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
     )
 
 

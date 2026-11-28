@@ -167,6 +167,16 @@ export async function openPrintablePrescriptionHtml(
     throw new Error(`Unable to render printable prescription (${res.status})`);
   }
   const html = await res.text();
+  if (typeof URL.createObjectURL === "function") {
+    const blobUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const win = window.open(blobUrl, "_blank", "noopener,noreferrer");
+    if (!win) {
+      URL.revokeObjectURL(blobUrl);
+      throw new Error("Allow pop-ups to view printable prescription window.");
+    }
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    return;
+  }
   const win = window.open("", "_blank", "noopener,noreferrer");
   if (!win) {
     throw new Error("Allow pop-ups to view printable prescription window.");

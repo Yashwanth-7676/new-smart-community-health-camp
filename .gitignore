@@ -28,6 +28,8 @@ frontend/.env.local
 *.sqlite
 *.sqlite3
 local_storage/
+private_storage/
+backend/private_storage/
 
 # IDE & OS
 .DS_Store

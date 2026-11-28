@@ -1825,11 +1825,15 @@ async def export_camp_registrations_csv(
         )
     ).all()
     lines = ["registration_code,patient_code,patient_name,status,registered_at"]
+    from app.core.security import sanitize_csv_formula_cell
+
     for reg, pat, prof in rows:
         p_code = prof.patient_code if prof else f"SCH-PAT-{str(pat.id)[:8].upper()}"
-        safe_name = pat.full_name.replace('"', '""')
+        safe_reg_code = sanitize_csv_formula_cell(reg.registration_code)
+        safe_p_code = sanitize_csv_formula_cell(p_code)
+        safe_name = sanitize_csv_formula_cell(pat.full_name).replace('"', '""')
         lines.append(
-            f'{reg.registration_code},{p_code},"{safe_name}",'
+            f'{safe_reg_code},{safe_p_code},"{safe_name}",'
             f"{reg.status.value},{reg.registered_at.isoformat()}"
         )
     filename = f"camp-{str(camp.id)[:8]}-registrations.csv"

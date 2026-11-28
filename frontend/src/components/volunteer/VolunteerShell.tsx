@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BarChart3,
   Bell,
   Bot,
   CalendarClock,
@@ -54,6 +55,7 @@ export const VOLUNTEER_NAV_ITEMS = [
     icon: UserCheck,
   },
   { label: "Camp Information", href: "/dashboard/volunteer/camp-info", icon: MapPin },
+  { label: "My Analytics", href: "/dashboard/volunteer/analytics", icon: BarChart3 },
   { label: "AI Assistant", href: "/dashboard/volunteer/ai-assistant", icon: Bot },
   { label: "Notifications", href: "/dashboard/volunteer/notifications", icon: Bell },
   { label: "My Profile", href: "/dashboard/volunteer/profile", icon: UserCircle },
@@ -285,7 +287,11 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8"
+        >
           {children}
         </main>
       </div>

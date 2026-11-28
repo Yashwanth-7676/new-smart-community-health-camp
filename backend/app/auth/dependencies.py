@@ -1,5 +1,6 @@
 """Authentication and RBAC request dependencies."""
 
+import secrets
 from typing import Annotated
 from uuid import UUID
 
@@ -58,6 +59,14 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account not found.",
+        )
+
+    token_ver = payload.get("ver")
+    if token_ver is not None and token_ver != user.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been revoked. Please log in again.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     if user.account_status in (AccountStatus.SUSPENDED, AccountStatus.REJECTED):
@@ -149,8 +158,12 @@ def verify_csrf_double_submit(
     csrf_cookie: Annotated[str | None, Cookie(alias=CSRF_COOKIE_NAME)] = None,
     x_csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
 ) -> None:
-    """Enforce double-submit CSRF token validation on cookie-authenticated endpoints."""
-    if not csrf_cookie or not x_csrf_token or csrf_cookie != x_csrf_token:
+    """Enforce constant-time double-submit CSRF validation on cookie-auth endpoints."""
+    if (
+        not csrf_cookie
+        or not x_csrf_token
+        or not secrets.compare_digest(csrf_cookie, x_csrf_token)
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="CSRF validation failed.",

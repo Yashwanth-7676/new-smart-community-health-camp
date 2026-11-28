@@ -19,6 +19,7 @@ from fastapi import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_verified_doctor
+from app.core.security import sanitize_content_disposition_filename
 from app.db.session import get_db
 from app.models.medical_record import (
     ClinicalDocumentCategory,
@@ -89,6 +90,7 @@ from app.services.clinical_service import (
     list_doctor_follow_ups,
     list_medical_record_versions_for_doctor,
     list_patient_vitals_for_doctor,
+    read_upload_bounded,
     record_vitals_for_doctor,
     save_consultation_draft,
     search_doctor_medical_records,
@@ -464,12 +466,11 @@ async def doctor_download_prescription(
             amendment_reason=rx.amendment_reason,
             items=[m.model_dump() for m in rx.items],
         )
+        safe_html = sanitize_content_disposition_filename(rx.prescription_code + ".html")
         return Response(
             content=html_doc,
             media_type="text/html; charset=utf-8",
-            headers={
-                "Content-Disposition": f'inline; filename="{rx.prescription_code}.html"'
-            },
+            headers={"Content-Disposition": f'inline; filename="{safe_html}"'},
         )
     lines = [
         f"PRESCRIPTION {rx.prescription_code} [{rx.status.value} · v{rx.version_number}]",
@@ -496,12 +497,11 @@ async def doctor_download_prescription(
         lines.extend(["", f"CANCELLED: {rx.cancellation_reason}"])
     elif rx.amendment_reason:
         lines.extend(["", f"AMENDED REASON: {rx.amendment_reason}"])
+    safe_txt = sanitize_content_disposition_filename(rx.prescription_code + ".txt")
     return Response(
         content="\n".join(lines),
         media_type="text/plain; charset=utf-8",
-        headers={
-            "Content-Disposition": f'attachment; filename="{rx.prescription_code}.txt"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{safe_txt}"'},
     )
 
 
@@ -574,7 +574,10 @@ async def doctor_download_medical_record(
         lines.extend(["", "Diagnosis:", rec.diagnosis])
     if rec.follow_up_instructions:
         lines.extend(["", "Follow-Up Instructions:", rec.follow_up_instructions])
-    filename = rec.document_name or f"clinical-record-{str(rec.id)[:8]}.txt"
+    filename = sanitize_content_disposition_filename(
+        rec.document_name or f"clinical-record-{str(rec.id)[:8]}.txt",
+        f"clinical-record-{str(rec.id)[:8]}.txt",
+    )
     return Response(
         content="\n".join(lines),
         media_type="text/plain; charset=utf-8",
@@ -1057,7 +1060,7 @@ async def doctor_upload_document(
 ) -> ClinicalDocumentItem:
     """Validate, encrypt, and securely store a medical document attachment."""
     ip = request.client.host if request.client else None
-    raw_bytes = await file.read()
+    raw_bytes = await read_upload_bounded(file)
     return await upload_clinical_document(
         db,
         doctor,
@@ -1087,10 +1090,11 @@ async def doctor_download_document(
     raw_bytes, mime_type, filename = await download_clinical_document_for_doctor(
         db, doctor, document_id, ip
     )
+    safe_name = sanitize_content_disposition_filename(filename, "clinical-document")
     return Response(
         content=raw_bytes,
         media_type=mime_type,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
     )
 
 

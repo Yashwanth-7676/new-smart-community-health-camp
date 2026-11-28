@@ -6,13 +6,13 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import require_active_user, require_roles
 from app.core.security import hash_password
 from app.db.session import get_db
-from app.models.auth import AuthAuditLog
+from app.models.auth import AuthAuditLog, RefreshSession
 from app.models.operations import (
     Appointment,
     CampDoctorAssignment,
@@ -57,7 +57,10 @@ from app.services.notification_service import notify_user
 router = APIRouter(
     prefix="/admin",
     tags=["Admin"],
-    dependencies=[Depends(require_roles(UserRole.ADMIN))],
+    dependencies=[
+        Depends(require_roles(UserRole.ADMIN)),
+        Depends(require_active_user),
+    ],
 )
 
 
@@ -326,30 +329,37 @@ async def list_doctors(
         )
     ).all()
 
-    items: list[AdminDoctorItem] = []
-    for user, profile in rows:
-        camp_count = (
+    doc_ids = [u.id for u, _ in rows]
+    camp_count_map: dict[UUID, int] = {}
+    if doc_ids:
+        counts = (
             await db.execute(
-                select(func.count(CampDoctorAssignment.id)).where(
-                    CampDoctorAssignment.doctor_user_id == user.id
+                select(
+                    CampDoctorAssignment.doctor_user_id,
+                    func.count(CampDoctorAssignment.id),
                 )
+                .where(CampDoctorAssignment.doctor_user_id.in_(doc_ids))
+                .group_by(CampDoctorAssignment.doctor_user_id)
             )
-        ).scalar_one()
-        items.append(
-            AdminDoctorItem(
-                user_id=user.id,
-                full_name=user.full_name,
-                email=user.email,
-                license_number=profile.license_number,
-                qualifications=profile.qualifications,
-                specialization=profile.specialization,
-                document_reference=profile.document_reference,
-                verification_status=profile.verification_status,
-                account_status=user.account_status,
-                assigned_camp_count=camp_count,
-                created_at=user.created_at,
-            )
+        ).all()
+        camp_count_map = {uid: int(cnt) for uid, cnt in counts}
+
+    items: list[AdminDoctorItem] = [
+        AdminDoctorItem(
+            user_id=user.id,
+            full_name=user.full_name,
+            email=user.email,
+            license_number=profile.license_number,
+            qualifications=profile.qualifications,
+            specialization=profile.specialization,
+            document_reference=profile.document_reference,
+            verification_status=profile.verification_status,
+            account_status=user.account_status,
+            assigned_camp_count=camp_count_map.get(user.id, 0),
+            created_at=user.created_at,
         )
+        for user, profile in rows
+    ]
 
     total_pages = max(1, math.ceil(total / page_size))
     return PaginatedResponse(
@@ -394,27 +404,33 @@ async def list_organizers(
         )
     ).all()
 
-    items: list[AdminOrganizerItem] = []
-    for user, profile in rows:
-        camp_count = (
+    org_ids = [u.id for u, _ in rows]
+    camp_count_map: dict[UUID, int] = {}
+    if org_ids:
+        counts = (
             await db.execute(
-                select(func.count(HealthCamp.id)).where(HealthCamp.organizer_id == user.id)
+                select(HealthCamp.organizer_id, func.count(HealthCamp.id))
+                .where(HealthCamp.organizer_id.in_(org_ids))
+                .group_by(HealthCamp.organizer_id)
             )
-        ).scalar_one()
-        items.append(
-            AdminOrganizerItem(
-                user_id=user.id,
-                full_name=user.full_name,
-                email=user.email,
-                organization_name=profile.organization_name,
-                organization_type=profile.organization_type,
-                registration_reference=profile.registration_reference,
-                approval_status=profile.approval_status,
-                account_status=user.account_status,
-                camp_count=camp_count,
-                created_at=user.created_at,
-            )
+        ).all()
+        camp_count_map = {uid: int(cnt) for uid, cnt in counts if uid is not None}
+
+    items: list[AdminOrganizerItem] = [
+        AdminOrganizerItem(
+            user_id=user.id,
+            full_name=user.full_name,
+            email=user.email,
+            organization_name=profile.organization_name,
+            organization_type=profile.organization_type,
+            registration_reference=profile.registration_reference,
+            approval_status=profile.approval_status,
+            account_status=user.account_status,
+            camp_count=camp_count_map.get(user.id, 0),
+            created_at=user.created_at,
         )
+        for user, profile in rows
+    ]
 
     total_pages = max(1, math.ceil(total / page_size))
     return PaginatedResponse(
@@ -459,27 +475,34 @@ async def list_volunteers(
         )
     ).all()
 
-    items: list[AdminVolunteerItem] = []
-    for user, profile in rows:
-        camp_count = (
+    vol_ids = [u.id for u, _ in rows]
+    camp_count_map: dict[UUID, int] = {}
+    if vol_ids:
+        counts = (
             await db.execute(
-                select(func.count(CampVolunteerAssignment.id)).where(
-                    CampVolunteerAssignment.volunteer_user_id == user.id
+                select(
+                    CampVolunteerAssignment.volunteer_user_id,
+                    func.count(CampVolunteerAssignment.id),
                 )
+                .where(CampVolunteerAssignment.volunteer_user_id.in_(vol_ids))
+                .group_by(CampVolunteerAssignment.volunteer_user_id)
             )
-        ).scalar_one()
-        items.append(
-            AdminVolunteerItem(
-                user_id=user.id,
-                full_name=user.full_name,
-                email=user.email,
-                availability=profile.availability,
-                experience_summary=profile.experience_summary,
-                account_status=user.account_status,
-                assigned_camp_count=camp_count,
-                created_at=user.created_at,
-            )
+        ).all()
+        camp_count_map = {uid: int(cnt) for uid, cnt in counts}
+
+    items: list[AdminVolunteerItem] = [
+        AdminVolunteerItem(
+            user_id=user.id,
+            full_name=user.full_name,
+            email=user.email,
+            availability=profile.availability,
+            experience_summary=profile.experience_summary,
+            account_status=user.account_status,
+            assigned_camp_count=camp_count_map.get(user.id, 0),
+            created_at=user.created_at,
         )
+        for user, profile in rows
+    ]
 
     total_pages = max(1, math.ceil(total / page_size))
     return PaginatedResponse(
@@ -507,6 +530,16 @@ async def update_user_status(
         )
 
     target.account_status = payload.account_status
+    if payload.account_status in (AccountStatus.SUSPENDED, AccountStatus.REJECTED):
+        target.token_version += 1
+        await db.execute(
+            update(RefreshSession)
+            .where(
+                RefreshSession.user_id == target.id,
+                RefreshSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=datetime.now(UTC))
+        )
     await record_audit(
         db,
         action="ADMIN_USER_STATUS_UPDATED",

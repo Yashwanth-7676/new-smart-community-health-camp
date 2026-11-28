@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BarChart3,
   Bell,
   Bot,
   CalendarClock,
@@ -53,6 +54,7 @@ export const PATIENT_NAV_ITEMS = [
   { label: "Medical Records", href: "/dashboard/patient/records", icon: FileHeart },
   { label: "Prescriptions", href: "/dashboard/patient/prescriptions", icon: Pill },
   { label: "Health History", href: "/dashboard/patient/history", icon: History },
+  { label: "Activity Analytics", href: "/dashboard/patient/analytics", icon: BarChart3 },
   { label: "AI Assistant", href: "/dashboard/patient/ai-assistant", icon: Bot },
   { label: "Notifications", href: "/dashboard/patient/notifications", icon: Bell },
   { label: "My Profile", href: "/dashboard/patient/profile", icon: UserCircle },
@@ -267,7 +269,13 @@ export function PatientShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 p-4 outline-none sm:p-6 lg:p-8"
+        >
+          {children}
+        </main>
       </div>
 
       {/* Mobile Drawer */}

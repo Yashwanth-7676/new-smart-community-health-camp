@@ -93,9 +93,7 @@ class AnalyticsReport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     storage_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
     sha256_checksum: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_detail: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    generated_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ScheduledReportConfig(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -136,9 +134,7 @@ class ScheduledReportConfig(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         nullable=False,
     )
-    last_run_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     last_error: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
@@ -153,9 +149,7 @@ class ScheduledReportRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         nullable=False,
     )
-    run_window_key: Mapped[str] = mapped_column(
-        String(96), unique=True, index=True, nullable=False
-    )
+    run_window_key: Mapped[str] = mapped_column(String(96), unique=True, index=True, nullable=False)
     report_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("analytics_reports.id", ondelete="SET NULL"),
         nullable=True,

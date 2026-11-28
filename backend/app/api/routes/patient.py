@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_active_user, require_roles
+from app.core.security import sanitize_content_disposition_filename
 from app.db.session import get_db
 from app.models.medical_record import PrescriptionStatus
 from app.models.operations import AppointmentStatus, NotificationCategory
@@ -327,7 +328,7 @@ async def patient_download_medical_record(
         lines.extend(["", "Follow-Up Instructions:", rec.follow_up_instructions])
 
     content = "\n".join(lines)
-    filename = f"medical-record-{str(rec.id)[:8]}.txt"
+    filename = sanitize_content_disposition_filename(f"medical-record-{str(rec.id)[:8]}.txt")
     return Response(
         content=content,
         media_type="text/plain; charset=utf-8",
@@ -430,12 +431,11 @@ async def patient_download_prescription(
             amendment_reason=rx.amendment_reason,
             items=[m.model_dump() for m in rx.items],
         )
+        safe_html = sanitize_content_disposition_filename(rx.prescription_code + ".html")
         return Response(
             content=html_doc,
             media_type="text/html; charset=utf-8",
-            headers={
-                "Content-Disposition": f'inline; filename="{rx.prescription_code}.html"'
-            },
+            headers={"Content-Disposition": f'inline; filename="{safe_html}"'},
         )
 
     lines = [
@@ -465,12 +465,11 @@ async def patient_download_prescription(
         lines.extend(["", f"AMENDED REASON: {rx.amendment_reason}"])
 
     content = "\n".join(lines)
+    safe_txt = sanitize_content_disposition_filename(rx.prescription_code + ".txt")
     return Response(
         content=content,
         media_type="text/plain; charset=utf-8",
-        headers={
-            "Content-Disposition": f'attachment; filename="{rx.prescription_code}.txt"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{safe_txt}"'},
     )
 
 
@@ -606,10 +605,11 @@ async def patient_download_document_route(
     raw_bytes, mime_type, filename = await download_clinical_document_for_patient(
         db, patient, document_id, ip
     )
+    safe_name = sanitize_content_disposition_filename(filename, "clinical-document")
     return Response(
         content=raw_bytes,
         media_type=mime_type,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
     )
 
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/Button";
@@ -25,13 +25,49 @@ export function Dialog({
   footer,
   className,
 }: DialogProps) {
+  const titleId = useId();
+  const descId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const focusTimer = setTimeout(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const focusable = panel.querySelector<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      (focusable ?? panel).focus();
+    }, 10);
+
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && panelRef.current) {
+        const nodes = panelRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (nodes.length === 0) return;
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleKey);
+      previousFocus?.focus?.();
+    };
   }, [open, onClose]);
 
   return (
@@ -41,7 +77,8 @@ export function Dialog({
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="dialog-title"
+          aria-labelledby={titleId}
+          aria-describedby={description ? descId : undefined}
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -52,25 +89,29 @@ export function Dialog({
           />
 
           <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.2 }}
             className={cn(
-              "glass-modal relative z-10 w-full max-w-lg rounded-2xl p-6",
+              "glass-modal relative z-10 w-full max-w-lg rounded-2xl p-6 outline-none",
               className
             )}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2
-                  id="dialog-title"
+                  id={titleId}
                   className="font-display text-lg font-bold text-ink-primary"
                 >
                   {title}
                 </h2>
                 {description ? (
-                  <p className="mt-1 text-sm text-ink-secondary">{description}</p>
+                  <p id={descId} className="mt-1 text-sm text-ink-secondary">
+                    {description}
+                  </p>
                 ) : null}
               </div>
               <IconButton

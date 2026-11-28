@@ -68,6 +68,9 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=AccountStatus.PENDING_VERIFICATION,
     )
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    token_version: Mapped[int] = mapped_column(
+        Integer, default=1, server_default="1", nullable=False
+    )
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     locked_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

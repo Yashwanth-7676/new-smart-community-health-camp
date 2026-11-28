@@ -102,7 +102,9 @@ async def _resolve_filter(
     )
 
 
-def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports_prefix: str) -> None:
+def _register_analytics_endpoints(
+    sub: APIRouter, analytics_prefix: str, reports_prefix: str
+) -> None:
     @sub.get(f"{analytics_prefix}/filters", response_model=AnalyticsFilterOptionsResponse)
     async def analytics_filters(
         actor: Annotated[User, Depends(require_active_user)],
@@ -126,8 +128,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> CommandCenterOverviewResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_command_center_overview(db, f)
 
@@ -147,8 +159,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> HealthCampAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_health_camp_analytics(db, f)
 
@@ -168,8 +190,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> PatientAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_patient_analytics(db, f)
 
@@ -189,8 +221,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> AppointmentAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_appointment_analytics(db, f)
 
@@ -210,8 +252,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> DoctorAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_doctor_analytics(db, f)
 
@@ -231,8 +283,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> VolunteerAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_volunteer_analytics(db, f)
 
@@ -252,8 +314,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> OrganizerAnalyticsSummaryResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_organizer_analytics_summary(db, f)
 
@@ -273,8 +345,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> ClinicalOpsAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_clinical_ops_analytics(db, f)
 
@@ -294,8 +376,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> ClinicalOpsAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_clinical_ops_analytics(db, f)
 
@@ -315,8 +407,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> AttendanceAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await get_attendance_analytics(db, f)
 
@@ -336,8 +438,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         appointment_status: str | None = None,
     ) -> InsightsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, registration_status, appointment_status,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            registration_status,
+            appointment_status,
         )
         return await generate_rules_based_insights(db, f)
 
@@ -357,8 +469,18 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
         camp_b_id: UUID | None = None,
     ) -> ComparativeAnalyticsResponse:
         f = await _resolve_filter(
-            db, actor, request, preset, date_from, date_to, location_id, camp_id,
-            organization_id, doctor_id, None, None,
+            db,
+            actor,
+            request,
+            preset,
+            date_from,
+            date_to,
+            location_id,
+            camp_id,
+            organization_id,
+            doctor_id,
+            None,
+            None,
         )
         return await get_comparative_analytics(db, f, camp_a_id=camp_a_id, camp_b_id=camp_b_id)
 
@@ -434,11 +556,14 @@ def _register_analytics_endpoints(sub: APIRouter, analytics_prefix: str, reports
     ) -> Response:
         ip = request.client.host if request.client else None
         raw, mime, fname = await download_report_bytes(db, actor, report_id, ip)
+        from app.core.security import sanitize_content_disposition_filename
+
+        safe_name = sanitize_content_disposition_filename(fname, "analytics-report")
         return Response(
             content=raw,
             media_type=mime,
             headers={
-                "Content-Disposition": f'attachment; filename="{fname}"',
+                "Content-Disposition": f'attachment; filename="{safe_name}"',
                 "X-Content-Type-Options": "nosniff",
             },
         )

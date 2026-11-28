@@ -1037,6 +1037,10 @@ def render_printable_prescription_html(
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';"
+/>
 <title>Prescription {esc(prescription_code)}</title>
 <style>
   @page {{ size: A4; margin: 18mm; }}

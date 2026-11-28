@@ -4,7 +4,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -100,6 +100,29 @@ class Settings(BaseSettings):
         port = f":{parsed.port}" if parsed.port else ""
         netloc = f"{hostname}{port}"
         return urlunsplit((parsed.scheme, netloc, parsed.path, "", ""))
+
+    @model_validator(mode="after")
+    def _validate_non_dev_security_posture(self) -> "Settings":
+        """Reject insecure default cryptographic keys in staging or production."""
+        if self.app_env in ("staging", "production"):
+            if (
+                self.jwt_secret_key.startswith("dev-only")
+                or len(self.jwt_secret_key.strip()) < 32
+            ):
+                raise ValueError(
+                    "SCHCMS_JWT_SECRET_KEY must be a non-default secret of >= 32 characters "
+                    "in staging/production."
+                )
+            if self.field_encryption_key == "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=":
+                raise ValueError(
+                    "SCHCMS_FIELD_ENCRYPTION_KEY must be replaced with a random 32-byte key "
+                    "in staging/production."
+                )
+            if self.app_env == "production" and not self.cookie_secure:
+                raise ValueError(
+                    "SCHCMS_COOKIE_SECURE must be True in production environments."
+                )
+        return self
 
 
 @lru_cache

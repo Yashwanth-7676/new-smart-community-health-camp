@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import os
+import re
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -49,6 +50,7 @@ def create_access_token(
     role: str,
     account_status: str,
     expires_delta: timedelta | None = None,
+    token_version: int = 1,
 ) -> str:
     """Create a short-lived signed JWT access token."""
     settings = get_settings()
@@ -61,6 +63,7 @@ def create_access_token(
         "role": role,
         "status": account_status,
         "typ": "access",
+        "ver": token_version,
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
         "jti": secrets.token_hex(12),
@@ -123,3 +126,24 @@ def decrypt_bytes(blob: bytes) -> bytes:
     nonce, ciphertext = blob[:12], blob[12:]
     aesgcm = AESGCM(_get_aes_key())
     return aesgcm.decrypt(nonce, ciphertext, None)
+
+
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_csv_formula_cell(value: object) -> str:
+    """Neutralize spreadsheet formula injection in CSV exports."""
+    text = "" if value is None else str(value)
+    if text and text[0] in _FORMULA_PREFIXES:
+        return "'" + text
+    return text
+
+
+def sanitize_content_disposition_filename(
+    filename: str | None, fallback: str = "download.bin"
+) -> str:
+    """Strip header-injection characters, quotes, and path separators from filenames."""
+    raw = (filename or "").strip()
+    base = raw.replace("\\", "/").split("/")[-1]
+    cleaned = re.sub(r'[^A-Za-z0-9._\- ]+', "_", base).strip(" .")
+    return (cleaned or fallback)[:120]

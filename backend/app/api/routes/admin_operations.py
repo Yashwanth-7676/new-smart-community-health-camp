@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import require_active_user, require_roles
 from app.db.session import get_db
 from app.models.operations import (
     Appointment,
@@ -56,7 +56,10 @@ from app.services.notification_service import (
 router = APIRouter(
     prefix="/admin",
     tags=["Admin Operations"],
-    dependencies=[Depends(require_roles(UserRole.ADMIN))],
+    dependencies=[
+        Depends(require_roles(UserRole.ADMIN)),
+        Depends(require_active_user),
+    ],
 )
 
 DEFAULT_PLATFORM_SETTINGS: dict[str, tuple[str, str]] = {
@@ -76,55 +79,88 @@ DEFAULT_PLATFORM_SETTINGS: dict[str, tuple[str, str]] = {
 }
 
 
-async def _serialize_camp(db: AsyncSession, camp: HealthCamp) -> HealthCampItem:
-    loc = (
-        await db.execute(select(CampLocation).where(CampLocation.id == camp.location_id))
-    ).scalar_one()
-    org_name: str | None = None
-    if camp.organizer_id:
-        org = (
-            await db.execute(select(User.full_name).where(User.id == camp.organizer_id))
-        ).scalar_one_or_none()
-        org_name = org
+async def _serialize_camps_batch(
+    db: AsyncSession, camps: list[HealthCamp]
+) -> list[HealthCampItem]:
+    """Batch-serialize health camps using O(1) aggregate queries instead of N+1."""
+    if not camps:
+        return []
 
-    doc_count = (
-        await db.execute(
-            select(func.count(CampDoctorAssignment.id)).where(
-                CampDoctorAssignment.camp_id == camp.id
-            )
-        )
-    ).scalar_one()
-    vol_count = (
-        await db.execute(
-            select(func.count(CampVolunteerAssignment.id)).where(
-                CampVolunteerAssignment.camp_id == camp.id
-            )
-        )
-    ).scalar_one()
-    reg_count = (
-        await db.execute(
-            select(func.count(Appointment.id)).where(Appointment.camp_id == camp.id)
-        )
-    ).scalar_one()
+    camp_ids = [c.id for c in camps]
+    loc_ids = list({c.location_id for c in camps})
+    org_ids = list({c.organizer_id for c in camps if c.organizer_id is not None})
 
-    return HealthCampItem(
-        id=camp.id,
-        title=camp.title,
-        description=camp.description,
-        location_id=camp.location_id,
-        location_name=loc.name,
-        city=loc.city,
-        organizer_name=org_name,
-        specialties=camp.specialties or [],
-        start_datetime=camp.start_datetime,
-        end_datetime=camp.end_datetime,
-        max_capacity=camp.max_capacity,
-        status=camp.status,
-        assigned_doctors_count=doc_count,
-        assigned_volunteers_count=vol_count,
-        registrations_count=reg_count,
-        created_at=camp.created_at,
+    loc_rows = (
+        await db.execute(select(CampLocation).where(CampLocation.id.in_(loc_ids)))
+    ).scalars().all()
+    loc_map = {loc.id: loc for loc in loc_rows}
+
+    org_map: dict[UUID, str] = {}
+    if org_ids:
+        org_rows = (
+            await db.execute(select(User.id, User.full_name).where(User.id.in_(org_ids)))
+        ).all()
+        org_map = {uid: name for uid, name in org_rows}
+
+    doc_counts = dict(
+        (
+            await db.execute(
+                select(CampDoctorAssignment.camp_id, func.count(CampDoctorAssignment.id))
+                .where(CampDoctorAssignment.camp_id.in_(camp_ids))
+                .group_by(CampDoctorAssignment.camp_id)
+            )
+        ).all()
     )
+    vol_counts = dict(
+        (
+            await db.execute(
+                select(
+                    CampVolunteerAssignment.camp_id,
+                    func.count(CampVolunteerAssignment.id),
+                )
+                .where(CampVolunteerAssignment.camp_id.in_(camp_ids))
+                .group_by(CampVolunteerAssignment.camp_id)
+            )
+        ).all()
+    )
+    reg_counts = dict(
+        (
+            await db.execute(
+                select(Appointment.camp_id, func.count(Appointment.id))
+                .where(Appointment.camp_id.in_(camp_ids))
+                .group_by(Appointment.camp_id)
+            )
+        ).all()
+    )
+
+    items: list[HealthCampItem] = []
+    for camp in camps:
+        loc = loc_map[camp.location_id]
+        items.append(
+            HealthCampItem(
+                id=camp.id,
+                title=camp.title,
+                description=camp.description,
+                location_id=camp.location_id,
+                location_name=loc.name,
+                city=loc.city,
+                organizer_name=org_map.get(camp.organizer_id) if camp.organizer_id else None,
+                specialties=camp.specialties or [],
+                start_datetime=camp.start_datetime,
+                end_datetime=camp.end_datetime,
+                max_capacity=camp.max_capacity,
+                status=camp.status,
+                assigned_doctors_count=int(doc_counts.get(camp.id, 0)),
+                assigned_volunteers_count=int(vol_counts.get(camp.id, 0)),
+                registrations_count=int(reg_counts.get(camp.id, 0)),
+                created_at=camp.created_at,
+            )
+        )
+    return items
+
+
+async def _serialize_camp(db: AsyncSession, camp: HealthCamp) -> HealthCampItem:
+    return (await _serialize_camps_batch(db, [camp]))[0]
 
 
 @router.get("/locations", response_model=list[CampLocationResponse])
@@ -237,7 +273,7 @@ async def list_camps(
         )
     ).scalars().all()
 
-    items = [await _serialize_camp(db, c) for c in camps]
+    items = await _serialize_camps_batch(db, list(camps))
     total_pages = max(1, math.ceil(total / page_size))
     return PaginatedResponse(
         items=items, total=total, page=page, page_size=page_size, total_pages=total_pages
