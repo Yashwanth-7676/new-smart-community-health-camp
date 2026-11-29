@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Activity, ArrowRight, Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
-import { Scene3DShell } from "@/components/3d/Scene3DShell";
 import { useAuth } from "@/components/auth/AuthContext";
 import { Badge } from "@/components/data-display/Badge";
 import { Alert } from "@/components/feedback/Alert";
@@ -68,17 +67,10 @@ function LoginFormContent() {
 
   return (
     <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden py-12 sm:py-16">
-      <div className="pointer-events-none fixed inset-0 -z-10 opacity-75">
-        <Scene3DShell scene="auth" decorative className="h-full w-full" />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(255,107,91,0.13),transparent_38%),radial-gradient(circle_at_84%_24%,rgba(139,92,246,0.16),transparent_44%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-midnight/60 via-midnight/75 to-midnight/92 backdrop-blur-[2px]"
-        />
-      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-midnight/25 via-midnight/40 to-midnight/65"
+      />
       <PageContainer className="relative z-10">
         <motion.div
           initial="hidden"

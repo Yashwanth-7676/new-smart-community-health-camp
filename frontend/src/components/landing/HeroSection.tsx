@@ -14,7 +14,7 @@ export function HeroSection() {
     <section className="relative overflow-hidden pb-16 pt-10 sm:pb-24 sm:pt-16">
       <div
         aria-hidden="true"
-        className="bg-hero-radial pointer-events-none absolute inset-0 -z-10"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_28%_48%,rgba(8,13,24,0.58),transparent_72%)]"
       />
       <PageContainer>
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">

@@ -13,7 +13,6 @@ import {
   Stethoscope,
   UserPlus,
 } from "lucide-react";
-import { Scene3DShell } from "@/components/3d/Scene3DShell";
 import { Badge } from "@/components/data-display/Badge";
 import { Alert } from "@/components/feedback/Alert";
 import { useToast } from "@/components/feedback/Toast";
@@ -126,17 +125,10 @@ export default function RegisterPage() {
 
   return (
     <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden py-10 sm:py-14">
-      <div className="pointer-events-none fixed inset-0 -z-10 opacity-75">
-        <Scene3DShell scene="auth" decorative className="h-full w-full" />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.17),transparent_44%),radial-gradient(ellipse_at_bottom_right,rgba(232,121,249,0.14),transparent_44%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-midnight/65 via-midnight/75 to-midnight/90 backdrop-blur-[2px]"
-        />
-      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-midnight/25 via-midnight/40 to-midnight/65"
+      />
       <PageContainer className="relative z-10 max-w-3xl space-y-6">
         <GlassCard variant="floating" className="glass-border-aurora p-7 sm:p-10">
           <div className="space-y-3">
