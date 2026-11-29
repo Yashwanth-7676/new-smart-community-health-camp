@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     password_reset_expire_minutes: int = 30
     cookie_secure: bool = False
     field_encryption_key: str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    field_encryption_key_id: str = "k1"
+    field_encryption_previous_keys: dict[str, str] = Field(default_factory=dict)
 
     login_rate_limit_attempts: int = 8
     login_rate_limit_window_seconds: int = 60

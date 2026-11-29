@@ -113,8 +113,14 @@ async def login(
 ) -> AuthTokenResponse:
     """Authenticate user credentials and issue access JWT + HttpOnly refresh cookie."""
     ip = request.client.host if request.client else "unknown"
+    normalized_email = payload.email.strip().lower()
     await auth_rate_limiter.check_async(
-        f"login:{ip}:{payload.email.strip().lower()}",
+        f"login:ip:{ip}",
+        limit=settings.login_rate_limit_attempts * 2,
+        window_seconds=settings.login_rate_limit_window_seconds,
+    )
+    await auth_rate_limiter.check_async(
+        f"login:acct:{normalized_email}",
         limit=settings.login_rate_limit_attempts,
         window_seconds=settings.login_rate_limit_window_seconds,
     )

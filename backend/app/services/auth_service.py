@@ -497,6 +497,16 @@ async def rotate_refresh_session(
             ip_address=ip_address,
         )
     )
+    await record_audit(
+        db,
+        action="REFRESH_ROTATED",
+        resource_type="refresh_session",
+        resource_id=str(session.family_id),
+        outcome="SUCCESS",
+        actor_id=user.id,
+        actor_role=user.role.value,
+        ip_address=ip_address,
+    )
     await db.commit()
 
     access_token = create_access_token(
