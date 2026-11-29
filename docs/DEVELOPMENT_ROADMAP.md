@@ -13,7 +13,9 @@
 | **Camp Governance & Operations Lifecycle** | `backend/app/api/routes/camp_operations.py`, `services/camp_operations_service.py`, `CampOperationsWorkspace.tsx`; verified by `test_advanced_camp_operations.py` |
 | **Digital QR Passes & Check-In Queue** | `backend/app/api/routes/camp_checkin.py`, `services/checkin_service.py`, `CampCheckinWorkspace.tsx`, `DigitalPassCard.tsx`; verified by `test_qr_checkin.py` & `qr-checkin.test.tsx` |
 | **Intelligent Scheduling & Waitlists** | `backend/app/api/routes/appointments.py`, `services/scheduling_service.py`, `*ScheduleWorkspace.tsx`; verified by `test_advanced_scheduling.py` & `scheduling.test.tsx` |
-| **Encrypted Consultations, Records, Docs & Follow-Ups** | `backend/app/services/clinical_service.py`, `models/medical_record.py`, `clinical/*Panel.tsx`; verified by `test_advanced_clinical.py` & `clinical.test.tsx` |
+| **Encrypted Clinical Docs & Pluggable Storage (`OPS-2b`)** | `storage_service.py` (Local + SigV4 S3/MinIO/R2), `migrate_clinical_storage.py`, `clinical_service.py` upload safety |
+| **Key-Versioned Encryption & Batch Rotation (`OPS-2b`)** | `core/security.py` (`ENC1:<key_id>:`), `scripts/rotate_encryption_keys.py`, `docs/KEY_ROTATION.md`, `scrub_phi_for_external_llm` |
+| **Redis Multi-Worker Coordination (`OPS-2b`)** | `core/rate_limit.py`, `core/locks.py`, `realtime_service.py` (Redis + in-memory interfaces) & CI `redis:7-alpine` |
 | **Clinician Prescriptions & Safety Printing** | `backend/app/services/prescription_service.py`, `PrescriptionPrintDocument.tsx`; verified by `test_advanced_prescriptions.py` & `prescriptions.test.tsx` |
 | **Centralized Notifications & SSE Inbox** | `backend/app/api/routes/notifications.py`, `services/communication_service.py`, `NotificationCenterWorkspace.tsx`; verified by `test_advanced_notifications.py` & `notifications.test.tsx` |
 | **Safety-Guarded AI Healthcare Assistant** | `backend/app/api/routes/ai_assistant.py`, `services/ai_safety.py`, `AIAssistantWorkspace.tsx`; verified by `test_ai_assistant.py` & `ai-assistant.test.tsx` |
@@ -26,10 +28,10 @@
 | Area | What Works | Remaining Gap & Evidence |
 | :--- | :--- | :--- |
 | **Public Landing & Camp Directory (`/`, `/camps`)** | Health status check (`/api/health`), responsive 3D/filter UI | Uses static `DEMO_CAMP_PREVIEWS` & `"Pending Live DB"` (`frontend/src/services/public.service.ts`, `ImpactStatsSection.tsx`) — needs public read-only API |
-| **Encrypted Document Storage** | AES-256-GCM encryption + MIME magic-byte checks + HTTP `413` size cap | Writes `.enc` to local `private_storage/` (`clinical_service.py`) instead of S3/MinIO despite `config.py` / `docker-compose.yml` S3 config |
+| **Encrypted Document Storage** | AES-256-GCM key-versioned encryption, local + SigV4 S3/MinIO/R2 adapters, migration CLI, MIME/magic-byte/signature checks | Live MinIO/S3 server execution & analytics report S3 offload remain unverified locally |
 | **Multi-Channel Notifications** | DB ledger, in-app SSE stream, preference enforcement | External SMTP/SMS/Push live providers unconfigured & unverified (`config.py:68-75`) |
 | **Analytics Coverage** | 10+ SQL metrics domains + k-anonymity `<5` | Financial Analytics omitted (no billing/payment tables in schema) |
-| **Multi-Worker Scale Safety** | Per-process asyncio locks & in-memory rate limiter | Needs Redis-backed rate limiting, SSE pub/sub, and PostgreSQL row locks (`SELECT ... FOR UPDATE`) for >1 worker |
+| **Multi-Worker Scale Safety** | Redis-backed rate limiter, distributed locks, SSE pub/sub (`SCHCMS_REDIS_URL`) + PostgreSQL row locks/constraints | Live Redis 7 & PostgreSQL 16 integration requires CI/Docker run (not installed on Windows host) |
 
 ---
 

@@ -94,20 +94,20 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 - **Partial**:
   - **Public Landing & Directory (`/`, `/camps`, `/camps/[id]`)**: Displays static `DEMO_CAMP_PREVIEWS` and `"Pending Live DB"` (`public.service.ts`) instead of querying live database camps.
   - **Financial Analytics**: Intentionally omitted (`financial_analytics_available: false`) because no billing/payment schema exists.
-  - **Clinical Object Storage & Notification Delivery**: Encrypted files write to local disk (`clinical_storage_dir`) rather than configured MinIO/S3 (`config.py`); email/SMS/push adapters use mock/unconfigured defaults.
+  - **Clinical Object Storage & Notification Delivery**: Encrypted clinical documents support pluggable `local` disk and AWS SigV4 `s3` (MinIO/S3/R2) adapters (`storage_service.py`) + local-to-S3 migration script (`migrate_clinical_storage.py`); email/SMS/push adapters still use mock/unconfigured defaults.
 - **Missing**:
   - **Inventory Management** (medicines, equipment, camp stock tracking — 0 models/routes/pages).
   - **English / Kannada Localization (i18n)** (English UI only; no translation files or language switcher).
-- **UNVERIFIED Areas**: Live PostgreSQL 16 execution/concurrency, live Gemini/OpenAI HTTP inference, live SMTP/SMS/push delivery, `pip-audit` Python CVE scan, live browser E2E flows, and screen-reader accessibility testing.
+- **UNVERIFIED Areas**: Live PostgreSQL 16 & Redis 7 execution in Docker/CI, live MinIO/S3 integration, live Gemini/OpenAI HTTP inference, live SMTP/SMS/push delivery, `pip-audit` Python CVE scan, live browser E2E flows, and screen-reader accessibility testing.
 
 ---
 
 ## 8. Confirmed Defects, Technical Debt & Security Risks
-1. **PostgreSQL Live Server UNVERIFIED + Migration Drift Reconciled (`0016` & `0017`)**: `alembic upgrade head` (`0001`–`0017`) passes from an empty SQLite database (`test_alembic_upgrade_head_empty_db_no_drift`) and compiles cleanly via PostgreSQL offline DDL (`--sql`). `0016` reconciled 6 missing FKs and 18 missing ORM indexes, and `0017_reconcile_timestamp_server_defaults.py` reconciled `server_default=sa.func.now()` on `created_at` and `updated_at` across 10 tables from `0010`–`0012` uncovered by running pytest via Alembic instead of `Base.metadata.create_all`. Live `docker compose up -d` and live PostgreSQL 16 execution (`SCHCMS_TEST_DATABASE_URL=postgresql+asyncpg://...`) remain **UNVERIFIED** on the build host (Docker Desktop and PostgreSQL 16 are not installed locally).
-2. **S3/MinIO Unused vs Ephemeral Disk Risk (`clinical_service.py`)**: Configured in `config.py` & `docker-compose.yml` but clinical `.enc` files save to local `private_storage/` only.
+1. **PostgreSQL 16 & Redis 7 Live Servers UNVERIFIED Locally**: `alembic upgrade head` (`0001`–`0017`) and `46` backend tests pass on SQLite + in-memory adapters (`1` live-Redis test `test_live_redis_rate_limiter_locks_and_pubsub` skipped without `SCHCMS_TEST_REDIS_URL`). Live PostgreSQL 16 (`SCHCMS_TEST_DATABASE_URL`) and Redis 7 (`SCHCMS_TEST_REDIS_URL`) execution in CI/Docker remains **UNVERIFIED** on this Windows host (Docker Desktop, PostgreSQL, and Redis are not installed locally).
+2. **Analytics Reports Local Disk Storage (`report_export_service.py`)**: Clinical `.enc` documents now support S3/MinIO/R2 via `storage_service.py`; analytics report exports still write to local `analytics_reports_dir`.
 3. **Public Pages Serve Static Demo Data (`public.service.ts`)**: `/` and `/camps` do not show live camps created by organizers/admins.
 4. **Missing Inventory & English/Kannada i18n**: Explicitly requested capabilities absent from codebase.
-5. **Single-Process In-Memory Concurrency & Rate Limits**: `SlidingWindowRateLimiter`, `_CAMP_CAPACITY_LOCKS`, `_SLOT_BOOKING_LOCKS`, `_REG_CHECKIN_LOCKS`, and SSE `notification_broker` cannot coordinate across multiple Uvicorn workers.
+5. **Multi-Worker Coordination (Stage OPS-2b)**: Rate limiting (`rate_limit.py`), distributed locks (`core/locks.py`), and SSE pub/sub (`realtime_service.py`) now support Redis (`SCHCMS_REDIS_URL`), falling back to in-memory only for dev/tests; PostgreSQL row locks & unique constraints remain the source of truth.
 6. **Hardcoded Dev Credential Defaults (`config.py`, `docker-compose.yml`, `seed_admin_demo.py`)**: Safe when `app_env in ("staging", "production")` fails startup check, risky if misdeployed with `app_env=development`.
 7. **Frontend Tests Rely on Mocks Only**: Zero integration/E2E coverage on `/auth/*`, public pages, or main Admin/Organizer/Volunteer dashboards.
 8. **Transitive `npm audit` Advisory (`postcss <= 8.5.22`)**: 1 high, 1 moderate severity via `next@15.5.29` (requires breaking Next 16 upgrade).
@@ -115,26 +115,23 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 9. Test & Build Status (Updated Stage OPS-2a on `ops/ci-postgres`)
+## 9. Test & Build Status (Updated Stage OPS-2b on `ops/hardening`)
 | Command | Result | Details |
 | :--- | :--- | :--- |
 | `.\backend\.venv\Scripts\ruff.exe check backend` | **PASSED** (`exit 0`) | `All checks passed!` |
-| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests\test_migrations_and_postgres.py -v` | **PASSED** (`exit 0`) | `3 passed in 15.12s` (`compare_server_default=True`, `compare_type=True`, race assertions + PG lock-bypass counters); full 41-test suite passed prior to `compare_server_default` filter tweak; live PostgreSQL 16 **UNVERIFIED** locally |
-| PostgreSQL 16 Offline DDL (`alembic upgrade head --sql`) | **PASSED** (`exit 0`) | `0001`–`0017` generated cleanly under `PostgresqlImpl` |
+| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -v` | **PASSED** (`exit 0`) | `46 passed, 1 skipped in 122.48s` on Alembic-migrated SQLite + in-memory adapters (`test_live_redis_rate_limiter_locks_and_pubsub` skipped locally without Redis; live PostgreSQL 16 & Redis 7 **UNVERIFIED** locally) |
 | `npm --prefix frontend run format:check` | **PASSED** (`exit 0`) | `All matched files use Prettier code style!` |
 | `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors, 1 pre-existing warning (`PatientSchedulingWorkspace.tsx:15`) |
 | `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
 | `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 13 passed (13)`, `Tests 38 passed (38)` (mocked services) |
-| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Next.js `15.5.29` compiled `88` routes cleanly |
 
 ---
 
-## 10. Environment Requirements & Design System (Updated Stage OPS-2a)
-- **PostgreSQL Verification & CI Pipeline (`Stage OPS-2a`)**:
-  - `backend/tests/conftest.py` replaces prior `sqlite+aiosqlite:///:memory:` + `Base.metadata.create_all` fixtures with session-scoped `alembic upgrade head` schema initialization supporting SQLite (default, copied per test with `PRAGMA foreign_keys=ON`) or PostgreSQL via `SCHCMS_TEST_DATABASE_URL` (`postgresql+asyncpg://...`, truncating tables between tests).
-  - `backend/tests/test_migrations_and_postgres.py` adds `test_alembic_upgrade_head_empty_db_no_drift` (with both `compare_type=True` and `compare_server_default=True`), `test_concurrent_camp_capacity_row_locking_race` (`2/4` succeed, `2` return `409`, asserts 4 Python-lock bypasses on PostgreSQL to exercise `SELECT ... FOR UPDATE OF health_camps`), and `test_concurrent_slot_booking_db_uniqueness_race` (`1/3` succeed, `2` return `409`, asserts 3 Python-lock bypasses on PostgreSQL to exercise `UNIQUE(active_slot_key)`).
-  - `.github/workflows/ci.yml` runs on `push` (`main`, `master`, `ops/**`, `ui/**`) and `pull_request` with a `postgres:16-alpine` service container and ephemeral throwaway test secrets (`backend`: `ruff`, `alembic upgrade head`, `pytest`; `frontend`: `format:check`, `lint`, `typecheck`, `test`, `build`), with a CI status badge added to `README.md`.
-  - `backend/alembic/versions/0017_reconcile_timestamp_server_defaults.py` adds missing `server_default=sa.func.now()` on `created_at` and `updated_at` across 10 tables (`0010`–`0012`).
+## 10. Environment Requirements & Design System (Updated Stage OPS-2b)
+- **Security & Reliability Hardening (`Stage OPS-2b`)**:
+  - **Pluggable Storage (`backend/app/services/storage_service.py`, `backend/scripts/migrate_clinical_storage.py`)**: `DocumentStorageBackend` with `LocalDiskStorageAdapter` (`SCHCMS_STORAGE_BACKEND=local`) and SigV4 `S3CompatibleStorageAdapter` (`SCHCMS_STORAGE_BACKEND=s3` for MinIO/S3/R2), preserving AES-256-GCM encryption, RBAC, and `DocumentAccessAudit`; upload validation rejects executables (`MZ`, `\x7fELF`, `#!`), polyglots (`<?xml`, `<?php`, `<svg`, `<script`), MIME mismatches, and oversized files (`413`).
+  - **Redis Multi-Worker Backends (`backend/app/core/rate_limit.py`, `backend/app/core/locks.py`, `backend/app/services/realtime_service.py`)**: Redis sorted-set sliding-window rate limiter, `SET NX PX` + Lua distributed locks, and Redis Pub/Sub SSE broker selected via `SCHCMS_REDIS_URL` (keeping in-memory versions for tests/dev and PostgreSQL row locks/constraints as source of truth). `.github/workflows/ci.yml` includes `redis:7-alpine` + `postgres:16-alpine`.
+  - **Auth & Key-Versioned Encryption (`backend/app/core/security.py`, `backend/scripts/rotate_encryption_keys.py`, `docs/KEY_ROTATION.md`)**: Per-IP and per-account login rate limits, DB lockout, single-use email verification/reset tokens, refresh rotation (`REFRESH_ROTATED`) + replay family revocation (`REFRESH_REPLAY_DETECTED`), double-submit CSRF on cookie endpoints, `ENC1:<key_id>:` ciphertext versioning with batch re-encryption, and `scrub_phi_for_external_llm` before external AI calls.
 - **Env Templates & Local Runbook (`RUN_LOCAL.md`)**: Committed `backend/.env.example`, `frontend/.env.example`, `backend/scripts/generate_secrets.py` (JWT secret + 32-byte URL-safe Base64 AES-256-GCM key), `backend/scripts/seed_dev.py` (5 fictional dev accounts across all roles + 1 sample camp, blocked in `staging`/`production`), `0016_reconcile_fk_and_index_drift.py`, and Windows PowerShell guide `RUN_LOCAL.md`.
 - **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
 - **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`.
