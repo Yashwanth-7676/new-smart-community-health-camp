@@ -6,8 +6,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0017_reconcile_timestamp_server_defaults"
-down_revision: str | Sequence[str] | None = "0016_reconcile_fk_and_index_drift"
+revision: str = "0017_timestamp_defaults"
+down_revision: str | Sequence[str] | None = "0016_reconcile_fk_indexes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

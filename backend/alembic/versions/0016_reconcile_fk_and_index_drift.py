@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from alembic import op
 
-revision: str = "0016_reconcile_fk_and_index_drift"
+revision: str = "0016_reconcile_fk_indexes"
 down_revision: str | Sequence[str] | None = "0015_security_audit_hardening"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
