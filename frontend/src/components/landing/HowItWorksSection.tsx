@@ -61,7 +61,7 @@ export function HowItWorksSection() {
           {/* Subtle horizontal connector on large screens */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-10 right-10 top-11 hidden h-px bg-gradient-to-r from-accent-amber/40 via-accent-violet/45 to-accent-mint/40 lg:block"
+            className="pointer-events-none absolute left-10 right-10 top-11 hidden h-px bg-gradient-to-r from-neon-cyan/45 via-accent-violet/50 to-accent-magenta/45 lg:block"
           />
 
           {STEPS.map((item, idx) => {

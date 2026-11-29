@@ -18,12 +18,12 @@ interface SectionHeadingProps {
 
 const TITLE_ACCENTS: Record<HeadingAccent, string> = {
   aurora:
-    "bg-gradient-to-r from-ink-primary via-neon-cyan to-accent-violet bg-clip-text text-transparent",
+    "bg-gradient-to-r from-ink-primary via-neon-cyan to-violet-300 bg-clip-text text-transparent",
   cyan: "text-ink-primary",
   violet:
     "bg-gradient-to-r from-ink-primary via-violet-200 to-accent-magenta bg-clip-text text-transparent",
-  mint: "bg-gradient-to-r from-ink-primary via-emerald-200 to-neon-cyan bg-clip-text text-transparent",
-  warm: "bg-gradient-to-r from-ink-primary via-amber-200 to-accent-coral bg-clip-text text-transparent",
+  mint: "bg-gradient-to-r from-ink-primary via-accent-mint to-neon-cyan bg-clip-text text-transparent",
+  warm: "bg-gradient-to-r from-amber-200 via-accent-coral to-accent-magenta bg-clip-text text-transparent",
 };
 
 /**

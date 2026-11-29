@@ -57,8 +57,8 @@
     background: linear-gradient(
       135deg,
       rgba(0, 217, 255, 0.38),
-      rgba(139, 92, 246, 0.3) 48%,
-      rgba(255, 176, 32, 0.26) 100%
+      rgba(139, 92, 246, 0.32) 52%,
+      rgba(232, 121, 249, 0.28) 100%
     );
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,

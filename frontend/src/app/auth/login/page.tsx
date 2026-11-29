@@ -72,7 +72,7 @@ function LoginFormContent() {
         <Scene3DShell scene="auth" decorative className="h-full w-full" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,176,32,0.12),transparent_48%),radial-gradient(circle_at_82%_25%,rgba(139,92,246,0.15),transparent_52%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(255,107,91,0.13),transparent_38%),radial-gradient(circle_at_84%_24%,rgba(139,92,246,0.16),transparent_44%)]"
         />
         <div
           aria-hidden="true"
@@ -97,7 +97,7 @@ function LoginFormContent() {
             />
             <div className="space-y-4">
               <Badge label="RBAC PROTECTED PORTAL" tone="violet" dot />
-              <h1 className="text-page-title bg-gradient-to-r from-ink-primary via-neon-cyan to-accent-violet bg-clip-text text-transparent">
+              <h1 className="text-page-title bg-gradient-to-r from-ink-primary via-neon-cyan to-violet-300 bg-clip-text text-transparent">
                 Secure Healthcare Access Portal
               </h1>
               <p className="text-sm leading-relaxed text-ink-secondary">

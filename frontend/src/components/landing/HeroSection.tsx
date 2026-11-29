@@ -31,7 +31,7 @@ export function HeroSection() {
 
             <motion.h1 variants={fadeSlideUp} className="text-display">
               Healthcare That Reaches{" "}
-              <span className="bg-gradient-to-r from-accent-amber via-neon-cyan to-accent-violet bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-neon-cyan via-violet-300 to-accent-magenta bg-clip-text text-transparent">
                 Every Community.
               </span>
             </motion.h1>
@@ -91,7 +91,11 @@ export function HeroSection() {
             transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
             className="relative lg:col-span-6"
           >
-            <div className="glass-floating relative h-[360px] w-full overflow-hidden rounded-3xl ring-1 ring-inset ring-neon-cyan/20 sm:h-[440px] lg:h-[520px]">
+            <div className="glass-floating glass-border-aurora relative h-[360px] w-full overflow-hidden rounded-3xl sm:h-[440px] lg:h-[520px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(139,92,246,0.16),transparent_42%),radial-gradient(circle_at_84%_22%,rgba(0,217,255,0.14),transparent_42%),radial-gradient(circle_at_50%_88%,rgba(45,212,160,0.12),transparent_45%)]"
+              />
               <Scene3DShell
                 scene="clinic"
                 scrollLinked
@@ -103,7 +107,7 @@ export function HeroSection() {
                 <span className="rounded-full border border-white/10 bg-midnight/85 px-3 py-1 font-mono text-[11px] text-ink-secondary backdrop-blur-md">
                   Floating Glass Clinic · Drag or Scroll
                 </span>
-                <span className="rounded-full border border-neon-cyan/30 bg-midnight/85 px-3 py-1 font-mono text-[11px] text-neon-cyan backdrop-blur-md">
+                <span className="rounded-full border border-accent-mint/35 bg-midnight/85 px-3 py-1 font-mono text-[11px] text-accent-mint backdrop-blur-md">
                   Spatial Model · Non-Diagnostic
                 </span>
               </div>

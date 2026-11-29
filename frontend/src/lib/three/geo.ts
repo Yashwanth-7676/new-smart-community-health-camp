@@ -65,3 +65,45 @@ export function createFibonacciSpherePositions(
 
   return positions;
 }
+
+/**
+ * Create a lightweight chamfered/rounded architectural prism centered at the origin
+ * for smooth glass clinic pavilions without heavy external geometries or textures.
+ */
+export function createChamferedBoxGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  radius = 0.08,
+  bevel = 0.03
+): THREE.ExtrudeGeometry {
+  const innerW = Math.max(0.05, width - bevel * 2);
+  const innerH = Math.max(0.05, height - bevel * 2);
+  const innerD = Math.max(0.04, depth - bevel * 2);
+  const r = Math.min(radius, innerW * 0.42, innerH * 0.42);
+  const hw = innerW / 2;
+  const hh = innerH / 2;
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth: innerD,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
+    curveSegments: 4,
+  });
+  geom.center();
+  geom.computeVertexNormals();
+  return geom;
+}

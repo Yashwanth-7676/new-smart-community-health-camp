@@ -11,8 +11,70 @@ export const THREE_PALETTE = {
   electricBlue: "#2563EB",
   neonCyan: "#00D9FF",
   emerald: "#10B981",
+  mint: "#2DD4A0",
+  amber: "#FFB020",
+  coral: "#FF6B5B",
+  violet: "#8B5CF6",
+  magenta: "#E879F9",
   iceWhite: "#E0F2FE",
 } as const;
+
+export function createFresnelGlassMaterial(
+  primaryRim: string = THREE_PALETTE.neonCyan,
+  secondaryRim: string = THREE_PALETTE.violet,
+  opacity = 0.72
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uPrimaryRim: { value: new THREE.Color(primaryRim) },
+      uSecondaryRim: { value: new THREE.Color(secondaryRim) },
+      uOpacity: { value: opacity },
+    },
+    vertexShader: `
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying float vMix;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        vMix = clamp(position.y * 0.65 + 0.5, 0.0, 1.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uPrimaryRim;
+      uniform vec3 uSecondaryRim;
+      uniform float uOpacity;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      varying float vMix;
+      void main() {
+        vec3 viewDir = normalize(vViewPos);
+        float ndotv = abs(dot(normalize(vNormalView), viewDir));
+        float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), 2.15);
+        vec3 rim = mix(uSecondaryRim, uPrimaryRim, vMix);
+        float alpha = clamp((0.08 + fresnel * 0.88) * uOpacity, 0.0, 0.92);
+        gl_FragColor = vec4(rim * (0.45 + fresnel * 1.15), alpha);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+}
+
+export function createEdgeLineMaterial(
+  color: string = THREE_PALETTE.neonCyan,
+  opacity = 0.52
+): THREE.LineBasicMaterial {
+  return new THREE.LineBasicMaterial({
+    color: new THREE.Color(color),
+    transparent: true,
+    opacity,
+  });
+}
 
 export function createHologramShellMaterial(
   color: string = THREE_PALETTE.neonCyan,

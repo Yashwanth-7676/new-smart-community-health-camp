@@ -51,13 +51,13 @@ const config: Config = {
       },
       backgroundImage: {
         "hero-radial":
-          "radial-gradient(circle at 28% 28%, rgba(255, 176, 32, 0.13), transparent 46%), radial-gradient(circle at 75% 30%, rgba(139, 92, 246, 0.16), transparent 50%), radial-gradient(circle at 52% 68%, rgba(0, 217, 255, 0.14), transparent 56%)",
+          "radial-gradient(circle at 18% 22%, rgba(232, 121, 249, 0.14), transparent 36%), radial-gradient(circle at 76% 26%, rgba(139, 92, 246, 0.19), transparent 44%), radial-gradient(circle at 52% 68%, rgba(0, 217, 255, 0.15), transparent 48%)",
         "hero-aurora":
-          "linear-gradient(135deg, rgba(0, 217, 255, 0.14) 0%, rgba(139, 92, 246, 0.14) 50%, rgba(255, 176, 32, 0.1) 100%)",
+          "linear-gradient(135deg, rgba(0, 217, 255, 0.15) 0%, rgba(139, 92, 246, 0.15) 50%, rgba(232, 121, 249, 0.12) 100%)",
         "glass-sheen":
-          "linear-gradient(135deg, rgba(244, 248, 255, 0.09) 0%, rgba(139, 92, 246, 0.04) 48%, rgba(0, 217, 255, 0.05) 100%)",
+          "linear-gradient(135deg, rgba(244, 248, 255, 0.09) 0%, rgba(139, 92, 246, 0.05) 48%, rgba(0, 217, 255, 0.06) 100%)",
         "gradient-border-aurora":
-          "linear-gradient(135deg, rgba(0, 217, 255, 0.35), rgba(139, 92, 246, 0.28), rgba(255, 176, 32, 0.25))",
+          "linear-gradient(135deg, rgba(0, 217, 255, 0.36), rgba(139, 92, 246, 0.3), rgba(232, 121, 249, 0.26))",
       },
       boxShadow: {
         "cyan-glow": "0 0 26px -4px rgba(0, 217, 255, 0.24)",

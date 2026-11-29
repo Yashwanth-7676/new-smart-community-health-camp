@@ -130,7 +130,7 @@ export default function RegisterPage() {
         <Scene3DShell scene="auth" decorative className="h-full w-full" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.16),transparent_52%),radial-gradient(ellipse_at_bottom_right,rgba(255,176,32,0.14),transparent_52%)]"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.17),transparent_44%),radial-gradient(ellipse_at_bottom_right,rgba(232,121,249,0.14),transparent_44%)]"
         />
         <div
           aria-hidden="true"
@@ -141,7 +141,7 @@ export default function RegisterPage() {
         <GlassCard variant="floating" className="glass-border-aurora p-7 sm:p-10">
           <div className="space-y-3">
             <Badge label="SECURE ONBOARDING" tone="violet" dot />
-            <h1 className="text-page-title bg-gradient-to-r from-[#F4F8FF] via-accent-mint to-accent-violet bg-clip-text text-transparent">
+            <h1 className="text-page-title bg-gradient-to-r from-ink-primary via-accent-mint to-neon-cyan bg-clip-text text-transparent">
               Join PulseCamp Health
             </h1>
             <p className="text-sm text-ink-secondary">
