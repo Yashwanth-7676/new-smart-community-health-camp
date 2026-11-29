@@ -75,7 +75,29 @@ class Settings(BaseSettings):
     smtp_from_email: str = "noreply@schcms.local"
     smtp_use_tls: bool = False
     smtp_enabled: bool = False
-    sms_provider: str = ""
+    sms_provider: Literal["", "console", "msg91"] = ""
+    sms_msg91_auth_key: str = ""
+    sms_msg91_sender_id: str = ""
+    sms_webhook_secret: str = ""
+    sms_phone_hash_key: str = ""
+    sms_template_welcome: str = ""
+    sms_template_camp_registration: str = ""
+    sms_template_camp_reminder: str = ""
+    sms_template_camp_rescheduled: str = ""
+    sms_template_camp_cancelled: str = ""
+    sms_template_appointment_reminder: str = ""
+    sms_template_appointment_rescheduled: str = ""
+    sms_template_appointment_cancelled: str = ""
+    sms_template_phone_verification: str = ""
+    sms_worker_enabled: bool = False
+    sms_worker_poll_interval_seconds: int = Field(default=15, gt=0)
+    sms_max_attempts: int = Field(default=5, gt=0)
+    sms_provider_rate_limit: int = Field(default=30, gt=0)
+    sms_user_rate_limit: int = Field(default=5, gt=0)
+    sms_rate_limit_window_seconds: int = Field(default=60, gt=0)
+    sms_user_rate_limit_window_seconds: int = Field(default=3600, gt=0)
+    sms_phone_verification_expire_minutes: int = Field(default=10, gt=0)
+    sms_phone_verification_attempt_limit: int = Field(default=5, gt=0)
     push_provider: str = ""
     enable_reminder_worker: bool = False
     reminder_poll_interval_seconds: int = 60
@@ -126,6 +148,48 @@ class Settings(BaseSettings):
             if self.app_env == "production" and not self.cookie_secure:
                 raise ValueError(
                     "SCHCMS_COOKIE_SECURE must be True in production environments."
+                )
+            if self.sms_provider == "console":
+                raise ValueError(
+                    "SCHCMS_SMS_PROVIDER=console is not permitted in staging/production."
+                )
+            if self.sms_provider == "msg91":
+                required_sms_settings = {
+                    "SCHCMS_SMS_MSG91_AUTH_KEY": self.sms_msg91_auth_key,
+                    "SCHCMS_SMS_MSG91_SENDER_ID": self.sms_msg91_sender_id,
+                    "SCHCMS_SMS_PHONE_HASH_KEY": self.sms_phone_hash_key,
+                    "SCHCMS_SMS_TEMPLATE_WELCOME": self.sms_template_welcome,
+                    "SCHCMS_SMS_TEMPLATE_CAMP_REGISTRATION": self.sms_template_camp_registration,
+                    "SCHCMS_SMS_TEMPLATE_CAMP_REMINDER": self.sms_template_camp_reminder,
+                    "SCHCMS_SMS_TEMPLATE_CAMP_RESCHEDULED": self.sms_template_camp_rescheduled,
+                    "SCHCMS_SMS_TEMPLATE_CAMP_CANCELLED": self.sms_template_camp_cancelled,
+                    "SCHCMS_SMS_TEMPLATE_APPOINTMENT_REMINDER": (
+                        self.sms_template_appointment_reminder
+                    ),
+                    "SCHCMS_SMS_TEMPLATE_APPOINTMENT_RESCHEDULED": (
+                        self.sms_template_appointment_rescheduled
+                    ),
+                    "SCHCMS_SMS_TEMPLATE_APPOINTMENT_CANCELLED": (
+                        self.sms_template_appointment_cancelled
+                    ),
+                    "SCHCMS_SMS_TEMPLATE_PHONE_VERIFICATION": self.sms_template_phone_verification,
+                }
+                missing = [
+                    name for name, value in required_sms_settings.items() if not value.strip()
+                ]
+                if missing:
+                    raise ValueError(
+                        "MSG91 requires configured DLT sender/template settings and phone "
+                        f"hash key; missing: {', '.join(missing)}."
+                    )
+                if len(self.sms_phone_hash_key.encode("utf-8")) < 32:
+                    raise ValueError(
+                        "SCHCMS_SMS_PHONE_HASH_KEY must be at least 32 bytes in "
+                        "staging/production."
+                    )
+            if self.sms_webhook_secret and len(self.sms_webhook_secret) < 32:
+                raise ValueError(
+                    "SCHCMS_SMS_WEBHOOK_SECRET must be at least 32 characters when set."
                 )
         return self
 
