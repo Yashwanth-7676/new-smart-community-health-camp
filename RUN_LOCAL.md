@@ -3,8 +3,9 @@
 Exact Windows PowerShell instructions to run **PulseCamp Health** locally with real database persistence, Alembic migrations, seeded role accounts, and real authentication.
 
 > **Verification Transparency:**
-> - **Verified on this Windows host:** `generate_secrets.py`, `alembic upgrade head` (`0001`–`0018`) on a clean SQLite dev DB, offline PostgreSQL DDL generation (`0001`–`0018`), `seed_dev.py` (`development` seeding + `staging`/`production` refusal), real `/api/auth/login` + `/api/auth/me` across all 5 roles, `ruff`, `pytest`, `vitest`, `typecheck`, `lint`, and `next build`.
-> - **UNVERIFIED on this Windows host:** Live `docker compose up -d` and live `alembic upgrade head` / `pytest` against a running **PostgreSQL 16** container could not be executed in this workspace because Docker Desktop and PostgreSQL are not installed on the build machine. Verify those two Docker steps on a machine with Docker Desktop running.
+> - **Verified on this Windows host:** `ruff`; full backend suite on migrated SQLite (`61 passed, 2 skipped`); all SMS provider/worker tests on PostgreSQL 16 (`13 passed`), including the two-worker `SKIP LOCKED` test; frontend format, lint, typecheck, 44 Vitest tests, and production build. Alembic `0001`–`0018` upgraded in the isolated PostgreSQL test database.
+> - **Known PostgreSQL suite failures:** Running all backend tests against PostgreSQL 16 produced `20 failed, 42 passed, 1 skipped`. Failures include the existing encrypted QR payload `bytes`/`TEXT` mismatch, migration/model unique-index drift, and a health test asserting the SQLite dialect. The SMS concurrency case passes independently.
+> - **UNVERIFIED:** GitHub Actions on this local/unpushed branch, live Redis 7, live MSG91 delivery, DLT template approval, and provider STOP callbacks.
 
 ---
 
@@ -94,7 +95,7 @@ NEXT_PUBLIC_APP_NAME=PulseCamp Health
 
 ---
 
-## 6. Start PostgreSQL 16 with Docker Compose *(Live execution UNVERIFIED on host without Docker)*
+## 6. Start PostgreSQL 16 with Docker Compose
 
 Start PostgreSQL 16 (and optionally Mailpit for local email capture on port `8025`):
 
