@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     s3_secret_key: str = "minioadmin_change_me"
     s3_bucket_name: str = "schcms-medical-records"
     s3_region: str = "us-east-1"
+    storage_backend: Literal["local", "s3"] = "local"
+    s3_key_prefix: str = "clinical-documents"
     clinical_storage_dir: str = "private_storage/clinical_documents"
     clinical_max_document_bytes: int = 5 * 1024 * 1024
     analytics_reports_dir: str = "private_storage/analytics_reports"
