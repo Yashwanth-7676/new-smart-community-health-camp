@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Globe2 } from "lucide-react";
-import { Scene3DShell } from "@/components/3d/Scene3DShell";
 import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { GlowButton } from "@/components/ui/GlowButton";
 import { fadeSlideUp, viewportReveal } from "@/lib/animation/motion";
+import { LandingEarthExperience } from "@/components/landing/LandingEarthExperience";
 
 export function CommunityImpactSection() {
   return (
@@ -63,24 +62,7 @@ export function CommunityImpactSection() {
             variants={fadeSlideUp}
             className="lg:col-span-6"
           >
-            <GlassCard
-              variant="floating"
-              className="relative h-[340px] overflow-hidden p-0 sm:h-[420px]"
-            >
-              <Scene3DShell
-                scene="globe"
-                ariaLabel="3D community healthcare network globe visualization"
-                className="h-full w-full rounded-2xl"
-              />
-              <div className="pointer-events-none absolute left-4 top-4">
-                <Badge label="TEMPORARY DEMO HUB NODES" tone="cyan" dot />
-              </div>
-              <div className="pointer-events-none absolute bottom-4 left-4 right-4 text-center">
-                <span className="rounded-full border border-white/10 bg-midnight/80 px-3 py-1 font-mono text-[11px] text-ink-secondary backdrop-blur-md">
-                  Architecture prepared for live PostgreSQL camp coordinates
-                </span>
-              </div>
-            </GlassCard>
+            <LandingEarthExperience />
           </motion.div>
         </div>
       </PageContainer>

@@ -116,7 +116,11 @@ export default function RegisterPage() {
         description: res.message,
         tone: "success",
       });
-      router.push(`/auth/verify-email?email=${encodeURIComponent(res.user.email)}`);
+      if (res.user.is_email_verified) {
+        router.push("/auth/login");
+      } else {
+        router.push(`/auth/verify-email?email=${encodeURIComponent(res.user.email)}`);
+      }
     } catch (err) {
       setErrorMsg(extractApiErrorMessage(err, "Registration failed. Check inputs."));
     } finally {

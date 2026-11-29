@@ -178,14 +178,22 @@ async def register_user(
             )
 
     now = datetime.now(UTC)
+    requires_email_verification = settings.app_env != "development"
+    if requires_email_verification:
+        registration_status = AccountStatus.PENDING_VERIFICATION
+    elif payload.role in (UserRole.DOCTOR, UserRole.ORGANIZER):
+        registration_status = AccountStatus.PENDING_APPROVAL
+    else:
+        registration_status = AccountStatus.ACTIVE
+
     user = User(
         email=normalized_email,
         password_hash=hash_password(payload.password),
         full_name=payload.full_name.strip(),
         phone_encrypted=encrypt_field(payload.phone.strip()),
         role=payload.role,
-        account_status=AccountStatus.PENDING_VERIFICATION,
-        is_email_verified=False,
+        account_status=registration_status,
+        is_email_verified=not requires_email_verification,
         privacy_consent_at=now,
     )
     db.add(user)
@@ -243,15 +251,17 @@ async def register_user(
             )
         )
 
-    raw_verify_token = generate_opaque_token(32)
-    db.add(
-        VerificationToken(
-            user_id=user.id,
-            purpose=TokenPurpose.EMAIL_VERIFY,
-            token_hash=hash_token(raw_verify_token),
-            expires_at=now + timedelta(hours=settings.email_verify_expire_hours),
+    raw_verify_token = None
+    if requires_email_verification:
+        raw_verify_token = generate_opaque_token(32)
+        db.add(
+            VerificationToken(
+                user_id=user.id,
+                purpose=TokenPurpose.EMAIL_VERIFY,
+                token_hash=hash_token(raw_verify_token),
+                expires_at=now + timedelta(hours=settings.email_verify_expire_hours),
+            )
         )
-    )
 
     await record_audit(
         db,
@@ -262,7 +272,11 @@ async def register_user(
         actor_id=user.id,
         actor_role=user.role.value,
         ip_address=ip_address,
-        detail=f"Registered {user.role.value} pending email verification",
+        detail=(
+            f"Registered {user.role.value} pending email verification"
+            if requires_email_verification
+            else f"Registered {user.role.value}; email verification skipped in development"
+        ),
     )
 
     if user.role in (UserRole.DOCTOR, UserRole.ORGANIZER):
@@ -277,10 +291,18 @@ async def register_user(
     hydrated = await load_user_with_profiles(db, user.id)
     assert hydrated is not None
 
-    mailer.send_verification_email(hydrated.email, raw_verify_token)
+    if raw_verify_token is not None:
+        mailer.send_verification_email(hydrated.email, raw_verify_token)
+
+    if requires_email_verification:
+        message = "Registration successful. Please verify your email address."
+    elif registration_status == AccountStatus.PENDING_APPROVAL:
+        message = "Registration successful. Your application is awaiting administrator approval."
+    else:
+        message = "Registration successful. You can now sign in."
 
     return RegisterResponse(
-        message="Registration successful. Please verify your email address.",
+        message=message,
         user=to_user_response(hydrated),
     )
 
@@ -364,6 +386,37 @@ async def authenticate_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This account has been suspended. Contact an administrator.",
+        )
+
+    if settings.app_env == "development" and not user.is_email_verified:
+        user.is_email_verified = True
+        if user.account_status == AccountStatus.PENDING_VERIFICATION:
+            if user.role == UserRole.DOCTOR:
+                user.account_status = (
+                    AccountStatus.ACTIVE
+                    if user.doctor_profile
+                    and user.doctor_profile.verification_status == ApprovalStatus.APPROVED
+                    else AccountStatus.PENDING_APPROVAL
+                )
+            elif user.role == UserRole.ORGANIZER:
+                user.account_status = (
+                    AccountStatus.ACTIVE
+                    if user.organizer_profile
+                    and user.organizer_profile.approval_status == ApprovalStatus.APPROVED
+                    else AccountStatus.PENDING_APPROVAL
+                )
+            else:
+                user.account_status = AccountStatus.ACTIVE
+        await record_audit(
+            db,
+            action="EMAIL_VERIFICATION_BYPASSED_DEV",
+            resource_type="user",
+            resource_id=str(user.id),
+            outcome="SUCCESS",
+            actor_id=user.id,
+            actor_role=user.role.value,
+            ip_address=ip_address,
+            detail="Unverified account activated under development-only verification bypass.",
         )
 
     user.failed_login_attempts = 0

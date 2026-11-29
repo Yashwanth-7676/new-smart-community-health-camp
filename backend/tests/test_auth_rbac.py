@@ -1,13 +1,16 @@
 """Comprehensive Step 06 tests for authentication, RBAC, and clinical record isolation."""
 
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings, get_settings
 from app.core.security import hash_password, hash_token
-from app.models.auth import RefreshSession
+from app.main import app
+from app.models.auth import RefreshSession, VerificationToken
 from app.models.user import AccountStatus, User, UserRole
 from app.services.email_service import EmailService
 
@@ -85,6 +88,69 @@ async def test_public_admin_registration_blocked(client: AsyncClient) -> None:
         },
     )
     assert resp.status_code == 403
+
+
+async def test_development_registration_skips_email_verification(
+    client: AsyncClient,
+    test_mailer: EmailService,
+    db_session: AsyncSession,
+) -> None:
+    """Local development accounts activate without verification email delivery."""
+    app.dependency_overrides[get_settings] = lambda: Settings(app_env="development")
+    response = await client.post(
+        "/api/auth/register",
+        json={
+            "role": "PATIENT",
+            "full_name": "Local Patient",
+            "email": "local.patient@example.com",
+            "phone": "+15550109998",
+            "password": STRONG_PASS,
+            "confirm_password": STRONG_PASS,
+            "privacy_consent": True,
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    user_data = response.json()["user"]
+    assert user_data["is_email_verified"] is True
+    assert user_data["account_status"] == "ACTIVE"
+    assert user_data["dashboard_path"] == "/dashboard/patient"
+    assert test_mailer.outbox == []
+
+    verification_tokens = await db_session.execute(
+        select(VerificationToken).where(VerificationToken.user_id == UUID(user_data["id"]))
+    )
+    assert verification_tokens.scalar_one_or_none() is None
+
+
+async def test_development_login_activates_existing_unverified_account(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Existing local accounts created before the bypass can still sign in."""
+    user = User(
+        email="local.pending@example.com",
+        password_hash=hash_password(STRONG_PASS),
+        full_name="Local Pending Patient",
+        role=UserRole.PATIENT,
+        account_status=AccountStatus.PENDING_VERIFICATION,
+        is_email_verified=False,
+        privacy_consent_at=datetime.now(UTC),
+    )
+    db_session.add(user)
+    await db_session.commit()
+
+    app.dependency_overrides[get_settings] = lambda: Settings(app_env="development")
+    response = await client.post(
+        "/api/auth/login",
+        json={"email": user.email, "password": STRONG_PASS},
+    )
+
+    assert response.status_code == 200, response.text
+    user_data = response.json()["user"]
+    assert user_data["is_email_verified"] is True
+    assert user_data["account_status"] == "ACTIVE"
+    assert user_data["dashboard_path"] == "/dashboard/patient"
 
 
 async def test_password_policy_and_duplicate_email(

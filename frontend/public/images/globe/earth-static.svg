@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <defs>
+    <radialGradient id="space" cx=".5" cy=".45" r=".75">
+      <stop stop-color="#101e36"/><stop offset="1" stop-color="#050914"/>
+    </radialGradient>
+    <radialGradient id="ocean" cx=".34" cy=".3" r=".82">
+      <stop stop-color="#2a7796"/><stop offset=".54" stop-color="#0b4269"/><stop offset="1" stop-color="#06182f"/>
+    </radialGradient>
+    <radialGradient id="atmosphere">
+      <stop offset=".76" stop-color="#00d9ff" stop-opacity="0"/>
+      <stop offset=".91" stop-color="#38bdf8" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity=".65"/>
+    </radialGradient>
+    <clipPath id="earth">
+      <circle cx="365" cy="300" r="224"/>
+    </clipPath>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <rect width="900" height="600" fill="url(#space)"/>
+  <g fill="#dbeafe" opacity=".72">
+    <circle cx="55" cy="90" r="1.5"/><circle cx="145" cy="190" r="1.2"/><circle cx="90" cy="420" r="1.4"/>
+    <circle cx="210" cy="60" r="1"/><circle cx="740" cy="83" r="1.3"/><circle cx="835" cy="205" r="1.5"/>
+    <circle cx="810" cy="490" r="1.1"/><circle cx="695" cy="535" r="1.4"/><circle cx="120" cy="525" r="1"/>
+  </g>
+  <circle cx="365" cy="300" r="233" fill="#38bdf8" opacity=".14" filter="url(#glow)"/>
+  <g clip-path="url(#earth)">
+    <circle cx="365" cy="300" r="224" fill="url(#ocean)"/>
+    <path d="M143 178 170 145 205 136 226 112 264 110 281 89 318 99 337 122 366 127 378 154 408 165 422 192 402 209 387 234 365 239 353 264 330 275 318 302 297 318 291 350 269 367 260 394 239 404 229 380 210 366 202 338 179 325 169 295 146 281 141 252 124 237 132 209z" fill="#829a73" stroke="#bed0ae" stroke-opacity=".45" stroke-width="2"/>
+    <path d="M329 298 354 287 377 300 399 318 413 343 419 373 413 402 399 425 393 455 375 480 365 510 346 529 332 507 327 478 315 452 309 422 312 394 306 367 315 339z" fill="#8d9670" stroke="#d1d2aa" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M431 162 464 145 497 153 521 139 554 149 575 132 609 144 635 131 667 147 697 140 723 158 754 157 777 176 802 176 818 198 801 218 773 222 754 241 727 240 712 261 687 261 676 284 649 290 635 312 609 320 590 342 564 349 548 373 520 376 503 397 476 390 461 411 439 398 423 380 409 359 414 338 399 319 407 297 393 278 408 256 400 233 418 212 407 191z" fill="#90a278" stroke="#c5d0ad" stroke-opacity=".42" stroke-width="2"/>
+    <path d="M568 370 591 358 614 365 633 383 653 393 666 411 687 419 701 438 722 446 733 465 755 470 768 490 791 495 802 514 821 519 838 540 814 548 796 538 777 546 757 534 736 540 717 524 696 525 680 506 659 502 643 484 625 475 618 454 598 443 592 422 572 411z" fill="#809773" stroke="#b8c5a5" stroke-opacity=".38" stroke-width="2"/>
+    <path d="M439 247 454 239 471 247 483 261 496 271 502 286 494 301 481 308 473 298 458 294 451 282 438 275z" fill="#b4a375"/>
+    <circle cx="365" cy="300" r="224" fill="url(#atmosphere)"/>
+  </g>
+  <circle cx="365" cy="300" r="224" fill="none" stroke="#62d8ff" stroke-opacity=".5" stroke-width="2"/>
+  <circle cx="365" cy="300" r="230" fill="none" stroke="#8b5cf6" stroke-opacity=".35" stroke-width="1"/>
+</svg>

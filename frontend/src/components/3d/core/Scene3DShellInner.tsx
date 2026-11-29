@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, type ComponentProps } from "react";
+import { Suspense, useCallback, useState, type ComponentProps } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Medical3DLoader } from "@/components/3d/core/Medical3DLoader";
 import { SceneErrorBoundary } from "@/components/3d/core/SceneErrorBoundary";
-import { CameraRig } from "@/components/3d/environment/CameraRig";
+import { CameraRig, type CameraPreset } from "@/components/3d/environment/CameraRig";
 import { CinematicLighting } from "@/components/3d/environment/CinematicLighting";
 import { ParticleBackground } from "@/components/3d/environment/ParticleBackground";
 import { FloatingGlassClinicScene } from "@/components/3d/scenes/FloatingGlassClinicScene";
@@ -16,10 +16,12 @@ import {
   DEMO_GLOBE_NODES,
   HealthcareGlobe,
 } from "@/components/3d/scenes/HealthcareGlobe";
+import { LandingEarthGlobe } from "@/components/3d/scenes/LandingEarthGlobe";
 import type { CampZoneId } from "@/components/command-center/types";
+import type { EarthCamp } from "@/components/landing/earthCampData";
 import type { ThreeRuntimeProfile } from "@/hooks/use3DRuntime";
 
-export type Shared3DSceneKind = "clinic" | "globe" | "auth" | "camp";
+export type Shared3DSceneKind = "clinic" | "globe" | "earth" | "auth" | "camp";
 
 interface Scene3DShellInnerProps {
   scene: Shared3DSceneKind;
@@ -28,6 +30,9 @@ interface Scene3DShellInnerProps {
   activeZone?: CampZoneId;
   onSelectZone?: (zone: CampZoneId) => void;
   zoneTones?: CampSiteZoneStatusMap;
+  camps?: EarthCamp[];
+  selectedCampId?: string | null;
+  onSelectCamp?: (campId: string) => void;
   onContextLost: () => void;
 }
 
@@ -38,11 +43,25 @@ export default function Scene3DShellInner({
   activeZone,
   onSelectZone,
   zoneTones,
+  camps = [],
+  selectedCampId,
+  onSelectCamp,
   onContextLost,
 }: Scene3DShellInnerProps) {
   const isAmbient = scene === "auth";
   const isCamp = scene === "camp";
+  const isEarth = scene === "earth";
   const isMobile = profile.deviceTier === "mobile";
+  const [earthCameraPreset, setEarthCameraPreset] = useState<CameraPreset>();
+  const handleEarthCampSelect = useCallback(
+    (campId: string) => {
+      if (!onSelectCamp) {
+        throw new Error("The landing Earth scene requires an onSelectCamp handler.");
+      }
+      onSelectCamp(campId);
+    },
+    [onSelectCamp]
+  );
   const shouldAnimate =
     profile.isVisible && !profile.isTabHidden && !profile.reducedMotion;
   const frameloop: ComponentProps<typeof Canvas>["frameloop"] = shouldAnimate
@@ -51,11 +70,13 @@ export default function Scene3DShellInner({
 
   const cameraPosition: [number, number, number] = isCamp
     ? [5.3, 4.15, 5.3]
-    : scene === "globe"
-      ? [0, 0.35, 4.9]
-      : scene === "auth"
-        ? [0, 0.35, 6.2]
-        : [0, 0.45, 5.15];
+    : isEarth
+      ? [0, 0.25, 6.3]
+      : scene === "globe"
+        ? [0, 0.35, 4.9]
+        : scene === "auth"
+          ? [0, 0.35, 6.2]
+          : [0, 0.45, 5.15];
   const cameraFov = isCamp ? 35 : 42;
 
   return (
@@ -85,22 +106,29 @@ export default function Scene3DShellInner({
             });
           }}
         >
-          <CinematicLighting enableShadows={!isMobile && !isAmbient} />
-          <ParticleBackground
-            count={
-              isAmbient
-                ? Math.round(profile.particleCount * 0.55)
-                : isCamp
-                  ? Math.round(profile.particleCount * 0.4)
-                  : Math.round(profile.particleCount * 0.85)
-            }
-            reducedMotion={!shouldAnimate}
-          />
+          {!isEarth ? (
+            <CinematicLighting enableShadows={!isMobile && !isAmbient} />
+          ) : null}
+          {!isEarth ? (
+            <ParticleBackground
+              count={
+                isAmbient
+                  ? Math.round(profile.particleCount * 0.55)
+                  : isCamp
+                    ? Math.round(profile.particleCount * 0.4)
+                    : Math.round(profile.particleCount * 0.85)
+              }
+              reducedMotion={!shouldAnimate}
+            />
+          ) : null}
           {!isAmbient ? (
             <CameraRig
-              enableZoom={false}
+              preset={isEarth ? earthCameraPreset : undefined}
+              enableZoom={isEarth}
+              minDistance={2.8}
+              maxDistance={isEarth ? 6.5 : 8.5}
               reducedMotion={!shouldAnimate}
-              pointerParallax={profile.deviceTier === "desktop" && !isCamp}
+              pointerParallax={profile.deviceTier === "desktop" && !isCamp && !isEarth}
             />
           ) : null}
 
@@ -116,6 +144,14 @@ export default function Scene3DShellInner({
             <HealthcareGlobe
               locations={DEMO_GLOBE_NODES}
               dotCount={profile.sphereDotCount}
+              reducedMotion={!shouldAnimate}
+            />
+          ) : scene === "earth" ? (
+            <LandingEarthGlobe
+              camps={camps}
+              selectedCampId={selectedCampId}
+              onSelectCamp={handleEarthCampSelect}
+              onCameraPreset={setEarthCameraPreset}
               reducedMotion={!shouldAnimate}
             />
           ) : (

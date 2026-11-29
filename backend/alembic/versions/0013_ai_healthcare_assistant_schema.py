@@ -7,8 +7,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0013_ai_healthcare_assistant_schema"
-down_revision: str | Sequence[str] | None = "0012_advanced_notifications_comm_schema"
+revision: str = "0013_ai_assistant"
+down_revision: str | Sequence[str] | None = "0012_notifications"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

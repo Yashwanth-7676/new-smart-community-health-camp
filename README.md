@@ -13,6 +13,8 @@ New-Item -ItemType File -Path frontend\.env.local -Force
 
 Set `NEXT_PUBLIC_API_URL=http://localhost:8000/api` and `NEXT_PUBLIC_APP_NAME=PulseCamp Health` inside `frontend\.env.local`.
 
+In local development (`SCHCMS_APP_ENV=development`), new accounts skip email verification; existing unverified local accounts are activated on their next successful login. Production and other non-development environments continue to require email verification. Doctor and Organizer approval is still required. The optional `backend\scripts\seed_admin_demo.py` script adds synthetic sample accounts and records; skip it if you want to use only your own account.
+
 ### 2. PostgreSQL Setup
 
 **Option A — Docker Compose (Recommended):**

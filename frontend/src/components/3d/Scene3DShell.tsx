@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { Activity, ShieldCheck } from "lucide-react";
 import type { Shared3DSceneKind } from "@/components/3d/core/Scene3DShellInner";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/components/3d/scenes/CampSite2DFallback";
 import type { CampSiteZoneStatusMap } from "@/components/3d/scenes/CampSiteScene3D";
 import type { CampZoneId } from "@/components/command-center/types";
+import type { EarthCamp } from "@/components/landing/earthCampData";
 import { cn } from "@/components/ui/cn";
 import { use3DRuntime } from "@/hooks/use3DRuntime";
 
@@ -40,6 +42,22 @@ interface Scene3DShellProps {
   ariaLabel?: string;
   decorative?: boolean;
   className?: string;
+  camps?: EarthCamp[];
+  selectedCampId?: string | null;
+  onSelectCamp?: (campId: string) => void;
+}
+
+function EarthStaticFallback() {
+  return (
+    <Image
+      src="/images/globe/earth-static.webp"
+      alt=""
+      fill
+      unoptimized
+      sizes="(max-width: 1024px) 100vw, 50vw"
+      className="object-contain"
+    />
+  );
 }
 
 function StaticCssGradientFallback({
@@ -100,6 +118,9 @@ export function Scene3DShell({
   ariaLabel = "Interactive 3D healthcare visualization",
   decorative = false,
   className,
+  camps,
+  selectedCampId,
+  onSelectCamp,
 }: Scene3DShellProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const profile = use3DRuntime(containerRef);
@@ -144,6 +165,8 @@ export function Scene3DShell({
             zones={camp2DZones}
             reasonLabel={reasonLabel}
           />
+        ) : scene === "earth" ? (
+          <EarthStaticFallback />
         ) : (
           <StaticCssGradientFallback decorative={decorative} reasonLabel={reasonLabel} />
         )
@@ -155,8 +178,13 @@ export function Scene3DShell({
           activeZone={activeZone}
           onSelectZone={onSelectZone}
           zoneTones={zoneTones}
+          camps={camps}
+          selectedCampId={selectedCampId}
+          onSelectCamp={onSelectCamp}
           onContextLost={() => setContextLost(true)}
         />
+      ) : scene === "earth" ? (
+        <EarthStaticFallback />
       ) : (
         <StaticCssGradientFallback
           decorative={decorative}

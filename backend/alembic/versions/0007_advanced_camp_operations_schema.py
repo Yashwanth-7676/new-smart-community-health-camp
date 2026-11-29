@@ -1,6 +1,6 @@
 """Add camp lifecycle states, history, checklists, operational issues, and venue facilities.
 
-Revision ID: 0007_advanced_camp_operations_schema
+Revision ID: 0007_camp_ops
 Revises: 0006_volunteer_portal_schema
 Create Date: 2026-11-27 07:00:00
 """
@@ -8,10 +8,11 @@ Create Date: 2026-11-27 07:00:00
 from collections.abc import Sequence
 
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0007_advanced_camp_operations_schema"
+revision: str = "0007_camp_ops"
 down_revision: str | Sequence[str] | None = "0006_volunteer_portal_schema"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
@@ -20,6 +21,7 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     """Apply Step 12 advanced camp operations tables and columns."""
     bind = op.get_bind()
+    is_postgresql = bind.dialect.name == "postgresql"
 
     op.add_column(
         "camp_locations",
@@ -60,7 +62,7 @@ def upgrade() -> None:
         sa.Column("cancellation_reason", sa.String(length=500), nullable=True),
     )
 
-    lifecycle_enum = sa.Enum(
+    lifecycle_values = (
         "DRAFT",
         "PENDING_APPROVAL",
         "APPROVED",
@@ -70,9 +72,17 @@ def upgrade() -> None:
         "IN_PROGRESS",
         "COMPLETED",
         "CANCELLED",
-        name="camp_lifecycle_state_enum",
     )
-    if bind.dialect.name == "postgresql":
+    lifecycle_enum = (
+        postgresql.ENUM(
+            *lifecycle_values,
+            name="camp_lifecycle_state_enum",
+            create_type=False,
+        )
+        if is_postgresql
+        else sa.Enum(*lifecycle_values, name="camp_lifecycle_state_enum")
+    )
+    if is_postgresql:
         lifecycle_enum.create(bind, checkfirst=True)
     op.add_column(
         "health_camps",
@@ -375,3 +385,10 @@ def downgrade() -> None:
     op.drop_column("camp_locations", "status")
     op.drop_column("camp_locations", "facilities")
     op.drop_column("camp_locations", "district")
+
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        postgresql.ENUM(
+            name="camp_lifecycle_state_enum",
+            create_type=False,
+        ).drop(bind, checkfirst=True)
