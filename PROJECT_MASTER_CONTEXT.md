@@ -103,7 +103,7 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 8. Confirmed Defects, Technical Debt & Security Risks
-1. **PostgreSQL UNVERIFIED + Migration Metadata Drift**: `alembic upgrade head` (`0001`–`0015`) passes on SQLite, but `compare_metadata` shows 74 index/FK/type reflection diffs and PostgreSQL has never been run locally.
+1. **PostgreSQL Live Server UNVERIFIED + Migration Drift Reconciled (`0016`)**: `alembic upgrade head` (`0001`–`0016`) passes from an empty SQLite database and compiles cleanly via PostgreSQL offline DDL (`--sql`, 371 statements), with `0016_reconcile_fk_and_index_drift.py` reconciling the 6 missing foreign keys and 18 missing ORM indexes found in the audit. Live `docker compose up -d` and live PostgreSQL 16 execution remain **UNVERIFIED** on the build host (Docker Desktop and PostgreSQL are not installed locally).
 2. **S3/MinIO Unused vs Ephemeral Disk Risk (`clinical_service.py`)**: Configured in `config.py` & `docker-compose.yml` but clinical `.enc` files save to local `private_storage/` only.
 3. **Public Pages Serve Static Demo Data (`public.service.ts`)**: `/` and `/camps` do not show live camps created by organizers/admins.
 4. **Missing Inventory & English/Kannada i18n**: Explicitly requested capabilities absent from codebase.
@@ -115,19 +115,21 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 9. Test & Build Status (Verified on `audit/project-recovery`)
+## 9. Test & Build Status (Updated Stage OPS-1 on `ops/local-setup`)
 | Command | Result | Details |
 | :--- | :--- | :--- |
 | `.\backend\.venv\Scripts\ruff.exe check backend` | **PASSED** (`exit 0`) | `All checks passed!` |
-| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -q` | **PASSED** (`exit 0`) | `38 passed in 83.23s` (SQLite async test DB) |
-| `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 8 passed (8)`, `Tests 26 passed (26)` (mocked services) |
+| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -q` | **PASSED** (`exit 0`) | `38 passed in 93.26s` (SQLite async test DB; live PostgreSQL **UNVERIFIED**) |
+| `backend\scripts\seed_dev.py` + 5-role `/api/auth/login` | **PASSED** (`exit 0`) | Clean SQLite DB (`0001`–`0016`), `staging`/`production` refusal verified, 5/5 roles HTTP 200 |
+| `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 13 passed (13)`, `Tests 38 passed (38)` (mocked services) |
 | `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
-| `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors, 1 warning (`PatientSchedulingWorkspace.tsx:15`) |
-| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Next.js `15.5.29` compiled `87` routes cleanly |
+| `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors, 1 pre-existing warning (`PatientSchedulingWorkspace.tsx:15`) |
+| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Next.js `15.5.29` compiled `88` routes cleanly (`UI-1d` + `OPS-1`) |
 
 ---
 
-## 10. Environment Requirements & Design System (Updated Stage UI-1d)
+## 10. Environment Requirements & Design System (Updated Stage OPS-1)
+- **Env Templates & Local Runbook (`RUN_LOCAL.md`)**: Committed `backend/.env.example`, `frontend/.env.example`, `backend/scripts/generate_secrets.py` (JWT secret + 32-byte URL-safe Base64 AES-256-GCM key), `backend/scripts/seed_dev.py` (5 fictional dev accounts across all roles + 1 sample camp, blocked in `staging`/`production`), `0016_reconcile_fk_and_index_drift.py`, and Windows PowerShell guide `RUN_LOCAL.md`.
 - **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
 - **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`.
 - **Design System (`frontend/tailwind.config.ts`, `frontend/src/styles/design-tokens.css`, `frontend/src/styles/globals.css`)**:
