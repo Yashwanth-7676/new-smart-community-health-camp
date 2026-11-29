@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.locks import get_lock_backend
 from app.models.operations import (
     Appointment,
     AppointmentHistory,
@@ -116,13 +117,9 @@ ALLOWED_STAFF_LIFECYCLE_TRANSITIONS: dict[
 }
 
 
-def _get_slot_lock(slot_key: str) -> asyncio.Lock:
-    """Return an asyncio lock keyed by `(doctor_user_id, slot_start)`."""
-    lock = _SLOT_BOOKING_LOCKS.get(slot_key)
-    if lock is None:
-        lock = asyncio.Lock()
-        _SLOT_BOOKING_LOCKS[slot_key] = lock
-    return lock
+def _get_slot_lock(slot_key: str):
+    """Return lock keyed by `(doctor_user_id, slot_start)` (Redis or in-process)."""
+    return get_lock_backend().acquire(f"slot:{slot_key}")
 
 
 def _make_active_slot_key(doctor_user_id: UUID, slot_start: datetime) -> str:

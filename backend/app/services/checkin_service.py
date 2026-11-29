@@ -12,6 +12,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.locks import get_lock_backend
 from app.core.rate_limit import auth_rate_limiter
 from app.core.security import decrypt_field, encrypt_field
 from app.models.operations import (
@@ -79,13 +80,9 @@ QUEUE_ALLOWED_TRANSITIONS: dict[CampQueueStatus, set[CampQueueStatus]] = {
 }
 
 
-def _get_reg_checkin_lock(reg_id: UUID) -> asyncio.Lock:
-    """Return per-registration asyncio lock to serialize concurrent check-in writes."""
-    lock = _REG_CHECKIN_LOCKS.get(reg_id)
-    if lock is None:
-        lock = asyncio.Lock()
-        _REG_CHECKIN_LOCKS[reg_id] = lock
-    return lock
+def _get_reg_checkin_lock(reg_id: UUID):
+    """Return per-registration lock (Redis when configured, else in-process)."""
+    return get_lock_backend().acquire(f"checkin:{reg_id}")
 
 
 def hash_qr_token(raw_token: str) -> str:
@@ -739,7 +736,7 @@ async def validate_qr_pass_for_staff(
     ip_address: str | None,
 ) -> CampCheckinValidationResponse:
     """Validate scanned QR token without recording attendance."""
-    auth_rate_limiter.check(f"qr-scan:{staff.id}", limit=120, window_seconds=60)
+    await auth_rate_limiter.check_async(f"qr-scan:{staff.id}", limit=120, window_seconds=60)
     camp, _ = await _resolve_staff_camp_access(
         db, staff, camp_id, ip_address=ip_address
     )
@@ -959,7 +956,7 @@ async def scan_qr_checkin(
     ip_address: str | None,
 ) -> CampCheckinScanResponse:
     """Verify QR token and atomically record check-in."""
-    auth_rate_limiter.check(f"qr-scan:{staff.id}", limit=120, window_seconds=60)
+    await auth_rate_limiter.check_async(f"qr-scan:{staff.id}", limit=120, window_seconds=60)
     camp, _ = await _resolve_staff_camp_access(
         db, staff, camp_id, ip_address=ip_address
     )
@@ -1006,7 +1003,7 @@ async def manual_lookup_registration(
     ip_address: str | None,
 ) -> ManualLookupResponse:
     """Scoped exact registration reference lookup for manual camp check-in fallback."""
-    auth_rate_limiter.check(f"qr-lookup:{staff.id}", limit=60, window_seconds=60)
+    await auth_rate_limiter.check_async(f"qr-lookup:{staff.id}", limit=60, window_seconds=60)
     camp, _ = await _resolve_staff_camp_access(
         db, staff, camp_id, ip_address=ip_address
     )

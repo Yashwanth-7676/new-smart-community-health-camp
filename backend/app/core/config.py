@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     login_rate_limit_window_seconds: int = 60
     account_lockout_threshold: int = 5
     account_lockout_minutes: int = 15
+    redis_url: str = ""
 
     frontend_url: str = "http://localhost:3000"
     cors_origins: list[str] = ["http://localhost:3000"]
