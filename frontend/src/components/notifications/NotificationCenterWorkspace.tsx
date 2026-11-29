@@ -40,6 +40,8 @@ import {
   publishCampAnnouncement,
   retryNotificationDelivery,
   runReminderSweep,
+  requestSmsPhoneVerification,
+  confirmSmsPhoneVerification,
   subscribeNotificationStream,
   updateNotificationPreferences,
 } from "@/services/communication.service";
@@ -149,6 +151,11 @@ export function NotificationCenterWorkspace({
 
   // Preferences state
   const [prefs, setPrefs] = useState<NotificationPreference | null>(null);
+  const [phoneCode, setPhoneCode] = useState("");
+  const [deliveryStatus, setDeliveryStatus] = useState("");
+  const [deliveryTemplate, setDeliveryTemplate] = useState("");
+  const [deliveryDateFrom, setDeliveryDateFrom] = useState("");
+  const [deliveryDateTo, setDeliveryDateTo] = useState("");
 
   // Deliveries state
   const [deliveries, setDeliveries] = useState<NotificationDeliveryItem[]>([]);
@@ -199,7 +206,12 @@ export function NotificationCenterWorkspace({
       const [annList, prefData, delList] = await Promise.all([
         fetchAnnouncements(),
         fetchNotificationPreferences(),
-        fetchNotificationDeliveries(),
+        fetchNotificationDeliveries({
+          status: deliveryStatus || undefined,
+          template_key: deliveryTemplate || undefined,
+          date_from: deliveryDateFrom || undefined,
+          date_to: deliveryDateTo || undefined,
+        }),
       ]);
       setAnnouncements(annList);
       setPrefs(prefData);
@@ -207,7 +219,7 @@ export function NotificationCenterWorkspace({
     } catch {
       // ignore initial secondary errors quietly
     }
-  }, []);
+  }, [deliveryStatus, deliveryTemplate, deliveryDateFrom, deliveryDateTo]);
 
   useEffect(() => {
     void loadInbox();
@@ -357,6 +369,7 @@ export function NotificationCenterWorkspace({
       | "email_configured"
       | "sms_configured"
       | "push_configured"
+      | "phone_verified"
     >
   ) => {
     if (!prefs) return;
@@ -391,6 +404,49 @@ export function NotificationCenterWorkspace({
     } catch (err) {
       pushToast({
         title: "Reminder sweep failed",
+        description: extractApiErrorMessage(err),
+        tone: "error",
+      });
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleRequestPhoneVerification = async () => {
+    setBusyAction(true);
+    try {
+      const result = await requestSmsPhoneVerification();
+      pushToast({
+        title: "Verification requested",
+        description: result.message,
+        tone: "info",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Could not request verification",
+        description: extractApiErrorMessage(err),
+        tone: "error",
+      });
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleConfirmPhoneVerification = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusyAction(true);
+    try {
+      const result = await confirmSmsPhoneVerification(phoneCode);
+      setPhoneCode("");
+      await loadSecondary();
+      pushToast({
+        title: "Phone verified",
+        description: result.message,
+        tone: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Phone verification failed",
         description: extractApiErrorMessage(err),
         tone: "error",
       });
@@ -837,6 +893,71 @@ export function NotificationCenterWorkspace({
                 />
               </label>
             ))}
+            {roleMode === "PATIENT" && (
+              <>
+                {(
+                  [
+                    ["sms_enabled", "SMS notifications"],
+                    ["sms_reminders_enabled", "SMS reminders"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label
+                    key={key}
+                    className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-deep-navy/70 p-3.5 text-sm"
+                  >
+                    <span className="text-ink-primary">{label}</span>
+                    <input
+                      type="checkbox"
+                      checked={prefs[key]}
+                      disabled={busyAction || !prefs.sms_configured}
+                      onChange={() => void handleTogglePreference(key)}
+                    />
+                  </label>
+                ))}
+                <div className="space-y-3 rounded-xl border border-white/10 bg-deep-navy/70 p-3.5">
+                  <p className="text-sm text-ink-primary">
+                    Phone verification:{" "}
+                    {prefs.phone_verified ? "Verified" : "Not verified"}
+                  </p>
+                  {!prefs.phone_verified && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={busyAction}
+                        disabled={!prefs.sms_configured}
+                        onClick={() => void handleRequestPhoneVerification()}
+                      >
+                        Send verification code
+                      </Button>
+                      <form
+                        className="flex flex-wrap gap-2"
+                        onSubmit={(event) => void handleConfirmPhoneVerification(event)}
+                      >
+                        <Input
+                          label="Phone verification code"
+                          aria-label="Phone verification code"
+                          inputMode="numeric"
+                          maxLength={6}
+                          pattern="[0-9]{6}"
+                          required
+                          value={phoneCode}
+                          onChange={(event) => setPhoneCode(event.target.value)}
+                        />
+                        <Button size="sm" type="submit" loading={busyAction}>
+                          Verify phone
+                        </Button>
+                      </form>
+                    </>
+                  )}
+                  {!prefs.sms_configured && (
+                    <p className="text-xs text-ink-muted">
+                      SMS is not configured on this server.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs text-ink-secondary">
@@ -858,6 +979,72 @@ export function NotificationCenterWorkspace({
 
       {tab === "DELIVERIES" && (
         <div className="space-y-4">
+          {(roleMode === "ADMIN" || roleMode === "ORGANIZER") && (
+            <GlassCard className="flex flex-wrap items-end gap-3 p-4">
+              <label className="space-y-1 text-xs text-ink-secondary">
+                Status
+                <select
+                  className="block rounded-lg border border-white/10 bg-deep-navy px-3 py-2 text-sm text-ink-primary"
+                  value={deliveryStatus}
+                  onChange={(event) => setDeliveryStatus(event.target.value)}
+                >
+                  <option value="">All statuses</option>
+                  {[
+                    "PENDING",
+                    "PROCESSING",
+                    "SENT",
+                    "DELIVERED",
+                    "FAILED",
+                    "CANCELLED",
+                  ].map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 text-xs text-ink-secondary">
+                Template
+                <select
+                  className="block rounded-lg border border-white/10 bg-deep-navy px-3 py-2 text-sm text-ink-primary"
+                  value={deliveryTemplate}
+                  onChange={(event) => setDeliveryTemplate(event.target.value)}
+                >
+                  <option value="">All templates</option>
+                  {[
+                    "patient_welcome",
+                    "camp_registration",
+                    "camp_reminder",
+                    "camp_rescheduled",
+                    "camp_cancelled",
+                    "appointment_reminder",
+                    "appointment_rescheduled",
+                    "appointment_cancelled",
+                  ].map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="space-y-1 text-xs text-ink-secondary">
+                <Input
+                  label="From"
+                  type="date"
+                  value={deliveryDateFrom}
+                  onChange={(event) => setDeliveryDateFrom(event.target.value)}
+                />
+              </div>
+              <div className="space-y-1 text-xs text-ink-secondary">
+                <Input
+                  label="To"
+                  type="date"
+                  value={deliveryDateTo}
+                  onChange={(event) => setDeliveryDateTo(event.target.value)}
+                />
+              </div>
+            </GlassCard>
+          )}
           {canAuthorAnnouncements && (
             <GlassCard className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
@@ -908,28 +1095,35 @@ export function NotificationCenterWorkspace({
                         label={d.status}
                       />
                       <span className="font-mono text-ink-primary">{d.event_type}</span>
+                      {d.template_key && (
+                        <span className="text-ink-secondary">{d.template_key}</span>
+                      )}
                     </div>
                     <p className="text-ink-muted">
                       Attempts: {d.attempt_count} ·{" "}
                       {new Date(d.created_at).toLocaleString()}
+                      {d.masked_recipient ? ` · ${d.masked_recipient}` : ""}
                       {d.failure_category ? ` · Failure: ${d.failure_category}` : ""}
                     </p>
                   </div>
 
-                  {d.status === "FAILED" && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      leftIcon={<RotateCw className="h-3.5 w-3.5" />}
-                      onClick={async () => {
-                        await retryNotificationDelivery(d.id);
-                        await loadSecondary();
-                        pushToast({ title: "Delivery retry processed", tone: "info" });
-                      }}
-                    >
-                      Retry
-                    </Button>
-                  )}
+                  {d.status === "FAILED" &&
+                    d.channel !== "SMS" &&
+                    roleMode !== "ADMIN" &&
+                    roleMode !== "ORGANIZER" && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        leftIcon={<RotateCw className="h-3.5 w-3.5" />}
+                        onClick={async () => {
+                          await retryNotificationDelivery(d.id);
+                          await loadSecondary();
+                          pushToast({ title: "Delivery retry processed", tone: "info" });
+                        }}
+                      >
+                        Retry
+                      </Button>
+                    )}
                 </GlassCard>
               ))}
             </div>

@@ -3,7 +3,7 @@
 Exact Windows PowerShell instructions to run **PulseCamp Health** locally with real database persistence, Alembic migrations, seeded role accounts, and real authentication.
 
 > **Verification Transparency:**
-> - **Verified on this Windows host:** `generate_secrets.py`, `alembic upgrade head` (`0001`–`0016`) on a clean SQLite dev DB, offline PostgreSQL DDL generation (`0001`–`0016`), `seed_dev.py` (`development` seeding + `staging`/`production` refusal), real `/api/auth/login` + `/api/auth/me` across all 5 roles, `ruff`, `pytest`, `vitest`, `typecheck`, `lint`, and `next build`.
+> - **Verified on this Windows host:** `generate_secrets.py`, `alembic upgrade head` (`0001`–`0018`) on a clean SQLite dev DB, offline PostgreSQL DDL generation (`0001`–`0018`), `seed_dev.py` (`development` seeding + `staging`/`production` refusal), real `/api/auth/login` + `/api/auth/me` across all 5 roles, `ruff`, `pytest`, `vitest`, `typecheck`, `lint`, and `next build`.
 > - **UNVERIFIED on this Windows host:** Live `docker compose up -d` and live `alembic upgrade head` / `pytest` against a running **PostgreSQL 16** container could not be executed in this workspace because Docker Desktop and PostgreSQL are not installed on the build machine. Verify those two Docker steps on a machine with Docker Desktop running.
 
 ---
@@ -107,7 +107,7 @@ Wait until the `schcms-postgres` container shows `(healthy)` before running migr
 
 ---
 
-## 7. Run Database Migrations (Alembic `0001`–`0016`)
+## 7. Run Database Migrations (Alembic `0001`–`0018`)
 
 Run Alembic from inside the `backend` directory so relative settings and `alembic.ini` resolve cleanly:
 
@@ -117,7 +117,7 @@ Push-Location backend
 Pop-Location
 ```
 
-You should see `0001_auth_rbac_schema` through `0016_reconcile_fk_and_index_drift` applied cleanly.
+You should see `0001_auth_rbac_schema` through `0018_sms_delivery_phone_verification` applied cleanly.
 
 ---
 
@@ -171,6 +171,28 @@ Invoke-RestMethod http://127.0.0.1:8000/api/health
 ```powershell
 npm --prefix frontend run dev
 ```
+
+### Optional — run the SMS worker locally
+
+The worker uses the database-backed queue. For local development, the console
+provider logs the template key only; it does not send an SMS or log its recipient
+or message contents. Set these values in `backend\.env` (or the current
+PowerShell session), migrate the database, and run from the backend directory:
+
+```powershell
+$env:SCHCMS_SMS_PROVIDER = "console"
+$env:SCHCMS_SMS_WORKER_ENABLED = "true"
+Push-Location backend
+.\.venv\Scripts\python.exe -m app.workers.sms_worker
+Pop-Location
+```
+
+In another backend terminal, the worker can be stopped with `Ctrl+C`. For
+production, configure MSG91 credentials, sender ID, DLT-approved template IDs,
+and the phone hash key from a secret manager, then run one or more dedicated
+worker processes. See [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md) for DLT
+registration, privacy controls, and provider setup. Live MSG91 delivery and
+provider STOP callbacks are **UNVERIFIED** until tested with an approved account.
 
 ---
 

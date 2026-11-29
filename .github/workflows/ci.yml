@@ -8,6 +8,7 @@ on:
       - "ops/**"
       - "ui/**"
       - "deployment/**"
+      - "feature/**"
   pull_request:
 
 jobs:
@@ -78,7 +79,7 @@ jobs:
         working-directory: backend
         run: alembic upgrade head
 
-      - name: Run Pytest suite against PostgreSQL 16
+      - name: Run Pytest suite against PostgreSQL 16 (including SMS worker concurrency)
         run: pytest backend/tests -v
 
   frontend:
