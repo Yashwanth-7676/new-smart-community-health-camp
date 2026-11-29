@@ -60,6 +60,15 @@ async def _noop_async_lock(*_args, **_kwargs):
     yield
 
 
+def _make_counted_noop_lock(calls: list[int]):
+    @asynccontextmanager
+    async def _counted(*_args, **_kwargs):
+        calls.append(1)
+        yield
+
+    return _counted
+
+
 async def _register_verified_patient(
     client: AsyncClient,
     mailer: EmailService,
@@ -115,7 +124,10 @@ async def test_alembic_upgrade_head_empty_db_no_drift(
         async with test_engine.connect() as conn:
             diffs = await conn.run_sync(
                 lambda sync_conn: compare_metadata(
-                    MigrationContext.configure(sync_conn, opts={"compare_type": True}),
+                    MigrationContext.configure(
+                        sync_conn,
+                        opts={"compare_type": True, "compare_server_default": True},
+                    ),
                     Base.metadata,
                 )
             )
@@ -127,7 +139,10 @@ async def test_alembic_upgrade_head_empty_db_no_drift(
         sync_engine = create_engine(f"sqlite:///{empty_db.as_posix()}")
         with sync_engine.connect() as sync_conn:
             diffs = compare_metadata(
-                MigrationContext.configure(sync_conn, opts={"compare_type": True}),
+                MigrationContext.configure(
+                    sync_conn,
+                    opts={"compare_type": True, "compare_server_default": True},
+                ),
                 Base.metadata,
             )
         sync_engine.dispose()
@@ -138,7 +153,26 @@ async def test_alembic_upgrade_head_empty_db_no_drift(
 
     real_drift: list[object] = []
     for diff in diffs:
-        if isinstance(diff, list) and diff and diff[0][0] == "modify_type" and dialect == "sqlite":
+        if isinstance(diff, list):
+            kept_ops = []
+            for item in diff:
+                if item[0] == "modify_type" and dialect == "sqlite":
+                    continue
+                if item[0] == "modify_default":
+                    # Ignore only DB-side backfill defaults when ORM supplies a Python default
+                    # and the ORM itself does not declare a conflicting server_default.
+                    _, _, tbl_name, col_name, _, db_default, orm_server_default = item
+                    orm_col = Base.metadata.tables[tbl_name].c[col_name]
+                    if (
+                        db_default is not None
+                        and orm_server_default is None
+                        and orm_col.default is not None
+                    ):
+                        continue
+                kept_ops.append(item)
+            if not kept_ops:
+                continue
+            real_drift.append(kept_ops)
             continue
         if isinstance(diff, tuple):
             kind = diff[0]
@@ -168,8 +202,13 @@ async def test_concurrent_camp_capacity_row_locking_race(
     `SELECT ... FOR UPDATE OF health_camps` row-level locking is directly exercised.
     """
     is_pg = test_engine.dialect.name == "postgresql"
+    bypass_calls: list[int] = []
     if is_pg:
-        monkeypatch.setattr(patient_service, "get_camp_registration_lock", _noop_async_lock)
+        monkeypatch.setattr(
+            patient_service,
+            "get_camp_registration_lock",
+            _make_counted_noop_lock(bypass_calls),
+        )
 
     org = User(
         email="pg.org@example.com",
@@ -235,6 +274,8 @@ async def test_concurrent_camp_capacity_row_locking_race(
 
     statuses = sorted(r.status_code for r in responses)
     assert statuses == [201, 201, 409, 409], [(r.status_code, r.text) for r in responses]
+    if is_pg:
+        assert len(bypass_calls) == 4
 
     regs = (
         await db_session.execute(
@@ -257,8 +298,13 @@ async def test_concurrent_slot_booking_db_uniqueness_race(
     `UNIQUE(active_slot_key)` constraint and `IntegrityError -> 409` path are exercised.
     """
     is_pg = test_engine.dialect.name == "postgresql"
+    bypass_calls: list[int] = []
     if is_pg:
-        monkeypatch.setattr(scheduling_service, "_get_slot_lock", _noop_async_lock)
+        monkeypatch.setattr(
+            scheduling_service,
+            "_get_slot_lock",
+            _make_counted_noop_lock(bypass_calls),
+        )
 
     org = User(
         email="pg.slot.org@example.com",
@@ -366,6 +412,8 @@ async def test_concurrent_slot_booking_db_uniqueness_race(
 
     statuses = sorted(r.status_code for r in responses)
     assert statuses == [201, 409, 409], [(r.status_code, r.text) for r in responses]
+    if is_pg:
+        assert len(bypass_calls) == 3
 
     appts = (
         await db_session.execute(
