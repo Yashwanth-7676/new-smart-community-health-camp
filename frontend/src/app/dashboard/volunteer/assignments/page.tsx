@@ -114,20 +114,20 @@ export default function VolunteerAssignmentsPage() {
                     <h2 className="font-display text-base font-bold text-ink-primary">
                       {a.camp_title}
                     </h2>
-                    <Badge tone="cyan" label={a.station_role} />
+                    <Badge tone="coral" label={a.station_role} />
                     <Badge
                       tone={
                         a.assignment_status === "CHECKED_IN"
-                          ? "emerald"
+                          ? "mint"
                           : a.assignment_status === "CANCELLED"
-                            ? "crimson"
-                            : "blue"
+                            ? "coral"
+                            : "cyan"
                       }
                       label={a.assignment_status}
                     />
                   </div>
                   <p className="flex items-center gap-1.5 text-xs text-ink-secondary">
-                    <MapPin className="h-3.5 w-3.5 text-neon-cyan" />
+                    <MapPin className="h-3.5 w-3.5 text-rose-300" />
                     {a.location_name}, {a.address_line}, {a.city}
                   </p>
                   <p className="flex items-center gap-1.5 text-xs text-ink-muted">
@@ -146,8 +146,9 @@ export default function VolunteerAssignmentsPage() {
                 </div>
 
                 <Button
-                  size="sm"
+                  size="md"
                   variant="secondary"
+                  className="min-h-[44px]"
                   leftIcon={<Eye className="h-4 w-4" />}
                   onClick={() => setDetail(a)}
                 >

@@ -149,6 +149,8 @@ export default function VolunteerRegistrationAssistancePage() {
             <Button
               type="submit"
               variant="primary"
+              size="md"
+              className="min-h-[44px]"
               loading={submitting}
               disabled={camps.length === 0}
               leftIcon={<UserCheck className="h-4 w-4" />}

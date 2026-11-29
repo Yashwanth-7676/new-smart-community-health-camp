@@ -113,7 +113,7 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
                   <span className="truncate font-display text-sm font-bold text-ink-primary">
                     PulseCamp
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-neon-cyan">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-rose-300">
                     Field Operations
                   </span>
                 </div>
@@ -146,9 +146,9 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
                     title={collapsed ? item.label : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-[40px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm",
+                      "flex min-h-[44px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm",
                       active
-                        ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan shadow-cyan-glow"
+                        ? "border border-accent-coral/40 bg-accent-coral/15 text-rose-200 shadow-coral-glow"
                         : "border border-transparent text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                     )}
                   >
@@ -159,7 +159,7 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
                     {!collapsed &&
                     item.href === "/dashboard/volunteer/notifications" &&
                     unreadCount > 0 ? (
-                      <span className="rounded-full bg-neon-cyan px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
+                      <span className="rounded-full bg-accent-coral px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
                         {unreadCount}
                       </span>
                     ) : null}
@@ -210,17 +210,17 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
 
             <div className="flex items-center gap-2.5">
               <div className="hidden sm:block">
-                <Badge tone="emerald" label="ACTIVE VOLUNTEER" dot />
+                <Badge tone="mint" label="ACTIVE VOLUNTEER" dot />
               </div>
 
               <Link
                 href="/dashboard/volunteer/notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-ink-secondary transition hover:border-neon-cyan/40 hover:text-neon-cyan"
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-ink-secondary transition hover:border-accent-coral/45 hover:text-rose-200"
                 aria-label="Volunteer notifications"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 ? (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-neon-cyan px-1 font-mono text-[10px] font-bold text-midnight">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent-coral px-1 font-mono text-[10px] font-bold text-midnight">
                     {unreadCount}
                   </span>
                 ) : null}
@@ -230,16 +230,16 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setProfileOpen((p) => !p)}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-left transition hover:border-neon-cyan/40"
+                  className="flex min-h-[40px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-left transition hover:border-accent-coral/45"
                 >
-                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-neon-cyan/15 font-mono text-xs font-bold text-neon-cyan">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-coral/15 font-mono text-xs font-bold text-rose-200">
                     {user?.full_name?.[0]?.toUpperCase() ?? "V"}
                   </div>
                   <div className="hidden md:block">
                     <p className="text-xs font-semibold text-ink-primary">
                       {user?.full_name ?? "Volunteer"}
                     </p>
-                    <p className="font-mono text-[10px] text-neon-cyan">
+                    <p className="font-mono text-[10px] text-rose-300">
                       {user?.profile.availability ?? "Active Field"}
                     </p>
                   </div>
@@ -337,9 +337,9 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
                           href={item.href}
                           onClick={() => setMobileOpen(false)}
                           className={cn(
-                            "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium",
+                            "flex min-h-[44px] items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium",
                             active
-                              ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan"
+                              ? "border border-accent-coral/40 bg-accent-coral/15 text-rose-200"
                               : "text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                           )}
                         >
@@ -349,7 +349,7 @@ export function VolunteerShell({ children }: { children: ReactNode }) {
                           </span>
                           {item.href === "/dashboard/volunteer/notifications" &&
                           unreadCount > 0 ? (
-                            <span className="rounded-full bg-neon-cyan px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
+                            <span className="rounded-full bg-accent-coral px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
                               {unreadCount}
                             </span>
                           ) : null}

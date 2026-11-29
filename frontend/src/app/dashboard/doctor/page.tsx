@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Activity,
@@ -18,15 +19,6 @@ import {
   Users,
 } from "lucide-react";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
   CommandCenterShell,
   type CommandCenterStatCardData,
   buildDoctorCommandZones,
@@ -35,7 +27,6 @@ import {
   toDoctorCampChoice,
 } from "@/components/command-center";
 import { Badge } from "@/components/data-display/Badge";
-import { ChartContainer } from "@/components/data-display/ChartContainer";
 import { Alert } from "@/components/feedback/Alert";
 import { Skeleton } from "@/components/feedback/States";
 import { useToast } from "@/components/feedback/Toast";
@@ -45,6 +36,14 @@ import { GlassCard } from "@/components/ui/GlassCard";
 import { extractApiErrorMessage } from "@/services/api-client";
 import { fetchDoctorOverview } from "@/services/doctor.service";
 import type { DoctorOverview } from "@/types/doctor";
+
+const DoctorWorkloadChart = dynamic(
+  () => import("@/components/doctor/DoctorWorkloadChart"),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[356px] w-full rounded-2xl" />,
+  }
+);
 
 export default function DoctorOverviewPage() {
   const { pushToast } = useToast();
@@ -177,6 +176,7 @@ export default function DoctorOverviewPage() {
 
   return (
     <CommandCenterShell
+      roleAccent="cyan"
       badgeLabel={
         isVerified
           ? `VERIFIED PHYSICIAN · LIC ${overview?.license_number ?? ""}`
@@ -376,43 +376,7 @@ export default function DoctorOverviewPage() {
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <ChartContainer
-              title="7-Day Clinical Workload"
-              subtitle="Verified daily appointments & consultation throughput"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={overview.weekly_activity}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fill: "#A6B5C9", fontSize: 11 }}
-                    tickFormatter={(v: string) => v.slice(5)}
-                  />
-                  <YAxis allowDecimals={false} tick={{ fill: "#A6B5C9", fontSize: 11 }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0D1626",
-                      border: "1px solid rgba(0,217,255,0.25)",
-                      borderRadius: "12px",
-                      color: "#F4F8FF",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Bar
-                    dataKey="appointments"
-                    name="Appointments"
-                    fill="#2563EB"
-                    radius={[6, 6, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="consultations"
-                    name="Consultations"
-                    fill="#00D9FF"
-                    radius={[6, 6, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
+            <DoctorWorkloadChart data={overview.weekly_activity} />
           </div>
 
           <GlassCard className="space-y-4 p-6 lg:col-span-5">

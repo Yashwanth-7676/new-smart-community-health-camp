@@ -132,7 +132,7 @@ export default function VolunteerTasksPage() {
                     <h2 className="font-display text-base font-bold text-ink-primary">
                       {task.title}
                     </h2>
-                    <Badge tone="cyan" label={task.category} />
+                    <Badge tone="coral" label={task.category} />
                     <Badge
                       tone={
                         task.priority === "URGENT" || task.priority === "HIGH"
@@ -144,10 +144,10 @@ export default function VolunteerTasksPage() {
                     <Badge
                       tone={
                         task.status === "COMPLETED"
-                          ? "emerald"
+                          ? "mint"
                           : task.status === "BLOCKED"
-                            ? "crimson"
-                            : "blue"
+                            ? "coral"
+                            : "amber"
                       }
                       label={task.status}
                     />
@@ -167,31 +167,34 @@ export default function VolunteerTasksPage() {
                 </div>
 
                 {task.status !== "COMPLETED" && task.status !== "CANCELLED" ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2.5">
                     {task.status === "PENDING" ? (
                       <Button
-                        size="sm"
+                        size="md"
                         variant="outline"
+                        className="min-h-[44px]"
                         loading={busyId === task.id}
-                        leftIcon={<Play className="h-3.5 w-3.5" />}
+                        leftIcon={<Play className="h-4 w-4" />}
                         onClick={() => handleStatusUpdate(task.id, "IN_PROGRESS")}
                       >
                         Start Task
                       </Button>
                     ) : null}
                     <Button
-                      size="sm"
+                      size="md"
                       variant="primary"
+                      className="min-h-[44px]"
                       loading={busyId === task.id}
-                      leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                      leftIcon={<CheckCircle2 className="h-4 w-4" />}
                       onClick={() => handleStatusUpdate(task.id, "COMPLETED")}
                     >
                       Complete
                     </Button>
                     <Button
-                      size="sm"
+                      size="md"
                       variant="danger"
-                      leftIcon={<AlertTriangle className="h-3.5 w-3.5" />}
+                      className="min-h-[44px]"
+                      leftIcon={<AlertTriangle className="h-4 w-4" />}
                       onClick={() => {
                         setIssueTarget(task);
                         setIssueNote(task.issue_note ?? "");

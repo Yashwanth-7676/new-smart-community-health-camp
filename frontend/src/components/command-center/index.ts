@@ -11,6 +11,12 @@ export {
   toPatientCampChoice,
   type PatientJourneyStep,
 } from "@/components/command-center/buildPatientCommandZones";
+export {
+  buildVolunteerCommandZones,
+  resolveVolunteerAssignedZone,
+  selectVolunteerAssignments,
+  toVolunteerCampChoice,
+} from "@/components/command-center/buildVolunteerCommandZones";
 export { DetailPanelCard } from "@/components/command-center/DetailPanelCard";
 export { FloatingStatCard } from "@/components/command-center/FloatingStatCard";
 export { SegmentedBar } from "@/components/command-center/SegmentedBar";

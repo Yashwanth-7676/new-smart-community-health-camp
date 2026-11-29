@@ -524,7 +524,11 @@ export function CampCheckinWorkspace({
       {/* Header + Camp Selector */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neon-cyan">
+          <p
+            className={`text-xs font-semibold uppercase tracking-[0.2em] ${
+              roleScope === "VOLUNTEER" ? "text-rose-300" : "text-neon-cyan"
+            }`}
+          >
             {roleScope === "VOLUNTEER"
               ? "Field Reception & QR Gate"
               : roleScope === "ORGANIZER"
@@ -687,8 +691,9 @@ export function CampCheckinWorkspace({
                   <div className="flex gap-2">
                     {!cameraActive ? (
                       <Button
-                        size="sm"
+                        size="md"
                         variant="primary"
+                        className="min-h-[44px]"
                         leftIcon={<Camera className="h-4 w-4" />}
                         onClick={() => void startCamera(selectedDeviceId)}
                       >
@@ -696,8 +701,9 @@ export function CampCheckinWorkspace({
                       </Button>
                     ) : (
                       <Button
-                        size="sm"
+                        size="md"
                         variant="danger"
+                        className="min-h-[44px]"
                         leftIcon={<CameraOff className="h-4 w-4" />}
                         onClick={stopCamera}
                       >
@@ -768,17 +774,18 @@ export function CampCheckinWorkspace({
                   </div>
                   <div className="flex items-end gap-2 sm:col-span-5">
                     <Button
-                      size="sm"
+                      size="md"
                       variant="outline"
+                      className="min-h-[44px]"
                       disabled={!isOnline || scanBusy || !tokenInput.trim()}
                       onClick={() => void processScannedToken(tokenInput, true)}
                     >
                       Validate
                     </Button>
                     <Button
-                      size="sm"
+                      size="md"
                       variant="primary"
-                      className="flex-1"
+                      className="min-h-[44px] flex-1"
                       loading={scanBusy}
                       disabled={!isOnline || !tokenInput.trim()}
                       onClick={() => void processScannedToken(tokenInput, false)}
@@ -854,6 +861,8 @@ export function CampCheckinWorkspace({
                   <div className="flex items-end">
                     <Button
                       variant="secondary"
+                      size="md"
+                      className="min-h-[44px]"
                       loading={lookupBusy}
                       disabled={!isOnline || !manualCode.trim()}
                       leftIcon={<Search className="h-4 w-4" />}
@@ -886,8 +895,8 @@ export function CampCheckinWorkspace({
                     {manualResult.eligible_for_checkin ? (
                       <Button
                         variant="primary"
-                        size="sm"
-                        className="w-full"
+                        size="md"
+                        className="min-h-[44px] w-full"
                         loading={lookupBusy}
                         disabled={!isOnline}
                         onClick={handleConfirmManualCheckin}
@@ -1033,8 +1042,9 @@ export function CampCheckinWorkspace({
                       <div className="flex flex-wrap gap-2">
                         {rec.queue_status === "CHECKED_IN" ? (
                           <Button
-                            size="sm"
+                            size="md"
                             variant="outline"
+                            className="min-h-[44px]"
                             disabled={!isOnline}
                             onClick={() =>
                               void handleQueueAdvance(rec.registration_id, "WAITING")
@@ -1046,8 +1056,9 @@ export function CampCheckinWorkspace({
                         {rec.queue_status === "WAITING" ||
                         rec.queue_status === "CHECKED_IN" ? (
                           <Button
-                            size="sm"
+                            size="md"
                             variant="primary"
+                            className="min-h-[44px]"
                             disabled={!isOnline}
                             onClick={() =>
                               void handleQueueAdvance(rec.registration_id, "IN_SERVICE")

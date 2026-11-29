@@ -84,11 +84,20 @@ export default function VolunteerSchedulePage() {
                     <h2 className="font-display text-base font-bold text-ink-primary">
                       {a.camp_title}
                     </h2>
-                    <Badge tone="cyan" label={a.station_role} />
-                    <Badge tone="blue" label={a.assignment_status} />
+                    <Badge tone="coral" label={a.station_role} />
+                    <Badge
+                      tone={
+                        a.assignment_status === "CHECKED_IN"
+                          ? "mint"
+                          : a.assignment_status === "CANCELLED"
+                            ? "coral"
+                            : "cyan"
+                      }
+                      label={a.assignment_status}
+                    />
                   </div>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-secondary">
-                    <MapPin className="h-3.5 w-3.5 text-neon-cyan" />
+                    <MapPin className="h-3.5 w-3.5 text-rose-300" />
                     {a.location_name}, {a.city}
                   </p>
                   <p className="mt-1 text-xs text-ink-muted">
@@ -101,7 +110,7 @@ export default function VolunteerSchedulePage() {
                 </div>
 
                 <Link href="/dashboard/volunteer/attendance">
-                  <Button size="sm" variant="outline">
+                  <Button size="md" variant="outline" className="min-h-[44px]">
                     Open Attendance
                   </Button>
                 </Link>

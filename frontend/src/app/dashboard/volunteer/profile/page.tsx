@@ -126,7 +126,7 @@ export default function VolunteerProfilePage() {
 
       <GlassCard className="p-6">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-accent-coral/40 bg-accent-coral/15 text-rose-200">
             <HeartHandshake className="h-6 w-6" />
           </div>
           <div>
@@ -134,8 +134,8 @@ export default function VolunteerProfilePage() {
               <h2 className="font-display text-lg font-bold text-ink-primary">
                 {profile.full_name}
               </h2>
-              <Badge tone="emerald" label="ACTIVE VOLUNTEER" />
-              <Badge tone="cyan" label={`${profile.assigned_camps_count} Camp(s)`} />
+              <Badge tone="mint" label="ACTIVE VOLUNTEER" />
+              <Badge tone="coral" label={`${profile.assigned_camps_count} Camp(s)`} />
             </div>
             <p className="mt-1 text-sm text-ink-secondary">{profile.email}</p>
             <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
@@ -205,6 +205,8 @@ export default function VolunteerProfilePage() {
             <Button
               type="button"
               variant="ghost"
+              size="md"
+              className="min-h-[44px]"
               onClick={() => setForm(toForm(profile))}
             >
               Reset
@@ -212,6 +214,8 @@ export default function VolunteerProfilePage() {
             <Button
               type="submit"
               variant="primary"
+              size="md"
+              className="min-h-[44px]"
               loading={saving}
               leftIcon={<Save className="h-4 w-4" />}
             >

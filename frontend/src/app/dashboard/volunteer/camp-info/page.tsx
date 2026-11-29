@@ -64,12 +64,12 @@ export default function VolunteerCampInfoPage() {
                 <h2 className="font-display text-base font-bold text-ink-primary">
                   {c.camp_title}
                 </h2>
-                <Badge tone="cyan" label={c.station_role} />
+                <Badge tone="coral" label={c.station_role} />
               </div>
 
               <div className="space-y-1.5 text-xs text-ink-secondary">
                 <p className="flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-neon-cyan" />
+                  <MapPin className="h-3.5 w-3.5 text-rose-300" />
                   {c.location_name} — {c.address_line}, {c.city}
                   {c.state ? `, ${c.state}` : ""}
                   {c.postal_code ? ` ${c.postal_code}` : ""}

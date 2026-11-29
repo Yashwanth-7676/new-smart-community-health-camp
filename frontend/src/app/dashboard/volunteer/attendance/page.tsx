@@ -117,14 +117,14 @@ export default function VolunteerAttendancePage() {
                       <h2 className="font-display text-base font-bold text-ink-primary">
                         {a.camp_title}
                       </h2>
-                      <Badge tone="cyan" label={a.station_role} />
+                      <Badge tone="coral" label={a.station_role} />
                       <Badge
                         tone={
                           a.assignment_status === "CHECKED_IN"
-                            ? "emerald"
+                            ? "mint"
                             : a.assignment_status === "CANCELLED"
-                              ? "crimson"
-                              : "blue"
+                              ? "coral"
+                              : "cyan"
                         }
                         label={a.assignment_status}
                       />
@@ -150,11 +150,12 @@ export default function VolunteerAttendancePage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     {canCheckIn ? (
                       <Button
-                        size="sm"
+                        size="md"
                         variant="primary"
+                        className="min-h-[44px]"
                         loading={busyId === a.assignment_id}
                         leftIcon={<LogIn className="h-4 w-4" />}
                         onClick={() => setConfirmAction({ type: "CHECK_IN", item: a })}
@@ -164,8 +165,9 @@ export default function VolunteerAttendancePage() {
                     ) : null}
                     {canCheckOut ? (
                       <Button
-                        size="sm"
+                        size="md"
                         variant="secondary"
+                        className="min-h-[44px]"
                         loading={busyId === a.assignment_id}
                         leftIcon={<LogOut className="h-4 w-4" />}
                         onClick={() => setConfirmAction({ type: "CHECK_OUT", item: a })}
