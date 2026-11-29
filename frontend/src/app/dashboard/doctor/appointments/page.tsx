@@ -394,7 +394,7 @@ export default function DoctorAppointmentsPage() {
                 {dayItems.map((appt) => (
                   <div
                     key={appt.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
                   >
                     <div>
                       <p className="font-semibold text-ink-primary">

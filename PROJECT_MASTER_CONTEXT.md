@@ -127,7 +127,7 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 10. Environment Requirements & Design System (Updated Stage UI-3)
+## 10. Environment Requirements & Design System (Updated Stage UI-4)
 - **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
 - **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`.
 - **Design System (`frontend/tailwind.config.ts`, `frontend/src/styles/design-tokens.css`)**:
@@ -137,6 +137,7 @@ All routes mount under `/api` via `backend/app/api/router.py`:
   - **Camp Command Center (`frontend/src/components/command-center/`)**:
     - **Stage UI-2 (`/dashboard/admin`, `/dashboard/organizer`)**: `CommandCenterShell`, `ZoneRail`, `FloatingStatCard`, `DetailPanelCard`, `SegmentedBar`, `StatusToggle` (read-only unless authorized role + camp lifecycle allow mutation), and procedural isometric `CampSiteScene3D` across 5 zones.
     - **Stage UI-3 (`/dashboard/patient` & `/dashboard/patient/passes`)**: Simplified patient Command Center on `/dashboard/patient` (`buildPatientCommandZones`) showing only the signed-in patient's registered camp, auto-selected next journey step, 3 floating stat cards (Next Appointment, Registration Status, Unread Notifications), and Detail Panel (appointment details, camp location/timing, and What-to-Bring checklist). `/dashboard/patient/passes` upgrades `DigitalPassCard.tsx` with an accessible `TiltCard` Front/Back flip pass (`prefers-reduced-motion` & touch-safe), while all patient data-heavy pages (`appointments`, `records`, `prescriptions`, `notifications`, `profile`, `settings`) stay flat in `GlassCard` with zero 3D chunks (`PATIENT_SUBPAGES_WITH_3D: []`).
+    - **Stage UI-4 (`/dashboard/doctor`)**: Doctor Command Center (`buildDoctorCommandZones`) centered on the physician's consultation room (`initialZone="consultation"`), displaying real today's queue, current patient (name and appointment details only), waiting count, and `verification_status` enforcement (restricted clinical actions stay disabled with clear explanation until `APPROVED`). Doctor clinical subpages (`consultations`, `records`, `prescriptions`, `appointments`, `patients`, `camps`, `availability`, `profile`, `settings`) stay flat in `GlassCard`/`bg-obsidian/75` with zero 3D/tilt/motion on clinical data (`DOCTOR_SUBPAGES_WITH_3D: []`).
 
 ---
 

@@ -1,3 +1,9 @@
+export {
+  buildDoctorCommandZones,
+  countDoctorWaitingToday,
+  selectActiveDoctorAppointment,
+  toDoctorCampChoice,
+} from "@/components/command-center/buildDoctorCommandZones";
 export { CommandCenterShell } from "@/components/command-center/CommandCenterShell";
 export {
   buildPatientCommandZones,

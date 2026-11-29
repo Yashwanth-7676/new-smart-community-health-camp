@@ -174,7 +174,7 @@ export default function DoctorCampsPage() {
                       {detail.registrations.map((reg) => (
                         <div
                           key={reg.registration_id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
                         >
                           <div>
                             <p className="font-semibold text-ink-primary">
@@ -211,7 +211,7 @@ export default function DoctorCampsPage() {
                       detail.volunteers.map((v) => (
                         <div
                           key={v.volunteer_user_id}
-                          className="flex items-center justify-between rounded-xl border border-white/10 bg-deep-navy/70 p-2.5 text-xs"
+                          className="flex items-center justify-between rounded-xl border border-white/10 bg-obsidian/75 p-2.5 text-xs"
                         >
                           <span className="font-medium text-ink-primary">
                             {v.full_name}
@@ -232,7 +232,7 @@ export default function DoctorCampsPage() {
                       detail.appointments.map((a) => (
                         <div
                           key={a.id}
-                          className="flex items-center justify-between rounded-xl border border-white/10 bg-deep-navy/70 p-2.5 text-xs"
+                          className="flex items-center justify-between rounded-xl border border-white/10 bg-obsidian/75 p-2.5 text-xs"
                         >
                           <div>
                             <p className="font-medium text-ink-primary">

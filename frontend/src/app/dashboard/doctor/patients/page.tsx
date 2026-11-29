@@ -193,7 +193,7 @@ function DoctorPatientsInner() {
                   className={`w-full rounded-xl border p-3 text-left transition ${
                     p.user_id === selectedId
                       ? "border-neon-cyan/50 bg-neon-cyan/10"
-                      : "border-white/10 bg-deep-navy/60 hover:border-white/25"
+                      : "border-white/10 bg-obsidian/65 hover:border-white/25"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

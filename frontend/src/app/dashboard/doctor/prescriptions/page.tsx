@@ -550,7 +550,7 @@ function DoctorPrescriptionsInner() {
             {meds.map((med, idx) => (
               <div
                 key={idx}
-                className="space-y-3 rounded-xl border border-white/10 bg-deep-navy/70 p-4"
+                className="space-y-3 rounded-xl border border-white/10 bg-obsidian/75 p-4"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-semibold text-neon-cyan">
@@ -845,7 +845,7 @@ function DoctorPrescriptionsInner() {
                   {rx.items.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                      className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
                     >
                       <p className="font-semibold text-ink-primary">
                         {item.medication_name}
@@ -1023,7 +1023,7 @@ function DoctorPrescriptionsInner() {
           {amendMeds.map((m, idx) => (
             <div
               key={idx}
-              className="grid gap-2 rounded-xl border border-white/10 bg-deep-navy/70 p-3 sm:grid-cols-2"
+              className="grid gap-2 rounded-xl border border-white/10 bg-obsidian/75 p-3 sm:grid-cols-2"
             >
               <Input
                 label="Medication"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -10,8 +10,9 @@ import {
   CheckCircle2,
   Clock,
   FileHeart,
+  Lock,
   Pill,
-  RefreshCw,
+  ShieldCheck,
   Stethoscope,
   Tent,
   Users,
@@ -25,6 +26,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  CommandCenterShell,
+  type CommandCenterStatCardData,
+  buildDoctorCommandZones,
+  countDoctorWaitingToday,
+  selectActiveDoctorAppointment,
+  toDoctorCampChoice,
+} from "@/components/command-center";
 import { Badge } from "@/components/data-display/Badge";
 import { ChartContainer } from "@/components/data-display/ChartContainer";
 import { Alert } from "@/components/feedback/Alert";
@@ -40,6 +49,7 @@ import type { DoctorOverview } from "@/types/doctor";
 export default function DoctorOverviewPage() {
   const { pushToast } = useToast();
   const [overview, setOverview] = useState<DoctorOverview | null>(null);
+  const [selectedCampId, setSelectedCampId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -49,6 +59,13 @@ export default function DoctorOverviewPage() {
     try {
       const data = await fetchDoctorOverview();
       setOverview(data);
+
+      const camps = data.assigned_camp_summaries ?? [];
+      setSelectedCampId((prev) => {
+        if (prev && camps.some((c) => c.id === prev)) return prev;
+        const ongoing = camps.find((c) => c.status === "ONGOING");
+        return ongoing?.id ?? camps[0]?.id ?? "";
+      });
     } catch (err) {
       const msg = extractApiErrorMessage(err);
       setErrorMsg(msg);
@@ -66,6 +83,91 @@ export default function DoctorOverviewPage() {
     void loadOverview();
   }, [loadOverview]);
 
+  const activeCamp = useMemo(() => {
+    const camps = overview?.assigned_camp_summaries ?? [];
+    return camps.find((c) => c.id === selectedCampId) ?? camps[0] ?? null;
+  }, [overview, selectedCampId]);
+
+  const isVerified = overview?.verification_status === "APPROVED";
+  const todaySchedule = useMemo(() => overview?.today_schedule ?? [], [overview]);
+  const waitingCount = countDoctorWaitingToday(todaySchedule);
+  const currentAppt = useMemo(
+    () => selectActiveDoctorAppointment(todaySchedule, activeCamp?.id),
+    [activeCamp?.id, todaySchedule]
+  );
+
+  const zones = useMemo(
+    () => buildDoctorCommandZones({ overview, activeCamp }),
+    [activeCamp, overview]
+  );
+
+  const floatingStats: CommandCenterStatCardData[] = useMemo(() => {
+    const slotTime = currentAppt
+      ? new Date(currentAppt.slot_start).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
+
+    return [
+      {
+        id: "doc-float-today",
+        label: "Today's Queue",
+        value: String(overview?.today_appointments ?? 0),
+        statusLabel: `${todaySchedule.length} Scheduled`,
+        tone: todaySchedule.length > 0 ? "cyan" : "blue",
+        zoneId: "waiting",
+        icon: <CalendarClock className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "doc-float-current",
+        label: "Current Patient",
+        value: currentAppt ? currentAppt.patient_name : "Queue Clear",
+        statusLabel: currentAppt ? currentAppt.attendance_status : "Standby",
+        meta: currentAppt
+          ? `${slotTime ?? ""} · ${currentAppt.patient_code}`
+          : activeCamp?.station_label,
+        tone:
+          currentAppt?.consultation_status === "IN_PROGRESS"
+            ? "emerald"
+            : currentAppt
+              ? "cyan"
+              : "blue",
+        zoneId: "consultation",
+        icon: <Stethoscope className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "doc-float-waiting",
+        label: "Waiting Count",
+        value: String(waitingCount),
+        statusLabel: `${overview?.pending_consultations ?? 0} Pending Notes`,
+        tone: waitingCount > 5 ? "amber" : waitingCount > 0 ? "cyan" : "emerald",
+        zoneId: "waiting",
+        icon: <Users className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "doc-float-verify",
+        label: "Verification",
+        value: overview?.verification_status ?? "PENDING",
+        statusLabel: isVerified ? "Clinical Access Active" : "Restricted Mode",
+        tone: isVerified
+          ? "emerald"
+          : overview?.verification_status === "REJECTED"
+            ? "crimson"
+            : "amber",
+        zoneId: "overview",
+        icon: <ShieldCheck className="h-3.5 w-3.5" />,
+      },
+    ];
+  }, [
+    activeCamp?.station_label,
+    currentAppt,
+    isVerified,
+    overview,
+    todaySchedule.length,
+    waitingCount,
+  ]);
+
   const todayLabel = new Date().toLocaleDateString(undefined, {
     weekday: "long",
     year: "numeric",
@@ -74,49 +176,80 @@ export default function DoctorOverviewPage() {
   });
 
   return (
-    <div className="space-y-6">
-      {/* Clinical Command Center Banner */}
-      <GlassCard variant="floating" className="p-6 sm:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge label="VERIFIED PHYSICIAN" tone="emerald" dot />
-              {overview ? (
-                <>
-                  <Badge label={`LIC: ${overview.license_number}`} tone="cyan" />
-                  <Badge
-                    label={overview.availability_status.replace("_", " ")}
-                    tone={overview.availability_status === "AVAILABLE" ? "blue" : "amber"}
-                  />
-                </>
-              ) : null}
-            </div>
-            <h1 className="text-page-title">
-              Dr. {overview?.doctor_name ?? "Clinician"} — Clinical Command Center
-            </h1>
-            <p className="text-sm text-ink-secondary">
-              {overview
-                ? `${overview.specialization} · ${overview.qualifications}${overview.years_experience !== null ? ` · ${overview.years_experience} yrs exp` : ""}`
-                : "Verified Clinical Workspace"}{" "}
-              · {todayLabel}
-            </p>
-            {overview?.bio ? (
-              <p className="text-xs leading-relaxed text-ink-muted">{overview.bio}</p>
-            ) : null}
-          </div>
-
+    <CommandCenterShell
+      badgeLabel={
+        isVerified
+          ? `VERIFIED PHYSICIAN · LIC ${overview?.license_number ?? ""}`
+          : `VERIFICATION: ${overview?.verification_status ?? "PENDING"}`
+      }
+      badgeTone={
+        isVerified
+          ? "emerald"
+          : overview?.verification_status === "REJECTED"
+            ? "crimson"
+            : "amber"
+      }
+      title={`Dr. ${overview?.doctor_name ?? "Clinician"} — Clinical Command Center`}
+      subtitle={
+        overview
+          ? `${overview.specialization} · ${overview.qualifications}${overview.years_experience !== null ? ` · ${overview.years_experience} yrs exp` : ""} · ${todayLabel}`
+          : `Verified Clinical Workspace · ${todayLabel}`
+      }
+      loading={loading}
+      hasData={Boolean(overview)}
+      errorMsg={errorMsg}
+      onRefresh={() => void loadOverview()}
+      camps={(overview?.assigned_camp_summaries ?? []).map(toDoctorCampChoice)}
+      selectedCampId={activeCamp?.id}
+      onSelectCamp={setSelectedCampId}
+      initialZone="consultation"
+      zones={zones}
+      floatingStats={floatingStats}
+      headerActions={
+        isVerified ? (
+          <Link href="/dashboard/doctor/consultations">
+            <Button
+              size="sm"
+              variant="primary"
+              leftIcon={<Stethoscope className="h-3.5 w-3.5" />}
+            >
+              Consultations
+            </Button>
+          </Link>
+        ) : (
           <Button
             size="sm"
             variant="outline"
-            loading={loading}
-            leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-            onClick={() => void loadOverview()}
+            disabled
+            leftIcon={<Lock className="h-3.5 w-3.5" />}
+            title="Clinical consultations require administrator license verification"
           >
-            Refresh
+            Consultations Locked
           </Button>
+        )
+      }
+      topAlert={
+        overview && !isVerified ? (
+          <Alert
+            variant="warning"
+            title="Doctor Verification Pending — Clinical Actions Restricted"
+            description={`Your credential verification status is ${overview.verification_status}. Consultations, prescribing medications, and authoring clinical records remain disabled until an administrator verifies your license.`}
+          />
+        ) : null
+      }
+    >
+      {/* Quick Clinical Action Bar (Respects Verification Status) */}
+      <GlassCard className="space-y-3 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-section-title">Clinical Quick Actions</h2>
+          {!isVerified && overview ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-300">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Authoring disabled while verification is {overview.verification_status}
+            </span>
+          ) : null}
         </div>
-
-        <div className="mt-5 flex flex-wrap gap-2.5 border-t border-white/10 pt-5">
+        <div className="flex flex-wrap gap-2.5">
           <Link href="/dashboard/doctor/appointments">
             <Button
               size="sm"
@@ -126,35 +259,72 @@ export default function DoctorOverviewPage() {
               Today&apos;s Appointments
             </Button>
           </Link>
-          <Link href="/dashboard/doctor/consultations">
-            <Button
-              size="sm"
-              variant="secondary"
-              leftIcon={<Stethoscope className="h-4 w-4" />}
-            >
-              Consultations
-            </Button>
-          </Link>
-          <Link href="/dashboard/doctor/prescriptions">
-            <Button size="sm" variant="outline" leftIcon={<Pill className="h-4 w-4" />}>
-              Write Prescription
-            </Button>
-          </Link>
-          <Link href="/dashboard/doctor/records">
-            <Button
-              size="sm"
-              variant="outline"
-              leftIcon={<FileHeart className="h-4 w-4" />}
-            >
-              Add Medical Record
-            </Button>
-          </Link>
+
+          {isVerified ? (
+            <>
+              <Link href="/dashboard/doctor/consultations">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  leftIcon={<Stethoscope className="h-4 w-4" />}
+                >
+                  Consultations
+                </Button>
+              </Link>
+              <Link href="/dashboard/doctor/prescriptions">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<Pill className="h-4 w-4" />}
+                >
+                  Write Prescription
+                </Button>
+              </Link>
+              <Link href="/dashboard/doctor/records">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<FileHeart className="h-4 w-4" />}
+                >
+                  Add Medical Record
+                </Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled
+                leftIcon={<Lock className="h-4 w-4" />}
+                title="Requires APPROVED doctor verification"
+              >
+                Consultations (Verified Only)
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled
+                leftIcon={<Lock className="h-4 w-4" />}
+                title="Requires APPROVED doctor verification"
+              >
+                Write Prescription (Verified Only)
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled
+                leftIcon={<Lock className="h-4 w-4" />}
+                title="Requires APPROVED doctor verification"
+              >
+                Add Medical Record (Verified Only)
+              </Button>
+            </>
+          )}
         </div>
       </GlassCard>
 
-      {errorMsg ? <Alert variant="error" title={errorMsg} /> : null}
-
-      {/* 6 Real Clinical KPIs */}
+      {/* 6 Real Clinical KPIs in Flat Glass Cards */}
       {loading && !overview ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -202,7 +372,7 @@ export default function DoctorOverviewPage() {
         </div>
       ) : null}
 
-      {/* Workload Chart + Today's Schedule */}
+      {/* Flat Workload Chart + Today's Schedule */}
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -252,7 +422,7 @@ export default function DoctorOverviewPage() {
               </h2>
               <Link
                 href="/dashboard/doctor/appointments"
-                className="text-xs font-medium text-neon-cyan hover:underline"
+                className="text-xs font-medium text-neon-cyan hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
               >
                 View all
               </Link>
@@ -266,7 +436,7 @@ export default function DoctorOverviewPage() {
                 {overview.today_schedule.map((a) => (
                   <div
                     key={a.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
                   >
                     <div>
                       <p className="font-semibold text-ink-primary">{a.patient_name}</p>
@@ -290,7 +460,7 @@ export default function DoctorOverviewPage() {
         </div>
       ) : null}
 
-      {/* Upcoming + Recent Consultations + Assigned Camps */}
+      {/* Flat Upcoming + Recent Consultations + Assigned Camps */}
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-3">
           <GlassCard className="space-y-3 p-5">
@@ -311,7 +481,7 @@ export default function DoctorOverviewPage() {
               overview.upcoming_schedule.slice(0, 4).map((a) => (
                 <div
                   key={a.id}
-                  className="rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                  className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
                 >
                   <p className="font-semibold text-ink-primary">{a.patient_name}</p>
                   <p className="text-ink-muted">
@@ -327,12 +497,16 @@ export default function DoctorOverviewPage() {
               <h2 className="font-display text-sm font-bold text-ink-primary">
                 Recent Consultations
               </h2>
-              <Link
-                href="/dashboard/doctor/consultations"
-                className="text-xs text-neon-cyan hover:underline"
-              >
-                Open
-              </Link>
+              {isVerified ? (
+                <Link
+                  href="/dashboard/doctor/consultations"
+                  className="text-xs text-neon-cyan hover:underline"
+                >
+                  Open
+                </Link>
+              ) : (
+                <span className="text-xs text-ink-muted">Locked</span>
+              )}
             </div>
             {overview.recent_consultations.length === 0 ? (
               <p className="text-xs text-ink-muted">No consultations recorded yet.</p>
@@ -340,7 +514,7 @@ export default function DoctorOverviewPage() {
               overview.recent_consultations.slice(0, 4).map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                  className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-semibold text-ink-primary">{c.patient_name}</p>
@@ -375,7 +549,7 @@ export default function DoctorOverviewPage() {
               overview.assigned_camp_summaries.slice(0, 3).map((camp) => (
                 <div
                   key={camp.id}
-                  className="rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                  className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-semibold text-ink-primary">{camp.title}</p>
@@ -400,6 +574,6 @@ export default function DoctorOverviewPage() {
           </GlassCard>
         </div>
       ) : null}
-    </div>
+    </CommandCenterShell>
   );
 }
