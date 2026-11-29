@@ -21,9 +21,9 @@ interface DetailPanelCardProps {
 const TONE_TO_BADGE: Record<CommandTone, BadgeTone> = {
   cyan: "cyan",
   blue: "blue",
-  emerald: "emerald",
+  emerald: "mint",
   amber: "amber",
-  crimson: "crimson",
+  crimson: "coral",
 };
 
 function DetailPanelBody({ zone }: { zone: CommandCenterZoneData }) {

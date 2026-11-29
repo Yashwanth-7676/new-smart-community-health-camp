@@ -163,7 +163,8 @@ export default function PatientOverviewPage() {
           ? `PERSONAL HEALTH PORTAL · ${overview.patient_code}`
           : "PERSONAL HEALTH PORTAL"
       }
-      badgeTone="cyan"
+      badgeTone="mint"
+      roleAccent="mint"
       title={`Welcome back, ${overview?.full_name ?? "Patient"}`}
       subtitle={`Next step: ${nextStep.title} — ${nextStep.guidance}`}
       loading={loading}
@@ -180,7 +181,7 @@ export default function PatientOverviewPage() {
         activeReg ? (
           <Link
             href={`/dashboard/patient/passes?registrationId=${activeReg.id}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neon-cyan/40 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-accent-mint/45 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-mint"
           >
             <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Open QR Pass</span>
@@ -188,7 +189,7 @@ export default function PatientOverviewPage() {
         ) : (
           <Link
             href="/dashboard/patient/camps"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neon-cyan/40 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-accent-mint/45 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-mint"
           >
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Find Health Camps</span>
@@ -207,7 +208,7 @@ export default function PatientOverviewPage() {
           <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/70 px-4 py-3 text-xs">
             {overview?.next_appointment_camp && overview.next_appointment_slot ? (
               <div>
-                <p className="font-semibold text-neon-cyan">Next Appointment</p>
+                <p className="font-semibold text-accent-mint">Next Appointment</p>
                 <p className="mt-0.5 text-ink-primary">
                   {overview.next_appointment_camp}
                 </p>

@@ -63,7 +63,7 @@ export function Footer() {
 
           {/* Healthcare Services */}
           <div>
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-neon-cyan">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-mint">
               Healthcare Services
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-ink-secondary">
@@ -79,7 +79,7 @@ export function Footer() {
 
           {/* Contact & Governance */}
           <div className="space-y-4">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-neon-cyan">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-violet">
               Contact &amp; Governance
             </h3>
             <p className="text-sm leading-relaxed text-ink-secondary">
@@ -88,7 +88,7 @@ export function Footer() {
             </p>
             <Link
               href="/auth/register"
-              className="glass-control inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-semibold text-neon-cyan transition hover:border-neon-cyan/50"
+              className="glass-control inline-flex items-center rounded-xl px-3.5 py-2 text-xs font-semibold text-accent-amber transition hover:border-accent-amber/50"
             >
               Request Organizer Onboarding
             </Link>

@@ -10,7 +10,11 @@ import { Alert } from "@/components/feedback/Alert";
 import { Skeleton } from "@/components/feedback/States";
 import { DetailPanelCard } from "@/components/command-center/DetailPanelCard";
 import { FloatingStatCard } from "@/components/command-center/FloatingStatCard";
-import { ZoneRail, type ZoneRailItem } from "@/components/command-center/ZoneRail";
+import {
+  ZoneRail,
+  type RoleAccent,
+  type ZoneRailItem,
+} from "@/components/command-center/ZoneRail";
 import type {
   CampZoneId,
   CommandCenterCampChoice,
@@ -25,6 +29,7 @@ import { cn } from "@/components/ui/cn";
 interface CommandCenterShellProps {
   badgeLabel: string;
   badgeTone?: BadgeTone;
+  roleAccent?: RoleAccent;
   title: string;
   subtitle: string;
   loading: boolean;
@@ -53,9 +58,9 @@ const ZONE_ICONS: Record<CampZoneId, ReactNode> = {
 const TONE_TO_BADGE: Record<CommandTone, BadgeTone> = {
   cyan: "cyan",
   blue: "blue",
-  emerald: "emerald",
+  emerald: "mint",
   amber: "amber",
-  crimson: "crimson",
+  crimson: "coral",
 };
 
 /**
@@ -68,9 +73,34 @@ const TONE_TO_BADGE: Record<CommandTone, BadgeTone> = {
  * - Right stacked `DetailPanelCard` (mobile bottom sheet on `< lg`)
  * - Flat lower container slot (`children`) for tables, schedules, and audit logs
  */
+const CORNER_GLOW_PRIMARY: Record<RoleAccent, string> = {
+  cyan: "bg-neon-cyan/[0.13]",
+  violet: "bg-accent-violet/[0.16]",
+  amber: "bg-accent-amber/[0.14]",
+  mint: "bg-accent-mint/[0.14]",
+  coral: "bg-accent-coral/[0.14]",
+};
+
+const CORNER_GLOW_SECONDARY: Record<RoleAccent, string> = {
+  cyan: "bg-electric-blue/[0.16]",
+  violet: "bg-neon-cyan/[0.12]",
+  amber: "bg-accent-coral/[0.13]",
+  mint: "bg-neon-cyan/[0.13]",
+  coral: "bg-accent-amber/[0.13]",
+};
+
+const ACTIVE_PILL_ACCENT: Record<RoleAccent, string> = {
+  cyan: "bg-neon-cyan/20 text-neon-cyan ring-1 ring-inset ring-neon-cyan/45",
+  violet: "bg-accent-violet/20 text-violet-200 ring-1 ring-inset ring-accent-violet/50",
+  amber: "bg-accent-amber/20 text-amber-200 ring-1 ring-inset ring-accent-amber/50",
+  mint: "bg-accent-mint/20 text-accent-mint ring-1 ring-inset ring-accent-mint/50",
+  coral: "bg-accent-coral/20 text-rose-200 ring-1 ring-inset ring-accent-coral/50",
+};
+
 export function CommandCenterShell({
   badgeLabel,
   badgeTone = "cyan",
+  roleAccent = "cyan",
   title,
   subtitle,
   loading,
@@ -162,11 +192,17 @@ export function CommandCenterShell({
         {/* Corner Atmospheric Glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-neon-cyan/[0.13] blur-3xl"
+          className={cn(
+            "pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full blur-3xl",
+            CORNER_GLOW_PRIMARY[roleAccent]
+          )}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-electric-blue/[0.16] blur-3xl"
+          className={cn(
+            "pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full blur-3xl",
+            CORNER_GLOW_SECONDARY[roleAccent]
+          )}
         />
         <div
           aria-hidden="true"
@@ -248,6 +284,7 @@ export function CommandCenterShell({
               <ZoneRail
                 items={railItems}
                 activeZone={activeZone.id}
+                roleAccent={roleAccent}
                 onSelectZone={(z) => handleSelectZone(z, true)}
               />
 
@@ -288,6 +325,7 @@ export function CommandCenterShell({
                         unit={stat.unit}
                         statusLabel={stat.statusLabel}
                         tone={stat.tone}
+                        roleAccent={roleAccent}
                         icon={stat.icon}
                         meta={stat.meta}
                         active={stat.zoneId ? stat.zoneId === activeZone.id : false}
@@ -315,7 +353,7 @@ export function CommandCenterShell({
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan",
                             active
-                              ? "bg-neon-cyan/20 text-neon-cyan ring-1 ring-inset ring-neon-cyan/45"
+                              ? ACTIVE_PILL_ACCENT[roleAccent]
                               : "text-ink-secondary hover:bg-white/[0.06] hover:text-ink-primary"
                           )}
                         >

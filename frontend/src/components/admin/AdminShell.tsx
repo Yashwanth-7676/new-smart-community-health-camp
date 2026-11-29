@@ -131,7 +131,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <span className="truncate font-display text-sm font-bold text-ink-primary">
                     PulseCamp
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-neon-cyan">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-violet-300">
                     Admin Core
                   </span>
                 </div>
@@ -166,7 +166,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     className={cn(
                       "flex min-h-[40px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm",
                       active
-                        ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan shadow-cyan-glow"
+                        ? "border border-accent-violet/40 bg-accent-violet/15 text-violet-200 shadow-violet-glow"
                         : "border border-transparent text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                     )}
                   >
@@ -177,7 +177,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     {!collapsed &&
                     item.href === "/dashboard/admin/notifications" &&
                     unreadCount > 0 ? (
-                      <span className="rounded-full bg-neon-cyan px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
+                      <span className="rounded-full bg-accent-violet px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
                         {unreadCount}
                       </span>
                     ) : null}
@@ -410,7 +410,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             >
               <div className="overflow-y-auto">
                 <div className="mb-4 flex items-center justify-between">
-                  <span className="font-display text-sm font-bold text-neon-cyan">
+                  <span className="font-display text-sm font-bold text-violet-300">
                     PulseCamp Admin
                   </span>
                   <IconButton
@@ -433,7 +433,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                           className={cn(
                             "flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium",
                             active
-                              ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan"
+                              ? "border border-accent-violet/40 bg-accent-violet/15 text-violet-200"
                               : "text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                           )}
                         >

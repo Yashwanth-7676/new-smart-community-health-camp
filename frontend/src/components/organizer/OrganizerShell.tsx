@@ -127,7 +127,7 @@ export function OrganizerShell({ children }: { children: ReactNode }) {
                   <span className="truncate font-display text-sm font-bold text-ink-primary">
                     PulseCamp
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-neon-cyan">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-accent-amber">
                     Organizer Ops
                   </span>
                 </div>
@@ -162,7 +162,7 @@ export function OrganizerShell({ children }: { children: ReactNode }) {
                     className={cn(
                       "flex min-h-[38px] items-center justify-between gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all sm:text-sm",
                       active
-                        ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan shadow-cyan-glow"
+                        ? "border border-accent-amber/40 bg-accent-amber/15 text-accent-amber shadow-amber-glow"
                         : "border border-transparent text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                     )}
                   >
@@ -224,17 +224,17 @@ export function OrganizerShell({ children }: { children: ReactNode }) {
 
             <div className="flex items-center gap-2.5">
               <div className="hidden sm:block">
-                <Badge tone="emerald" label="APPROVED ORG" dot />
+                <Badge tone="mint" label="APPROVED ORG" dot />
               </div>
 
               <Link
                 href="/dashboard/organizer/notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-ink-secondary transition hover:border-neon-cyan/40 hover:text-neon-cyan"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-ink-secondary transition hover:border-accent-amber/40 hover:text-accent-amber"
                 aria-label="Organizer notifications"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 ? (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-neon-cyan px-1 font-mono text-[10px] font-bold text-midnight">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent-amber px-1 font-mono text-[10px] font-bold text-midnight">
                     {unreadCount}
                   </span>
                 ) : null}
@@ -353,7 +353,7 @@ export function OrganizerShell({ children }: { children: ReactNode }) {
                           className={cn(
                             "flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium",
                             active
-                              ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan"
+                              ? "border border-accent-amber/40 bg-accent-amber/15 text-accent-amber"
                               : "text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                           )}
                         >
@@ -363,7 +363,7 @@ export function OrganizerShell({ children }: { children: ReactNode }) {
                           </span>
                           {item.href === "/dashboard/organizer/notifications" &&
                           unreadCount > 0 ? (
-                            <span className="rounded-full bg-neon-cyan px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
+                            <span className="rounded-full bg-accent-amber px-1.5 py-0.5 font-mono text-[10px] font-bold text-midnight">
                               {unreadCount}
                             </span>
                           ) : null}

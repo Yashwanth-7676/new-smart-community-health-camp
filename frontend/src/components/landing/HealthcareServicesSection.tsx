@@ -20,6 +20,15 @@ import { fadeSlideUp, staggerContainer, viewportReveal } from "@/lib/animation/m
 
 const SERVICE_ICONS = [Stethoscope, HeartPulse, Activity, BookOpen, ShieldPlus, Users];
 
+const SERVICE_ICON_ACCENTS = [
+  "border-neon-cyan/35 bg-neon-cyan/12 text-neon-cyan",
+  "border-accent-coral/35 bg-accent-coral/12 text-accent-coral",
+  "border-accent-mint/35 bg-accent-mint/12 text-accent-mint",
+  "border-accent-violet/35 bg-accent-violet/12 text-accent-violet",
+  "border-accent-amber/35 bg-accent-amber/12 text-accent-amber",
+  "border-accent-magenta/35 bg-accent-magenta/12 text-accent-magenta",
+];
+
 interface HealthcareServicesSectionProps {
   onSelectService?: (keyword: string) => void;
 }
@@ -32,6 +41,8 @@ export function HealthcareServicesSection({
       <PageContainer>
         <SectionHeading
           badge="HEALTHCARE SERVICES"
+          badgeTone="coral"
+          accent="warm"
           title="Clinical & Community Programs Supported at Every Camp"
           description="Each service module activates based on the verified medical specialists and volunteers rostered for a specific community camp."
         />
@@ -53,7 +64,9 @@ export function HealthcareServicesSection({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-neon-cyan/30 bg-neon-cyan/10 text-neon-cyan">
+                      <span
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl border ${SERVICE_ICON_ACCENTS[idx % SERVICE_ICON_ACCENTS.length]}`}
+                      >
                         <Icon className="h-5 w-5" />
                       </span>
                       <Badge label={service.statusNote} tone="neutral" />

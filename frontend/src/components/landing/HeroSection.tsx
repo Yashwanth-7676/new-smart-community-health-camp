@@ -26,12 +26,12 @@ export function HeroSection() {
             className="space-y-6 lg:col-span-6"
           >
             <motion.div variants={fadeSlideUp}>
-              <Badge label="SMART COMMUNITY HEALTH INFRASTRUCTURE" tone="cyan" dot />
+              <Badge label="SMART COMMUNITY HEALTH INFRASTRUCTURE" tone="violet" dot />
             </motion.div>
 
             <motion.h1 variants={fadeSlideUp} className="text-display">
               Healthcare That Reaches{" "}
-              <span className="bg-gradient-to-r from-electric-blue via-sky-400 to-neon-cyan bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-accent-amber via-neon-cyan to-accent-violet bg-clip-text text-transparent">
                 Every Community.
               </span>
             </motion.h1>
@@ -59,9 +59,9 @@ export function HeroSection() {
 
               <Link
                 href="/auth/register"
-                className="glass-control inline-flex h-12 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-ink-primary transition hover:border-neon-cyan/50 hover:text-neon-cyan sm:text-base"
+                className="glass-control inline-flex h-12 items-center gap-2 rounded-xl px-6 text-sm font-semibold text-ink-primary transition hover:border-accent-mint/60 hover:text-accent-mint sm:text-base"
               >
-                <Users className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
+                <Users className="h-4 w-4 text-accent-mint" aria-hidden="true" />
                 <span>Join Our Community</span>
               </Link>
             </motion.div>
@@ -71,15 +71,12 @@ export function HeroSection() {
               className="flex flex-wrap items-center gap-5 pt-2 text-xs text-ink-muted"
             >
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck
-                  className="h-4 w-4 text-clinical-emerald"
-                  aria-hidden="true"
-                />
+                <ShieldCheck className="h-4 w-4 text-accent-mint" aria-hidden="true" />
                 Role-isolated clinical records
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-1.5 w-1.5 rounded-full bg-neon-cyan"
+                  className="h-1.5 w-1.5 rounded-full bg-accent-amber"
                   aria-hidden="true"
                 />
                 5 integrated stakeholder portals

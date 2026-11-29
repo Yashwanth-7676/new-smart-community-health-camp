@@ -1,7 +1,17 @@
 import { cn } from "@/components/ui/cn";
 
 export type BadgeTone =
-  "neutral" | "cyan" | "blue" | "emerald" | "amber" | "crimson" | "info";
+  | "neutral"
+  | "cyan"
+  | "blue"
+  | "emerald"
+  | "mint"
+  | "amber"
+  | "crimson"
+  | "coral"
+  | "violet"
+  | "magenta"
+  | "info";
 
 export type MedicalStatus =
   "ROUTINE" | "URGENT" | "CRITICAL" | "IN_CONSULTATION" | "COMPLETED" | "SCHEDULED";
@@ -18,28 +28,36 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral: "border-white/15 bg-white/5 text-ink-secondary",
   cyan: "border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan",
   blue: "border-electric-blue/40 bg-electric-blue/15 text-blue-300",
-  emerald: "border-clinical-emerald/35 bg-clinical-emerald/12 text-emerald-300",
-  amber: "border-triage-amber/35 bg-triage-amber/12 text-amber-300",
-  crimson: "border-critical-crimson/40 bg-critical-crimson/15 text-rose-300",
-  info: "border-clinical-info/35 bg-clinical-info/12 text-sky-300",
+  emerald: "border-accent-mint/40 bg-accent-mint/12 text-accent-mint",
+  mint: "border-accent-mint/40 bg-accent-mint/12 text-accent-mint",
+  amber: "border-accent-amber/40 bg-accent-amber/12 text-amber-300",
+  crimson: "border-accent-coral/45 bg-accent-coral/15 text-rose-200",
+  coral: "border-accent-coral/45 bg-accent-coral/15 text-rose-200",
+  violet: "border-accent-violet/45 bg-accent-violet/15 text-violet-300",
+  magenta: "border-accent-magenta/45 bg-accent-magenta/12 text-fuchsia-300",
+  info: "border-neon-cyan/35 bg-neon-cyan/10 text-sky-300",
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {
   neutral: "bg-ink-muted",
   cyan: "bg-neon-cyan",
   blue: "bg-electric-blue",
-  emerald: "bg-clinical-emerald",
-  amber: "bg-triage-amber",
-  crimson: "bg-medical-critical",
-  info: "bg-clinical-info",
+  emerald: "bg-accent-mint",
+  mint: "bg-accent-mint",
+  amber: "bg-accent-amber",
+  crimson: "bg-accent-coral",
+  coral: "bg-accent-coral",
+  violet: "bg-accent-violet",
+  magenta: "bg-accent-magenta",
+  info: "bg-neon-cyan",
 };
 
 const MEDICAL_STATUS_MAP: Record<MedicalStatus, { label: string; tone: BadgeTone }> = {
-  ROUTINE: { label: "Routine", tone: "emerald" },
+  ROUTINE: { label: "Routine", tone: "mint" },
   URGENT: { label: "Urgent Triage", tone: "amber" },
-  CRITICAL: { label: "Critical", tone: "crimson" },
+  CRITICAL: { label: "Critical", tone: "coral" },
   IN_CONSULTATION: { label: "In Consultation", tone: "cyan" },
-  COMPLETED: { label: "Completed", tone: "blue" },
+  COMPLETED: { label: "Completed", tone: "violet" },
   SCHEDULED: { label: "Scheduled", tone: "neutral" },
 };
 

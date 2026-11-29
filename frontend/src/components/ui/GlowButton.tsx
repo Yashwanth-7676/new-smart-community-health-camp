@@ -19,11 +19,11 @@ interface SharedProps {
 
 const GLOW_VARIANTS: Record<GlowButtonVariant, string> = {
   primary:
-    "border border-neon-cyan/50 bg-gradient-to-r from-electric-blue via-blue-500 to-cyan-500 text-ink-primary shadow-glow-button hover:shadow-cyan-glow-lg hover:border-neon-cyan/80 hover:brightness-110",
+    "border border-neon-cyan/45 bg-gradient-to-r from-electric-blue via-accent-violet to-neon-cyan text-ink-primary shadow-glow-button hover:shadow-aurora-glow hover:border-neon-cyan/80 hover:brightness-110",
   secondary:
-    "border border-neon-cyan/35 bg-surface-elevated/80 text-ink-primary backdrop-blur-md shadow-cyan-glow hover:border-neon-cyan/70 hover:text-neon-cyan hover:bg-neon-cyan/10",
+    "border border-accent-violet/40 bg-surface-elevated/80 text-ink-primary backdrop-blur-md shadow-violet-glow hover:border-neon-cyan/70 hover:text-neon-cyan hover:bg-neon-cyan/10",
   "cyan-outline":
-    "glass-control border-neon-cyan/40 text-neon-cyan shadow-cyan-glow hover:border-neon-cyan hover:bg-neon-cyan/15",
+    "glass-control border-neon-cyan/40 text-neon-cyan shadow-cyan-glow hover:border-accent-mint hover:text-accent-mint hover:bg-accent-mint/10",
 };
 
 const GLOW_SIZES: Record<GlowButtonSize, string> = {

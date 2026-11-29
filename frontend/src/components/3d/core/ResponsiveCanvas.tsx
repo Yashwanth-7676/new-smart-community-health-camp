@@ -58,7 +58,7 @@ export function ResponsiveCanvas({
         <SceneErrorBoundary>
           <Suspense fallback={<Medical3DLoader />}>
             <Canvas
-              shadows={profile.deviceTier !== "mobile"}
+              shadows={profile.deviceTier !== "mobile" ? "percentage" : false}
               dpr={profile.dpr}
               frameloop={frameloop}
               camera={{ position: cameraPosition, fov, near: 0.1, far: 60 }}

@@ -72,7 +72,11 @@ function LoginFormContent() {
         <Scene3DShell scene="auth" decorative className="h-full w-full" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-midnight/65 via-midnight/75 to-midnight/90 backdrop-blur-[2px]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,176,32,0.12),transparent_48%),radial-gradient(circle_at_82%_25%,rgba(139,92,246,0.15),transparent_52%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-midnight/60 via-midnight/75 to-midnight/92 backdrop-blur-[2px]"
         />
       </div>
       <PageContainer className="relative z-10">
@@ -89,11 +93,13 @@ function LoginFormContent() {
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-neon-cyan/15 blur-3xl"
+              className="pointer-events-none absolute -right-12 -top-12 h-52 w-52 rounded-full bg-accent-violet/20 blur-3xl"
             />
             <div className="space-y-4">
-              <Badge label="RBAC PROTECTED PORTAL" tone="cyan" dot />
-              <h1 className="text-page-title">Secure Healthcare Access Portal</h1>
+              <Badge label="RBAC PROTECTED PORTAL" tone="violet" dot />
+              <h1 className="text-page-title bg-gradient-to-r from-ink-primary via-neon-cyan to-accent-violet bg-clip-text text-transparent">
+                Secure Healthcare Access Portal
+              </h1>
               <p className="text-sm leading-relaxed text-ink-secondary">
                 Role-isolated workspace routing for Patients, Doctors, Organizers,
                 Volunteers, and System Administrators.

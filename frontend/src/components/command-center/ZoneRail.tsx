@@ -13,30 +13,51 @@ export interface ZoneRailItem {
   icon: ReactNode;
 }
 
+export type RoleAccent = "cyan" | "violet" | "amber" | "mint" | "coral";
+
 interface ZoneRailProps {
   items: ZoneRailItem[];
   activeZone: CampZoneId;
   onSelectZone: (zone: CampZoneId) => void;
+  roleAccent?: RoleAccent;
   ariaLabel?: string;
 }
 
 const DOT_TONES: Record<CommandTone, string> = {
   cyan: "bg-neon-cyan",
   blue: "bg-electric-blue",
-  emerald: "bg-clinical-emerald",
-  amber: "bg-triage-amber",
-  crimson: "bg-critical-crimson",
+  emerald: "bg-accent-mint",
+  amber: "bg-accent-amber",
+  crimson: "bg-accent-coral",
+};
+
+const ACTIVE_RAIL_ACCENT: Record<RoleAccent, string> = {
+  cyan: "border-neon-cyan/60 bg-neon-cyan/15 text-neon-cyan shadow-cyan-glow",
+  violet:
+    "border-accent-violet/65 bg-accent-violet/18 text-violet-200 shadow-violet-glow",
+  amber: "border-accent-amber/65 bg-accent-amber/18 text-amber-200 shadow-amber-glow",
+  mint: "border-accent-mint/65 bg-accent-mint/18 text-accent-mint shadow-mint-glow",
+  coral: "border-accent-coral/65 bg-accent-coral/18 text-rose-200 shadow-coral-glow",
+};
+
+const FOCUS_RING_ACCENT: Record<RoleAccent, string> = {
+  cyan: "focus-visible:ring-neon-cyan",
+  violet: "focus-visible:ring-accent-violet",
+  amber: "focus-visible:ring-accent-amber",
+  mint: "focus-visible:ring-accent-mint",
+  coral: "focus-visible:ring-accent-coral",
 };
 
 /**
  * Responsive zone selector rail:
- * - Desktop (`lg+`): slim pill-shaped vertical icon rail with tooltip-style labels & status dots.
+ * - Desktop (`lg+`): slim pill-shaped vertical icon rail with role accent active glow.
  * - Mobile (`< lg`): sticky bottom pill navigation bar synced with the isometric camp map.
  */
 export function ZoneRail({
   items,
   activeZone,
   onSelectZone,
+  roleAccent = "cyan",
   ariaLabel = "Camp site zones",
 }: ZoneRailProps) {
   const handleKeyDown = (
@@ -84,9 +105,10 @@ export function ZoneRail({
               onClick={() => onSelectZone(item.id)}
               onKeyDown={(e) => handleKeyDown(e, idx, "vertical")}
               className={cn(
-                "group relative flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan",
+                "group relative flex h-11 w-11 items-center justify-center rounded-full border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2",
+                FOCUS_RING_ACCENT[roleAccent],
                 active
-                  ? "border-neon-cyan/55 bg-neon-cyan/15 text-neon-cyan shadow-cyan-glow"
+                  ? ACTIVE_RAIL_ACCENT[roleAccent]
                   : "border-transparent text-ink-secondary hover:border-white/15 hover:bg-white/[0.06] hover:text-ink-primary"
               )}
             >
@@ -123,9 +145,10 @@ export function ZoneRail({
               onClick={() => onSelectZone(item.id)}
               onKeyDown={(e) => handleKeyDown(e, idx, "horizontal")}
               className={cn(
-                "flex min-h-[42px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1 text-[10px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan",
+                "flex min-h-[42px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 py-1 text-[10px] font-medium transition-all focus-visible:outline-none focus-visible:ring-2",
+                FOCUS_RING_ACCENT[roleAccent],
                 active
-                  ? "border border-neon-cyan/45 bg-neon-cyan/15 text-neon-cyan shadow-cyan-glow"
+                  ? ACTIVE_RAIL_ACCENT[roleAccent]
                   : "border border-transparent text-ink-secondary hover:text-ink-primary"
               )}
             >

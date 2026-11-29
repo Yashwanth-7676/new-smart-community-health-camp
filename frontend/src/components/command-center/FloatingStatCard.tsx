@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
+import type { RoleAccent } from "@/components/command-center/ZoneRail";
 import type { CommandTone } from "@/components/command-center/types";
 
 interface FloatingStatCardProps {
@@ -8,6 +9,7 @@ interface FloatingStatCardProps {
   unit?: string;
   statusLabel?: string;
   tone?: CommandTone;
+  roleAccent?: RoleAccent;
   icon?: ReactNode;
   meta?: string;
   active?: boolean;
@@ -16,11 +18,19 @@ interface FloatingStatCardProps {
 }
 
 const TONE_ACCENTS: Record<CommandTone, string> = {
-  cyan: "text-neon-cyan border-neon-cyan/30 bg-neon-cyan/10",
+  cyan: "text-neon-cyan border-neon-cyan/35 bg-neon-cyan/10",
   blue: "text-sky-300 border-electric-blue/35 bg-electric-blue/15",
-  emerald: "text-emerald-300 border-clinical-emerald/35 bg-clinical-emerald/15",
-  amber: "text-amber-300 border-triage-amber/35 bg-triage-amber/15",
-  crimson: "text-rose-300 border-critical-crimson/35 bg-critical-crimson/15",
+  emerald: "text-accent-mint border-accent-mint/35 bg-accent-mint/12",
+  amber: "text-amber-200 border-accent-amber/40 bg-accent-amber/12",
+  crimson: "text-rose-200 border-accent-coral/45 bg-accent-coral/15",
+};
+
+const ACTIVE_CARD_RING: Record<RoleAccent, string> = {
+  cyan: "border-neon-cyan/55 ring-neon-cyan/25 shadow-cyan-glow",
+  violet: "border-accent-violet/60 ring-accent-violet/25 shadow-violet-glow",
+  amber: "border-accent-amber/60 ring-accent-amber/25 shadow-amber-glow",
+  mint: "border-accent-mint/60 ring-accent-mint/25 shadow-mint-glow",
+  coral: "border-accent-coral/60 ring-accent-coral/25 shadow-coral-glow",
 };
 
 /**
@@ -32,6 +42,7 @@ export function FloatingStatCard({
   unit,
   statusLabel,
   tone = "cyan",
+  roleAccent = "cyan",
   icon,
   meta,
   active = false,
@@ -88,9 +99,7 @@ export function FloatingStatCard({
 
   const sharedClasses = cn(
     "rounded-2xl border bg-obsidian/80 p-3.5 text-left backdrop-blur-xl ring-1 ring-inset transition-all duration-200 shadow-glass",
-    active
-      ? "border-neon-cyan/50 ring-neon-cyan/25 shadow-cyan-glow"
-      : "border-white/12 ring-white/[0.04]",
+    active ? ACTIVE_CARD_RING[roleAccent] : "border-white/12 ring-white/[0.04]",
     onClick &&
       "hover:border-neon-cyan/45 hover:bg-surface/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan",
     className

@@ -11,12 +11,11 @@ interface GlassCardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const VARIANT_CLASSES: Record<GlassCardVariant, string> = {
-  default: "glass-card ring-1 ring-inset ring-white/[0.04]",
-  floating: "glass-floating ring-1 ring-inset ring-neon-cyan/15 shadow-glass",
+  default: "glass-card glass-border-aurora",
+  floating: "glass-floating glass-border-aurora shadow-glass",
   interactive:
-    "glass-card ring-1 ring-inset ring-white/[0.04] transition-all duration-300 ease-premium hover:-translate-y-0.5 hover:border-neon-cyan/40 hover:shadow-cyan-glow",
-  elevated:
-    "border border-white/12 bg-surface-elevated/85 backdrop-blur-xl shadow-glass ring-1 ring-inset ring-white/[0.06]",
+    "glass-card glass-border-aurora transition-all duration-300 ease-premium hover:-translate-y-0.5 hover:shadow-aurora-glow",
+  elevated: "glass-border-aurora bg-surface-elevated/85 backdrop-blur-xl shadow-glass",
   subtle: "border border-white/10 bg-obsidian/75 backdrop-blur-md",
 };
 

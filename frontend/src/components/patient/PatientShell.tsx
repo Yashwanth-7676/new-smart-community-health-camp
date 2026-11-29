@@ -109,7 +109,7 @@ export function PatientShell({ children }: { children: ReactNode }) {
                   <span className="truncate font-display text-sm font-bold text-ink-primary">
                     PulseCamp
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-neon-cyan">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-accent-mint">
                     Patient Portal
                   </span>
                 </div>
@@ -147,7 +147,7 @@ export function PatientShell({ children }: { children: ReactNode }) {
                     className={cn(
                       "flex min-h-[40px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all sm:text-sm",
                       active
-                        ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan shadow-cyan-glow"
+                        ? "border border-accent-mint/40 bg-accent-mint/15 text-accent-mint shadow-mint-glow"
                         : "border border-transparent text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                     )}
                   >
@@ -209,7 +209,7 @@ export function PatientShell({ children }: { children: ReactNode }) {
 
             <div className="flex items-center gap-2.5">
               {user?.profile.patient_code ? (
-                <span className="hidden rounded-full border border-neon-cyan/25 bg-neon-cyan/10 px-3 py-1 font-mono text-xs text-neon-cyan sm:inline-flex">
+                <span className="hidden rounded-full border border-accent-mint/30 bg-accent-mint/10 px-3 py-1 font-mono text-xs text-accent-mint sm:inline-flex">
                   {user.profile.patient_code}
                 </span>
               ) : null}
@@ -217,11 +217,11 @@ export function PatientShell({ children }: { children: ReactNode }) {
               <Link
                 href="/dashboard/patient/notifications"
                 aria-label="Patient notifications"
-                className="glass-control relative flex h-9 w-9 items-center justify-center rounded-xl text-ink-secondary transition hover:border-neon-cyan/50 hover:text-neon-cyan"
+                className="glass-control relative flex h-9 w-9 items-center justify-center rounded-xl text-ink-secondary transition hover:border-accent-mint/50 hover:text-accent-mint"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 ? (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-neon-cyan px-1 font-mono text-[10px] font-bold text-midnight">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent-mint px-1 font-mono text-[10px] font-bold text-midnight">
                     {unreadCount}
                   </span>
                 ) : null}
@@ -326,7 +326,7 @@ export function PatientShell({ children }: { children: ReactNode }) {
                           className={cn(
                             "flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium",
                             active
-                              ? "border border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan"
+                              ? "border border-accent-mint/40 bg-accent-mint/15 text-accent-mint"
                               : "text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
                           )}
                         >

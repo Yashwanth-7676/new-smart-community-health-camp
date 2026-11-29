@@ -27,8 +27,8 @@ const STATUS_TABS: TabOption[] = [
 
 const STATUS_TONE: Record<CampStatus, { label: string; tone: BadgeTone }> = {
   UPCOMING: { label: "Upcoming", tone: "cyan" },
-  ONGOING: { label: "Ongoing", tone: "emerald" },
-  COMPLETED: { label: "Completed", tone: "blue" },
+  ONGOING: { label: "Ongoing", tone: "mint" },
+  COMPLETED: { label: "Completed", tone: "violet" },
 };
 
 interface CampDiscoverySectionProps {
@@ -64,7 +64,9 @@ export function CampDiscoverySection({ initialQuery = "" }: CampDiscoverySection
       <PageContainer className="space-y-8">
         <SectionHeading
           badge="HEALTH CAMP DISCOVERY"
+          badgeTone="mint"
           badgeDot
+          accent="mint"
           title="Discover Upcoming, Ongoing & Completed Health Camps"
           description="Search by location or clinical service, filter by camp lifecycle status, and inspect camp details before registering."
           action={

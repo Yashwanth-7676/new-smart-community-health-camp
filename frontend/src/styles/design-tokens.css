@@ -1,6 +1,6 @@
 /* ==========================================================================
- * PulseCamp Health — Design System Tokens (Step 03)
- * Midnight Black · Electric Blue · Neon Cyan · Controlled Glassmorphism
+ * PulseCamp Health — Design System Tokens (Stage UI-1b Color & Atmosphere)
+ * Midnight Dark Base · Multi-Accent Clinical Palette · Per-Role Accents
  * ========================================================================== */
 
 :root {
@@ -10,56 +10,76 @@
   --color-surface: #111e30;
   --color-surface-elevated: #17283c;
 
-  /* Brand Accents */
+  /* Primary Brand Accents */
   --color-electric-blue: #2563eb;
   --color-electric-blue-hover: #3b82f6;
   --color-neon-cyan: #00d9ff;
   --color-neon-cyan-soft: rgba(0, 217, 255, 0.14);
 
-  /* Typography Hierarchy */
+  /* Rich Accent Tokens (UI-1b) */
+  --color-accent-amber: #ffb020;
+  --color-accent-coral: #ff6b5b;
+  --color-accent-mint: #2dd4a0;
+  --color-accent-violet: #8b5cf6;
+  --color-accent-magenta: #e879f9;
+
+  /* Per-Role Accent Tokens */
+  --color-role-admin: #8b5cf6;
+  --color-role-doctor: #00d9ff;
+  --color-role-patient: #2dd4a0;
+  --color-role-organizer: #ffb020;
+  --color-role-volunteer: #ff6b5b;
+
+  /* Typography Hierarchy (WCAG AA compliant) */
   --color-text-primary: #f4f8ff;
-  --color-text-secondary: #b0bfd4;
+  --color-text-secondary: #a6b5c9;
   --color-text-muted: #8b9bb4;
 
-  /* Semantic Palette */
-  --color-success: #10b981;
-  --color-success-soft: rgba(16, 185, 129, 0.14);
-  --color-warning: #f59e0b;
-  --color-warning-soft: rgba(245, 158, 11, 0.14);
-  --color-error: #ef4444;
-  --color-error-soft: rgba(239, 68, 68, 0.14);
-  --color-info: #38bdf8;
-  --color-info-soft: rgba(56, 189, 248, 0.14);
+  /* Semantic Status Palette (Mint=good, Amber=pending/busy, Coral=problem, Cyan=info) */
+  --color-success: #2dd4a0;
+  --color-success-soft: rgba(45, 212, 160, 0.14);
+  --color-warning: #ffb020;
+  --color-warning-soft: rgba(255, 176, 32, 0.14);
+  --color-error: #ff6b5b;
+  --color-error-soft: rgba(255, 107, 91, 0.15);
+  --color-info: #00d9ff;
+  --color-info-soft: rgba(0, 217, 255, 0.14);
 
   /* Medical Status Accents */
-  --color-med-routine: #10b981;
-  --color-med-urgent: #f59e0b;
-  --color-med-critical: #f43f5e;
+  --color-med-routine: #2dd4a0;
+  --color-med-urgent: #ffb020;
+  --color-med-critical: #ff6b5b;
   --color-med-active: #00d9ff;
-  --color-med-completed: #3b82f6;
+  --color-med-completed: #8b5cf6;
 
   /* Glassmorphism Surfaces */
-  --glass-nav-bg: rgba(8, 13, 24, 0.8);
-  --glass-card-bg: rgba(17, 30, 48, 0.58);
-  --glass-floating-bg: rgba(23, 40, 60, 0.72);
-  --glass-modal-bg: rgba(13, 22, 38, 0.9);
-  --glass-sidebar-bg: rgba(13, 22, 38, 0.78);
-  --glass-control-bg: rgba(17, 30, 48, 0.72);
+  --glass-nav-bg: rgba(8, 13, 24, 0.82);
+  --glass-card-bg: rgba(17, 30, 48, 0.6);
+  --glass-floating-bg: rgba(23, 40, 60, 0.74);
+  --glass-modal-bg: rgba(13, 22, 38, 0.92);
+  --glass-sidebar-bg: rgba(13, 22, 38, 0.8);
+  --glass-control-bg: rgba(17, 30, 48, 0.74);
 
   /* Borders & Specular Highlights */
-  --border-subtle: rgba(244, 248, 255, 0.08);
-  --border-default: rgba(166, 181, 201, 0.16);
-  --border-cyan: rgba(0, 217, 255, 0.24);
-  --border-blue: rgba(37, 99, 235, 0.4);
+  --border-subtle: rgba(244, 248, 255, 0.09);
+  --border-default: rgba(166, 181, 201, 0.18);
+  --border-cyan: rgba(0, 217, 255, 0.28);
+  --border-blue: rgba(37, 99, 235, 0.42);
+  --border-aurora: linear-gradient(
+    135deg,
+    rgba(0, 217, 255, 0.34),
+    rgba(139, 92, 246, 0.28),
+    rgba(255, 176, 32, 0.24)
+  );
 
   /* Shadows & Elevation */
   --shadow-card:
     0 12px 36px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(244, 248, 255, 0.06);
   --shadow-elevated:
-    0 20px 48px -12px rgba(0, 0, 0, 0.78), 0 0 28px -8px rgba(0, 217, 255, 0.16),
-    inset 0 1px 0 rgba(0, 217, 255, 0.16);
+    0 20px 48px -12px rgba(0, 0, 0, 0.78), 0 0 28px -8px rgba(0, 217, 255, 0.18),
+    inset 0 1px 0 rgba(244, 248, 255, 0.14);
   --shadow-modal:
-    0 28px 72px -12px rgba(0, 0, 0, 0.88), 0 0 40px -12px rgba(37, 99, 235, 0.28);
+    0 28px 72px -12px rgba(0, 0, 0, 0.88), 0 0 40px -12px rgba(139, 92, 246, 0.24);
 
   /* Radii & Motion */
   --radius-sm: 0.5rem;

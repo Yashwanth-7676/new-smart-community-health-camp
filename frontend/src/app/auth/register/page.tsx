@@ -130,14 +130,20 @@ export default function RegisterPage() {
         <Scene3DShell scene="auth" decorative className="h-full w-full" />
         <div
           aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(139,92,246,0.16),transparent_52%),radial-gradient(ellipse_at_bottom_right,rgba(255,176,32,0.14),transparent_52%)]"
+        />
+        <div
+          aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-b from-midnight/65 via-midnight/75 to-midnight/90 backdrop-blur-[2px]"
         />
       </div>
       <PageContainer className="relative z-10 max-w-3xl space-y-6">
-        <GlassCard variant="floating" className="p-7 sm:p-10">
+        <GlassCard variant="floating" className="glass-border-aurora p-7 sm:p-10">
           <div className="space-y-3">
-            <Badge label="SECURE ONBOARDING" tone="cyan" dot />
-            <h1 className="text-page-title">Join PulseCamp Health</h1>
+            <Badge label="SECURE ONBOARDING" tone="violet" dot />
+            <h1 className="text-page-title bg-gradient-to-r from-[#F4F8FF] via-accent-mint to-accent-violet bg-clip-text text-transparent">
+              Join PulseCamp Health
+            </h1>
             <p className="text-sm text-ink-secondary">
               Select your role to complete onboarding. Doctors and Organizers undergo
               administrator credential verification before accessing clinical or camp

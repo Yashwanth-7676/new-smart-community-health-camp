@@ -268,7 +268,8 @@ export default function OrganizerOverviewPage() {
           ? `APPROVED ORGANIZER · ${overview.organization_type}`
           : "APPROVED ORGANIZER"
       }
-      badgeTone="emerald"
+      badgeTone="amber"
+      roleAccent="amber"
       title={overview?.organization_name ?? "Health Camp Operations Center"}
       subtitle={`Managed by ${overview?.organizer_name ?? "Organizer"} · ${todayLabel}`}
       loading={loading}

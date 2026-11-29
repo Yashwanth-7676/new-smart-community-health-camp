@@ -128,7 +128,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="hidden items-center gap-1.5 rounded-xl border border-neon-cyan/40 bg-gradient-to-r from-electric-blue to-blue-500 px-4 py-2 text-sm font-semibold text-ink-primary shadow-blue-glow transition hover:from-blue-500 hover:to-cyan-500 sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-xl border border-neon-cyan/45 bg-gradient-to-r from-electric-blue via-accent-violet to-neon-cyan px-4 py-2 text-sm font-semibold text-ink-primary shadow-glow-button transition hover:brightness-110 sm:inline-flex"
                 >
                   <span>Get Started</span>
                   <ArrowRight className="h-3.5 w-3.5" />

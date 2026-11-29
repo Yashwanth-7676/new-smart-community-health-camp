@@ -41,16 +41,18 @@ export function FloatingGlassClinicScene({
         THREE_PALETTE.neonCyan,
         ambientMode ? 0.14 : 0.28
       ),
-      wingGlass: createHologramShellMaterial("#38BDF8", ambientMode ? 0.12 : 0.22),
+      wingGlass: createHologramShellMaterial("#2DD4A0", ambientMode ? 0.12 : 0.24),
       wire: createWireframeOverlayMaterial(THREE_PALETTE.neonCyan, 0.28),
+      violetWire: createWireframeOverlayMaterial("#8B5CF6", 0.34),
       frame: createMetallicFrameMaterial(THREE_PALETTE.elevated),
       obsidianBase: createMetallicFrameMaterial(THREE_PALETTE.obsidian),
       cyanBeacon: createBeaconMaterial(THREE_PALETTE.neonCyan, 1.45),
-      blueBeacon: createBeaconMaterial(THREE_PALETTE.electricBlue, 1.15),
+      mintBeacon: createBeaconMaterial("#2DD4A0", 1.25),
+      blueBeacon: createBeaconMaterial("#8B5CF6", 1.2),
       ring: new THREE.MeshBasicMaterial({
-        color: new THREE.Color(THREE_PALETTE.neonCyan),
+        color: new THREE.Color("#FFB020"),
         transparent: true,
-        opacity: ambientMode ? 0.2 : 0.38,
+        opacity: ambientMode ? 0.18 : 0.36,
         side: THREE.DoubleSide,
       }),
     };
@@ -151,18 +153,18 @@ export function FloatingGlassClinicScene({
       <mesh position={[-1.02, -0.14, 0.04]} material={materials.wingGlass}>
         <boxGeometry args={[0.64, 0.76, 0.82]} />
       </mesh>
-      <mesh position={[-1.02, -0.14, 0.04]} material={materials.wire}>
+      <mesh position={[-1.02, -0.14, 0.04]} material={materials.violetWire}>
         <boxGeometry args={[0.65, 0.77, 0.83]} />
       </mesh>
       <mesh position={[1.02, -0.14, 0.04]} material={materials.wingGlass}>
         <boxGeometry args={[0.64, 0.76, 0.82]} />
       </mesh>
-      <mesh position={[1.02, -0.14, 0.04]} material={materials.wire}>
+      <mesh position={[1.02, -0.14, 0.04]} material={materials.violetWire}>
         <boxGeometry args={[0.65, 0.77, 0.83]} />
       </mesh>
 
-      {/* Luminous Entrance Portal */}
-      <mesh position={[0, -0.22, 0.54]} material={materials.cyanBeacon}>
+      {/* Luminous Mint Entrance Portal */}
+      <mesh position={[0, -0.22, 0.54]} material={materials.mintBeacon}>
         <boxGeometry args={[0.38, 0.58, 0.04]} />
       </mesh>
 

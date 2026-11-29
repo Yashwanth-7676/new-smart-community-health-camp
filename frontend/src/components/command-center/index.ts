@@ -15,7 +15,11 @@ export { DetailPanelCard } from "@/components/command-center/DetailPanelCard";
 export { FloatingStatCard } from "@/components/command-center/FloatingStatCard";
 export { SegmentedBar } from "@/components/command-center/SegmentedBar";
 export { StatusToggle } from "@/components/command-center/StatusToggle";
-export { ZoneRail, type ZoneRailItem } from "@/components/command-center/ZoneRail";
+export {
+  ZoneRail,
+  type RoleAccent,
+  type ZoneRailItem,
+} from "@/components/command-center/ZoneRail";
 export type {
   CampZoneId,
   CommandCenterCampChoice,

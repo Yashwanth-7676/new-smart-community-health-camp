@@ -44,7 +44,8 @@ export function HowItWorksSection() {
       <PageContainer>
         <SectionHeading
           badge="HOW IT WORKS"
-          badgeTone="blue"
+          badgeTone="amber"
+          accent="warm"
           align="center"
           title="Four Clear Steps from Discovery to Care Continuity"
           description="Designed so patients, volunteers, and clinicians always know what happens next."
@@ -60,16 +61,24 @@ export function HowItWorksSection() {
           {/* Subtle horizontal connector on large screens */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-10 right-10 top-11 hidden h-px bg-gradient-to-r from-transparent via-neon-cyan/35 to-transparent lg:block"
+            className="pointer-events-none absolute left-10 right-10 top-11 hidden h-px bg-gradient-to-r from-accent-amber/40 via-accent-violet/45 to-accent-mint/40 lg:block"
           />
 
-          {STEPS.map((item) => {
+          {STEPS.map((item, idx) => {
             const Icon = item.icon;
+            const stepStyles = [
+              "border-neon-cyan/40 text-neon-cyan shadow-cyan-glow",
+              "border-accent-amber/40 text-accent-amber shadow-amber-glow",
+              "border-accent-violet/40 text-accent-violet shadow-violet-glow",
+              "border-accent-mint/40 text-accent-mint shadow-mint-glow",
+            ][idx % 4];
             return (
               <motion.div key={item.step} variants={fadeSlideUp}>
                 <TiltCard variant="interactive" className="relative h-full p-6">
                   <div className="flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-neon-cyan/35 bg-obsidian text-neon-cyan shadow-cyan-glow">
+                    <span
+                      className={`flex h-11 w-11 items-center justify-center rounded-xl border bg-obsidian ${stepStyles}`}
+                    >
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="font-mono text-xs font-bold text-ink-muted">

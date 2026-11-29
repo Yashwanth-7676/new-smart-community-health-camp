@@ -22,8 +22,8 @@ export function CommunityImpactSection() {
             variants={fadeSlideUp}
             className="space-y-5 lg:col-span-6"
           >
-            <Badge label="COMMUNITY IMPACT" tone="emerald" dot />
-            <h2 className="text-page-title">
+            <Badge label="COMMUNITY IMPACT" tone="mint" dot />
+            <h2 className="text-page-title bg-gradient-to-r from-ink-primary via-accent-mint to-neon-cyan bg-clip-text text-transparent">
               Accessible Preventive Care Strengthens Every Neighborhood.
             </h2>
             <p className="text-base leading-relaxed text-ink-secondary">

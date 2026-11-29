@@ -55,8 +55,9 @@ export function AboutMissionSection() {
               >
                 <defs>
                   <linearGradient id="hubGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#2563EB" />
-                    <stop offset="100%" stopColor="#00D9FF" />
+                    <stop offset="0%" stopColor="#8B5CF6" />
+                    <stop offset="50%" stopColor="#00D9FF" />
+                    <stop offset="100%" stopColor="#2DD4A0" />
                   </linearGradient>
                 </defs>
                 {/* Connection lines */}
@@ -65,8 +66,8 @@ export function AboutMissionSection() {
                   y1="140"
                   x2="75"
                   y2="62"
-                  stroke="#2563EB"
-                  strokeOpacity="0.55"
+                  stroke="#2DD4A0"
+                  strokeOpacity="0.65"
                   strokeWidth="1.5"
                   strokeDasharray="4 4"
                 />
@@ -76,7 +77,7 @@ export function AboutMissionSection() {
                   x2="285"
                   y2="62"
                   stroke="#00D9FF"
-                  strokeOpacity="0.55"
+                  strokeOpacity="0.65"
                   strokeWidth="1.5"
                   strokeDasharray="4 4"
                 />
@@ -85,8 +86,8 @@ export function AboutMissionSection() {
                   y1="140"
                   x2="75"
                   y2="218"
-                  stroke="#00D9FF"
-                  strokeOpacity="0.55"
+                  stroke="#FFB020"
+                  strokeOpacity="0.65"
                   strokeWidth="1.5"
                   strokeDasharray="4 4"
                 />
@@ -95,8 +96,8 @@ export function AboutMissionSection() {
                   y1="140"
                   x2="285"
                   y2="218"
-                  stroke="#10B981"
-                  strokeOpacity="0.55"
+                  stroke="#FF6B5B"
+                  strokeOpacity="0.65"
                   strokeWidth="1.5"
                   strokeDasharray="4 4"
                 />
@@ -132,10 +133,20 @@ export function AboutMissionSection() {
 
                 {/* Nodes */}
                 {[
-                  { x: 75, y: 62, label: "Patients" },
-                  { x: 285, y: 62, label: "Doctors" },
-                  { x: 75, y: 218, label: "Organizers" },
-                  { x: 285, y: 218, label: "Volunteers" },
+                  { x: 75, y: 62, label: "Patients", stroke: "rgba(45, 212, 160, 0.55)" },
+                  { x: 285, y: 62, label: "Doctors", stroke: "rgba(0, 217, 255, 0.55)" },
+                  {
+                    x: 75,
+                    y: 218,
+                    label: "Organizers",
+                    stroke: "rgba(255, 176, 32, 0.55)",
+                  },
+                  {
+                    x: 285,
+                    y: 218,
+                    label: "Volunteers",
+                    stroke: "rgba(255, 107, 91, 0.55)",
+                  },
                 ].map((node) => (
                   <g key={node.label}>
                     <rect
@@ -145,7 +156,7 @@ export function AboutMissionSection() {
                       height="36"
                       rx="10"
                       fill="#111E30"
-                      stroke="rgba(0, 217, 255, 0.3)"
+                      stroke={node.stroke}
                     />
                     <text
                       x={node.x}
@@ -176,17 +187,24 @@ export function AboutMissionSection() {
           >
             <SectionHeading
               badge="ABOUT OUR MISSION"
-              badgeTone="blue"
+              badgeTone="violet"
+              accent="violet"
               title="Preventive Healthcare Should Never Depend on Distance or Paperwork."
               description="Millions of people rely on local health camps for vital screenings and physician guidance—yet many camps still run on disconnected spreadsheets and paper slips. PulseCamp unifies camp logistics, clinical workflows, and patient health records into one calm, dependable digital foundation."
             />
 
             <div className="grid gap-4 pt-2 sm:grid-cols-3">
-              {MISSION_PILLARS.map((pillar) => {
+              {MISSION_PILLARS.map((pillar, idx) => {
                 const Icon = pillar.icon;
+                const iconTone =
+                  idx === 0
+                    ? "text-accent-amber"
+                    : idx === 1
+                      ? "text-accent-violet"
+                      : "text-accent-mint";
                 return (
                   <TiltCard key={pillar.title} variant="subtle" className="p-4">
-                    <Icon className="h-5 w-5 text-neon-cyan" aria-hidden="true" />
+                    <Icon className={`h-5 w-5 ${iconTone}`} aria-hidden="true" />
                     <h3 className="mt-3 font-display text-sm font-semibold text-ink-primary">
                       {pillar.title}
                     </h3>

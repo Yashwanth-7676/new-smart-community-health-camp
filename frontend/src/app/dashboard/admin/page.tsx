@@ -266,7 +266,8 @@ export default function AdminOverviewPage() {
   return (
     <CommandCenterShell
       badgeLabel="REAL-TIME DATABASE TELEMETRY"
-      badgeTone="cyan"
+      badgeTone="violet"
+      roleAccent="violet"
       title="Camp Command Center"
       subtitle="Inspect camp zones, verify clinician readiness, and monitor real-time operations across all community venues."
       loading={loading}

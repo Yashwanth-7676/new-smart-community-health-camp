@@ -69,7 +69,7 @@ export default function Scene3DShellInner({
         }
       >
         <Canvas
-          shadows={!isMobile && !isAmbient}
+          shadows={!isMobile && !isAmbient ? "percentage" : false}
           dpr={profile.dpr}
           frameloop={frameloop}
           camera={{ position: cameraPosition, fov: cameraFov, near: 0.1, far: 60 }}
