@@ -55,7 +55,12 @@ async def test_security_audit_production_settings_validation() -> None:
     import pytest
 
     with pytest.raises(ValueError, match="SCHCMS_JWT_SECRET_KEY"):
-        Settings(app_env="production", field_encryption_key="x" * 44, cookie_secure=True)
+        Settings(
+            app_env="production",
+            jwt_secret_key="dev-only-replace-with-random-64-char-secret",
+            field_encryption_key="x" * 44,
+            cookie_secure=True,
+        )
 
     with pytest.raises(ValueError, match="SCHCMS_FIELD_ENCRYPTION_KEY"):
         Settings(

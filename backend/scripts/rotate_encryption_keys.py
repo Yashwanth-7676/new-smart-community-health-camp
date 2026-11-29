@@ -10,8 +10,10 @@ from app.core.config import get_settings
 from app.core.security import (
     decrypt_bytes,
     decrypt_field,
+    decrypt_field_b64,
     encrypt_bytes,
     encrypt_field,
+    encrypt_field_b64,
     needs_reencryption,
 )
 from app.db.session import AsyncSessionLocal
@@ -99,9 +101,14 @@ async def rotate_database_fields(
                 for col in field_names:
                     blob = getattr(row, col, None)
                     if needs_reencryption(blob):
-                        plaintext = decrypt_field(blob)
-                        if not dry_run:
-                            setattr(row, col, encrypt_field(plaintext))
+                        if isinstance(blob, str):
+                            plaintext = decrypt_field_b64(blob)
+                            if not dry_run:
+                                setattr(row, col, encrypt_field_b64(plaintext))
+                        else:
+                            plaintext = decrypt_field(blob)
+                            if not dry_run:
+                                setattr(row, col, encrypt_field(plaintext))
                         row_changed = True
                 if row_changed:
                     rotated += 1

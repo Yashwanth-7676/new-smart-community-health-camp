@@ -319,3 +319,35 @@ def test_asyncpg_ssl_url_normalization() -> None:
     )
     assert sqlite_url == "sqlite+aiosqlite:///./schcms_local.db"
     assert sqlite_args == {}
+
+
+async def test_qr_payload_b64_encryption_and_audit_resource_id_length(
+    db_session: AsyncSession,
+) -> None:
+    """Verify TEXT-safe B64 ENC1 QR payload round-trip, legacy bytes compat, and >64 audit IDs."""
+    from app.core.security import decrypt_field_b64, encrypt_field_b64
+
+    qr_secret = "SCHCMS-PASS:v1:synthetic-ci-qr-token"
+    encoded_str = encrypt_field_b64(qr_secret)
+    assert isinstance(encoded_str, str) and encoded_str.startswith("B64:")
+    assert qr_secret not in encoded_str
+    assert decrypt_field_b64(encoded_str) == qr_secret
+
+    # Legacy raw bytes compatibility
+    legacy_bytes = encrypt_field(qr_secret)
+    assert isinstance(legacy_bytes, bytes)
+    assert decrypt_field_b64(legacy_bytes) == qr_secret
+
+    # AuthAuditLog.resource_id supports concatenated UUID pairs (>64 chars, <=128 chars)
+    long_resource_id = f"{uuid4()}:{uuid4()}"
+    assert len(long_resource_id) == 73
+    audit = AuthAuditLog(
+        action="CI_COMPOSITE_RESOURCE_TEST",
+        resource_type="camp_registration",
+        resource_id=long_resource_id,
+        outcome="SUCCESS",
+    )
+    db_session.add(audit)
+    await db_session.commit()
+    await db_session.refresh(audit)
+    assert audit.resource_id == long_resource_id

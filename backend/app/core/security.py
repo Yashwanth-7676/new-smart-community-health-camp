@@ -116,18 +116,36 @@ def _get_aes_key() -> bytes:
     return active_key
 
 
-def get_ciphertext_key_id(blob: bytes | None) -> str | None:
+_B64_ENVELOPE_PREFIX = "B64:"
+
+
+def _unwrap_b64_blob(blob_or_text: bytes | str) -> bytes:
+    """Decode `B64:<urlsafe_b64>` or raw Base64 text back to binary ciphertext bytes."""
+    if isinstance(blob_or_text, bytes):
+        return blob_or_text
+    raw_str = (
+        blob_or_text[len(_B64_ENVELOPE_PREFIX) :]
+        if blob_or_text.startswith(_B64_ENVELOPE_PREFIX)
+        else blob_or_text
+    )
+    return base64.urlsafe_b64decode(raw_str.encode("ascii"))
+
+
+def get_ciphertext_key_id(blob: bytes | str | None) -> str | None:
     """Return the versioned key_id embedded in `blob`, or None for legacy blobs."""
-    if not blob or not blob.startswith(_ENC_HEADER_PREFIX):
+    if not blob:
         return None
-    rest = blob[len(_ENC_HEADER_PREFIX) :]
+    raw_blob = _unwrap_b64_blob(blob)
+    if not raw_blob.startswith(_ENC_HEADER_PREFIX):
+        return None
+    rest = raw_blob[len(_ENC_HEADER_PREFIX) :]
     sep_idx = rest.find(b":")
     if sep_idx <= 0:
         return None
     return rest[:sep_idx].decode("ascii", errors="ignore")
 
 
-def needs_reencryption(blob: bytes | None) -> bool:
+def needs_reencryption(blob: bytes | str | None) -> bool:
     """Return True when `blob` is non-empty and not encrypted with the active key_id."""
     if not blob:
         return False
@@ -147,6 +165,23 @@ def decrypt_field(blob: bytes | None) -> str | None:
     if not blob:
         return None
     return decrypt_bytes(blob).decode("utf-8")
+
+
+def encrypt_field_b64(plaintext: str | None) -> str | None:
+    """Encrypt string field as an ASCII `B64:<urlsafe_b64>` envelope for TEXT columns."""
+    blob = encrypt_field(plaintext)
+    if blob is None:
+        return None
+    return _B64_ENVELOPE_PREFIX + base64.urlsafe_b64encode(blob).decode("ascii")
+
+
+def decrypt_field_b64(value: str | bytes | None) -> str | None:
+    """Decrypt a `B64:` text envelope, raw Base64 text, or legacy raw `bytes` field."""
+    if not value:
+        return None
+    if isinstance(value, bytes):
+        return decrypt_field(value)
+    return decrypt_field(_unwrap_b64_blob(value))
 
 
 def encrypt_bytes(raw: bytes) -> bytes:

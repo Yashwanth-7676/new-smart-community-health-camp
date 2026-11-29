@@ -58,17 +58,20 @@ jobs:
 
       - name: Generate throwaway CI test secrets
         run: |
-          python - << 'EOF' >> "$GITHUB_ENV"
+          python - << 'EOF'
           import base64, os, secrets
           jwt_secret = secrets.token_urlsafe(48)
           aes_key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
           db_url = "postgresql+asyncpg://schcms:ci_ephemeral_pg_password@localhost:5432/schcms_test"
-          print(f"SCHCMS_APP_ENV=test")
-          print(f"SCHCMS_JWT_SECRET_KEY={jwt_secret}")
-          print(f"SCHCMS_FIELD_ENCRYPTION_KEY={aes_key}")
-          print(f"SCHCMS_DATABASE_URL={db_url}")
-          print(f"SCHCMS_TEST_DATABASE_URL={db_url}")
-          print("SCHCMS_TEST_REDIS_URL=redis://localhost:6379/0")
+          print(f"::add-mask::{jwt_secret}")
+          print(f"::add-mask::{aes_key}")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write("SCHCMS_APP_ENV=test\n")
+              fh.write(f"SCHCMS_JWT_SECRET_KEY={jwt_secret}\n")
+              fh.write(f"SCHCMS_FIELD_ENCRYPTION_KEY={aes_key}\n")
+              fh.write(f"SCHCMS_DATABASE_URL={db_url}\n")
+              fh.write(f"SCHCMS_TEST_DATABASE_URL={db_url}\n")
+              fh.write("SCHCMS_TEST_REDIS_URL=redis://localhost:6379/0\n")
           EOF
 
       - name: Run Ruff lint
@@ -89,10 +92,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 

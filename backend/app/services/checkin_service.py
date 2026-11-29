@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.locks import get_lock_backend
 from app.core.rate_limit import auth_rate_limiter
-from app.core.security import decrypt_field, encrypt_field
+from app.core.security import decrypt_field_b64, encrypt_field_b64
 from app.models.operations import (
     Appointment,
     AppointmentLifecycleState,
@@ -158,7 +158,7 @@ async def create_pass_for_registration(
         patient_user_id=patient_user_id,
         pass_code=pass_code,
         token_hash=token_hash,
-        encrypted_qr_payload=encrypt_field(qr_payload),
+        encrypted_qr_payload=encrypt_field_b64(qr_payload),
         status=CampPassStatus.ACTIVE,
         expires_at=_compute_pass_expiry(camp),
     )
@@ -220,7 +220,7 @@ def _serialize_patient_pass(
     """Serialize owner's digital pass, masking QR payload when revoked or cancelled."""
     qr_payload: str | None = None
     if pass_obj.status in (CampPassStatus.ACTIVE, CampPassStatus.USED):
-        qr_payload = decrypt_field(pass_obj.encrypted_qr_payload)
+        qr_payload = decrypt_field_b64(pass_obj.encrypted_qr_payload)
 
     reporting_time = ensure_utc(camp.start_datetime) - timedelta(minutes=30)
     instructions = (

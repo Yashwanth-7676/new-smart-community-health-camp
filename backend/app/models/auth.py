@@ -81,7 +81,7 @@ class AuthAuditLog(UUIDPrimaryKeyMixin, Base):
     actor_role: Mapped[str | None] = mapped_column(String(24), nullable=True)
     action: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
     resource_type: Mapped[str] = mapped_column(String(60), nullable=False)
-    resource_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resource_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     outcome: Mapped[str] = mapped_column(String(24), nullable=False)
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
     detail: Mapped[str | None] = mapped_column(String(255), nullable=True)

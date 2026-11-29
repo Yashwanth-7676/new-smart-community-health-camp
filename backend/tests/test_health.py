@@ -1,7 +1,7 @@
 """Tests for Step 02 API and database health foundation."""
 
 from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from app.api.routes.health import get_db_engine
 from app.core.config import get_settings
@@ -23,7 +23,10 @@ async def test_api_health_endpoint(client: AsyncClient) -> None:
     assert "X-Request-ID" in response.headers
 
 
-async def test_database_health_connected(client: AsyncClient) -> None:
+async def test_database_health_connected(
+    client: AsyncClient,
+    test_engine: AsyncEngine,
+) -> None:
     """GET /api/health/database returns 200 OK when database responds to SELECT 1."""
     response = await client.get("/api/health/database")
 
@@ -31,7 +34,7 @@ async def test_database_health_connected(client: AsyncClient) -> None:
     payload = response.json()
     assert payload["status"] == "ok"
     assert payload["connected"] is True
-    assert payload["dialect"] == "sqlite"
+    assert payload["dialect"] == test_engine.dialect.name
     assert isinstance(payload["latency_ms"], float)
 
 
