@@ -63,6 +63,7 @@ from app.schemas.doctor import (
 from app.services.audit_service import record_audit
 from app.services.auth_service import ensure_utc
 from app.services.notification_service import notify_user
+from app.services.sms_service import enqueue_appointment_schedule_change
 
 FINALIZED_CONSULTATION_STATUSES = (
     ConsultationStatus.COMPLETED,
@@ -799,6 +800,11 @@ async def update_doctor_appointment(
             )
         appt.status = AppointmentStatus.CANCELLED
         appt.attendance_status = AttendanceStatus.CANCELLED
+        await enqueue_appointment_schedule_change(
+            db,
+            appointment=appt,
+            cancelled=True,
+        )
         await notify_user(
             db,
             user_id=pat.id,
@@ -845,6 +851,7 @@ async def update_doctor_appointment(
             )
         appt.slot_start = slot_start
         appt.slot_end = slot_end
+        await enqueue_appointment_schedule_change(db, appointment=appt)
         await notify_user(
             db,
             user_id=pat.id,

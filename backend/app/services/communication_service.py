@@ -54,6 +54,10 @@ from app.schemas.notifications import (
 from app.services.audit_service import record_audit
 from app.services.delivery_adapter import deliver_email_notification
 from app.services.notification_service import notify_user
+from app.services.sms_service import (
+    cancel_pending_sms_jobs,
+    reenable_sms_reminders_for_user,
+)
 
 
 def _to_utc(dt: datetime) -> datetime:
@@ -246,6 +250,27 @@ async def get_or_create_preferences(
         await db.refresh(pref)
 
     settings = get_settings()
+    sms_configured = settings.sms_provider == "console" or (
+        settings.sms_provider == "msg91"
+        and settings.sms_msg91_auth_key.strip()
+        and settings.sms_msg91_sender_id.strip()
+        and all(
+            getattr(settings, field).strip()
+            for field in (
+                "sms_template_welcome",
+                "sms_template_camp_registration",
+                "sms_template_camp_reminder",
+                "sms_template_camp_rescheduled",
+                "sms_template_camp_cancelled",
+                "sms_template_appointment_reminder",
+                "sms_template_appointment_rescheduled",
+                "sms_template_appointment_cancelled",
+                "sms_template_phone_verification",
+            )
+        )
+    ) or (
+        not settings.sms_provider and settings.app_env in ("development", "test")
+    )
     return NotificationPreferenceResponse(
         appointment_reminders=pref.appointment_reminders,
         camp_announcements=pref.camp_announcements,
@@ -253,11 +278,14 @@ async def get_or_create_preferences(
         system_notifications=pref.system_notifications,
         email_enabled=pref.email_enabled,
         push_enabled=pref.push_enabled,
+        sms_enabled=pref.sms_enabled,
+        sms_reminders_enabled=pref.sms_reminders_enabled,
+        phone_verified=user.phone_verified_at is not None,
         quiet_hours_start=pref.quiet_hours_start,
         quiet_hours_end=pref.quiet_hours_end,
         security_alerts_mandatory=True,
         email_configured=bool(settings.smtp_enabled or settings.app_env == "test"),
-        sms_configured=bool(settings.sms_provider.strip()),
+        sms_configured=sms_configured,
         push_configured=bool(settings.push_provider.strip()),
     )
 
@@ -278,6 +306,33 @@ async def update_user_preferences(
         db.add(pref)
         await db.flush()
 
+    sms_fields_changed = (
+        payload.sms_enabled is not None or payload.sms_reminders_enabled is not None
+    )
+    if sms_fields_changed and user.role != UserRole.PATIENT:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="SMS preferences are available only for patient accounts.",
+        )
+    requested_sms_enabled = (
+        payload.sms_enabled if payload.sms_enabled is not None else pref.sms_enabled
+    )
+    requested_sms_reminders = (
+        payload.sms_reminders_enabled
+        if payload.sms_reminders_enabled is not None
+        else pref.sms_reminders_enabled
+    )
+    if requested_sms_reminders and (
+        not requested_sms_enabled or user.phone_verified_at is None
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Verify your phone and enable SMS before enabling SMS reminders.",
+        )
+
+    previous_sms_enabled = pref.sms_enabled
+    previous_sms_reminders = pref.sms_reminders_enabled
+    previous_appointment_reminders = pref.appointment_reminders
     for field in (
         "appointment_reminders",
         "camp_announcements",
@@ -285,12 +340,63 @@ async def update_user_preferences(
         "system_notifications",
         "email_enabled",
         "push_enabled",
+        "sms_enabled",
+        "sms_reminders_enabled",
         "quiet_hours_start",
         "quiet_hours_end",
     ):
         val = getattr(payload, field)
         if val is not None:
             setattr(pref, field, val)
+
+    if not pref.sms_enabled:
+        pref.sms_reminders_enabled = False
+        await cancel_pending_sms_jobs(
+            db,
+            user_id=user.id,
+            reason="SMS_DISABLED",
+        )
+    elif previous_sms_reminders and not pref.sms_reminders_enabled:
+        await cancel_pending_sms_jobs(
+            db,
+            user_id=user.id,
+            template_keys=("camp_reminder", "appointment_reminder"),
+            reason="REMINDERS_DISABLED",
+        )
+    if previous_appointment_reminders and not pref.appointment_reminders:
+        await cancel_pending_sms_jobs(
+            db,
+            user_id=user.id,
+            template_keys=("appointment_reminder",),
+            reason="APPOINTMENT_REMINDERS_DISABLED",
+        )
+    if payload.sms_enabled is False:
+        await record_audit(
+            db,
+            action="SMS_OPT_OUT",
+            resource_type="notification_preference",
+            resource_id=str(pref.id),
+            outcome="SUCCESS",
+            actor_id=user.id,
+            actor_role=user.role.value,
+            ip_address=ip_address,
+        )
+    if pref.sms_enabled and pref.sms_reminders_enabled:
+        reminder_templates = ["camp_reminder"]
+        if pref.appointment_reminders:
+            reminder_templates.append("appointment_reminder")
+        if not previous_sms_enabled or not previous_sms_reminders:
+            await reenable_sms_reminders_for_user(
+                db,
+                user_id=user.id,
+                template_keys=tuple(reminder_templates),
+            )
+        elif not previous_appointment_reminders and pref.appointment_reminders:
+            await reenable_sms_reminders_for_user(
+                db,
+                user_id=user.id,
+                template_keys=("appointment_reminder",),
+            )
 
     await record_audit(
         db,
@@ -719,28 +825,80 @@ async def get_announcement_detail_owned(
 
 
 async def list_user_deliveries(
-    db: AsyncSession, user: User
+    db: AsyncSession,
+    user: User,
+    *,
+    camp_id: UUID | None = None,
+    status_filter: DeliveryStatus | None = None,
+    template_key: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[NotificationDeliveryItem]:
-    stmt = select(NotificationDelivery).order_by(desc(NotificationDelivery.created_at)).limit(100)
-    if user.role != UserRole.ADMIN:
+    """Return admin-wide, organizer-owned-camp, or patient-owned delivery metadata."""
+    stmt = (
+        select(NotificationDelivery, ScheduledReminderJob.camp_id)
+        .outerjoin(
+            ScheduledReminderJob,
+            ScheduledReminderJob.id == NotificationDelivery.scheduled_job_id,
+        )
+        .order_by(desc(NotificationDelivery.created_at))
+        .limit(100)
+    )
+    if user.role == UserRole.ORGANIZER:
+        stmt = (
+            stmt.join(HealthCamp, HealthCamp.id == ScheduledReminderJob.camp_id)
+            .where(
+                HealthCamp.organizer_id == user.id,
+                NotificationDelivery.channel == DeliveryChannel.SMS,
+            )
+        )
+    elif user.role != UserRole.ADMIN:
         stmt = stmt.where(NotificationDelivery.user_id == user.id)
-    rows = (await db.execute(stmt)).scalars().all()
+    if camp_id is not None:
+        stmt = stmt.where(ScheduledReminderJob.camp_id == camp_id)
+    if status_filter is not None:
+        stmt = stmt.where(NotificationDelivery.status == status_filter)
+    if template_key:
+        stmt = stmt.where(NotificationDelivery.template_key == template_key)
+    if date_from is not None:
+        stmt = stmt.where(
+            NotificationDelivery.created_at
+            >= datetime.combine(date_from, datetime.min.time(), tzinfo=UTC)
+        )
+    if date_to is not None:
+        stmt = stmt.where(
+            NotificationDelivery.created_at
+            < datetime.combine(date_to + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+        )
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="date_from must be on or before date_to.",
+        )
+    rows = (await db.execute(stmt)).all()
     return [
         NotificationDeliveryItem(
             id=d.id,
             notification_id=d.notification_id,
-            user_id=d.user_id,
+            user_id=None if user.role == UserRole.ORGANIZER else d.user_id,
+            camp_id=delivery_camp_id,
             channel=d.channel,
             event_type=d.event_type,
+            template_key=d.template_key,
             status=d.status,
             attempt_count=d.attempt_count,
             last_attempt_at=d.last_attempt_at,
+            next_attempt_at=d.next_attempt_at,
             delivered_at=d.delivered_at,
+            provider_name=d.provider_name,
+            provider_response_code=d.provider_response_code,
+            masked_recipient=d.masked_recipient,
             failure_category=d.failure_category,
             failure_detail=d.failure_detail,
+            dead_lettered_at=d.dead_lettered_at,
             created_at=d.created_at,
         )
-        for d in rows
+        for d, delivery_camp_id in rows
     ]
 
 
@@ -767,6 +925,11 @@ async def retry_failed_delivery(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only failed delivery records can be retried.",
+        )
+    if row.channel == DeliveryChannel.SMS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="SMS retries are managed by the delivery worker.",
         )
 
     now = datetime.now(UTC)

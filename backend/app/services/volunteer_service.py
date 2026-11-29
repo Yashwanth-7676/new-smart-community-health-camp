@@ -51,6 +51,7 @@ from app.services.camp_operations_service import (
 )
 from app.services.checkin_service import create_pass_for_registration
 from app.services.notification_service import notify_user
+from app.services.sms_service import enqueue_camp_registration_messages
 
 
 async def _deny_vol_idor(
@@ -578,6 +579,11 @@ async def assist_patient_registration(
             reg=reg,
             patient_user_id=patient.id,
             actor_user_id=volunteer.id,
+        )
+        await enqueue_camp_registration_messages(
+            db,
+            registration=reg,
+            camp=camp,
         )
 
         await notify_user(

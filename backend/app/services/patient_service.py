@@ -5,11 +5,12 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.security import decrypt_field, encrypt_field
+from app.models.auth import PhoneVerificationChallenge
 from app.models.medical_record import (
     Consultation,
     ConsultationStatus,
@@ -29,6 +30,7 @@ from app.models.operations import (
     HealthCamp,
     Notification,
     NotificationCategory,
+    NotificationPreference,
     RegistrationStatus,
 )
 from app.models.user import ApprovalStatus, DoctorProfile, PatientProfile, User
@@ -61,6 +63,13 @@ from app.services.checkin_service import (
     revoke_passes_for_registration,
 )
 from app.services.notification_service import notify_user
+from app.services.sms_service import (
+    cancel_pending_sms_jobs,
+    enqueue_appointment_reminders,
+    enqueue_appointment_schedule_change,
+    enqueue_camp_registration_messages,
+    optional_phone_lookup_digest,
+)
 
 
 def compute_profile_completion(user: User, profile: PatientProfile) -> int:
@@ -129,7 +138,37 @@ async def update_patient_profile(
     user.full_name = payload.full_name.strip()
     if payload.phone is not None:
         cleaned_phone = payload.phone.strip()
+        phone_hash = (
+            optional_phone_lookup_digest(cleaned_phone) if cleaned_phone else None
+        )
+        if phone_hash != user.phone_lookup_hash:
+            user.phone_verified_at = None
+            preference = (
+                await db.execute(
+                    select(NotificationPreference).where(
+                        NotificationPreference.user_id == user.id
+                    )
+                )
+            ).scalar_one_or_none()
+            if preference is not None:
+                preference.sms_reminders_enabled = False
+                await cancel_pending_sms_jobs(
+                    db,
+                    user_id=user.id,
+                    template_keys=("camp_reminder", "appointment_reminder"),
+                    reason="REMINDERS_DISABLED",
+                    cancel_job=False,
+                )
+            await db.execute(
+                update(PhoneVerificationChallenge)
+                .where(
+                    PhoneVerificationChallenge.user_id == user.id,
+                    PhoneVerificationChallenge.consumed_at.is_(None),
+                )
+                .values(consumed_at=datetime.now(UTC))
+            )
         user.phone_encrypted = encrypt_field(cleaned_phone) if cleaned_phone else None
+        user.phone_lookup_hash = phone_hash
 
     profile.date_of_birth = payload.date_of_birth
     profile.address_line = payload.address_line.strip() if payload.address_line else None
@@ -465,6 +504,11 @@ async def register_patient_for_camp(
         await create_pass_for_registration(
             db, camp=camp, reg=reg, patient_user_id=user.id
         )
+        await enqueue_camp_registration_messages(
+            db,
+            registration=reg,
+            camp=camp,
+        )
 
         await notify_user(
             db,
@@ -592,6 +636,10 @@ async def cancel_patient_registration(
 
     reg.status = RegistrationStatus.CANCELLED
     reg.cancelled_at = datetime.now(UTC)
+    await cancel_pending_sms_jobs(
+        db,
+        camp_registration_id=reg.id,
+    )
     await revoke_passes_for_registration(
         db,
         reg=reg,
@@ -612,6 +660,13 @@ async def cancel_patient_registration(
     for a in appts:
         a.status = AppointmentStatus.CANCELLED
         a.attendance_status = AttendanceStatus.CANCELLED
+        a.lifecycle_state = AppointmentLifecycleState.CANCELLED
+        a.active_slot_key = None
+        await enqueue_appointment_schedule_change(
+            db,
+            appointment=a,
+            cancelled=True,
+        )
 
     await notify_user(
         db,
@@ -793,6 +848,7 @@ async def book_patient_appointment(
             )
         )
     ).scalar_one_or_none()
+    existing_registration = reg
     if reg is None:
         active_regs = (
             await db.execute(
@@ -807,14 +863,15 @@ async def book_patient_appointment(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="This camp has reached maximum registration capacity.",
             )
-        db.add(
-            CampRegistration(
-                camp_id=camp.id,
-                patient_user_id=user.id,
-                registration_code=f"REG-{str(uuid4())[:8].upper()}",
-                status=RegistrationStatus.REGISTERED,
-            )
+        new_registration = CampRegistration(
+            camp_id=camp.id,
+            patient_user_id=user.id,
+            registration_code=f"REG-{str(uuid4())[:8].upper()}",
+            status=RegistrationStatus.REGISTERED,
         )
+        db.add(new_registration)
+    else:
+        new_registration = None
 
     appt = Appointment(
         camp_id=camp.id,
@@ -830,6 +887,21 @@ async def book_patient_appointment(
     )
     db.add(appt)
     await db.flush()
+    if new_registration is not None:
+        await enqueue_camp_registration_messages(
+            db,
+            registration=new_registration,
+            camp=camp,
+            include_camp_reminders=False,
+        )
+    camp_registration = new_registration or existing_registration
+    if camp_registration is not None:
+        await cancel_pending_sms_jobs(
+            db,
+            camp_registration_id=camp_registration.id,
+            template_keys=("camp_reminder",),
+        )
+    await enqueue_appointment_reminders(db, appointment=appt)
 
     await notify_user(
         db,
@@ -969,6 +1041,11 @@ async def update_patient_appointment(
         appt.attendance_status = AttendanceStatus.CANCELLED
         appt.lifecycle_state = AppointmentLifecycleState.CANCELLED
         appt.active_slot_key = None
+        await enqueue_appointment_schedule_change(
+            db,
+            appointment=appt,
+            cancelled=True,
+        )
         await notify_user(
             db,
             user_id=user.id,
@@ -1014,6 +1091,7 @@ async def update_patient_appointment(
             if appt.doctor_user_id
             else None
         )
+        await enqueue_appointment_schedule_change(db, appointment=appt)
 
     await record_audit(
         db,

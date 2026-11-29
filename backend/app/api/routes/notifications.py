@@ -7,13 +7,17 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_active_user
 from app.db.session import get_db
-from app.models.operations import NotificationCategory, NotificationPriority
+from app.models.operations import (
+    DeliveryStatus,
+    NotificationCategory,
+    NotificationPriority,
+)
 from app.models.user import User
 from app.schemas.common import MessageResponse
 from app.schemas.notifications import (
@@ -24,8 +28,10 @@ from app.schemas.notifications import (
     NotificationPreferenceResponse,
     NotificationPreferenceUpdateRequest,
     PaginatedNotificationInboxResponse,
+    PhoneVerificationConfirmRequest,
     ReminderRunRequest,
     ReminderRunResponse,
+    SmsOptOutWebhookRequest,
     SortOrder,
     UnreadCountResponse,
 )
@@ -49,6 +55,11 @@ from app.services.notification_service import (
     mark_notification_read,
 )
 from app.services.realtime_service import notification_broker
+from app.services.sms_verification_service import (
+    confirm_phone_verification,
+    process_sms_opt_out_webhook,
+    request_phone_verification,
+)
 
 router = APIRouter(tags=["Centralized Communication Center"])
 
@@ -216,13 +227,101 @@ async def notifications_update_preferences_route(
     return await update_user_preferences(db, current_user, payload, ip)
 
 
+@router.post(
+    "/notifications/sms/phone-verification",
+    response_model=MessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def notifications_request_phone_verification_route(
+    request: Request,
+    current_user: Annotated[User, Depends(require_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> MessageResponse:
+    """Request a generic, rate-limited one-time SMS phone verification code."""
+    ip = request.client.host if request.client else None
+    return await request_phone_verification(db, user=current_user, ip_address=ip)
+
+
+@router.post(
+    "/notifications/sms/phone-verification/confirm",
+    response_model=MessageResponse,
+)
+async def notifications_confirm_phone_verification_route(
+    payload: PhoneVerificationConfirmRequest,
+    request: Request,
+    current_user: Annotated[User, Depends(require_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> MessageResponse:
+    """Verify the authenticated patient's expiring one-time SMS code."""
+    ip = request.client.host if request.client else None
+    return await confirm_phone_verification(
+        db,
+        user=current_user,
+        code=payload.code,
+        ip_address=ip,
+    )
+
+
+@router.post("/notifications/sms/stop", response_model=MessageResponse)
+async def notifications_sms_stop_route(
+    request: Request,
+    current_user: Annotated[User, Depends(require_active_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> MessageResponse:
+    """Authenticated self-service equivalent of the provider STOP opt-out."""
+    ip = request.client.host if request.client else None
+    await update_user_preferences(
+        db,
+        current_user,
+        NotificationPreferenceUpdateRequest(sms_enabled=False),
+        ip,
+    )
+    return MessageResponse(message="SMS notifications have been turned off.")
+
+
+@router.post("/webhooks/sms/opt-out", response_model=MessageResponse)
+async def notifications_sms_opt_out_webhook_route(
+    payload: SmsOptOutWebhookRequest,
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    webhook_token: Annotated[
+        str | None,
+        Header(alias="X-SCHCMS-SMS-WEBHOOK-TOKEN"),
+    ] = None,
+) -> MessageResponse:
+    """Accept an authenticated provider STOP callback without exposing account matches."""
+    return await process_sms_opt_out_webhook(
+        db,
+        phone_number=payload.phone_number,
+        message_text=payload.message_text,
+        webhook_token=webhook_token,
+        ip_address=request.client.host if request.client else None,
+    )
+
+
 @router.get("/notifications/deliveries", response_model=list[NotificationDeliveryItem])
 async def notifications_deliveries_route(
     current_user: Annotated[User, Depends(require_active_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
+    camp_id: UUID | None = None,
+    status_filter: Annotated[
+        DeliveryStatus | None,
+        Query(alias="status"),
+    ] = None,
+    template_key: Annotated[str | None, Query(max_length=80)] = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> list[NotificationDeliveryItem]:
-    """List delivery lifecycle attempts (in-app vs external email/SMS/push)."""
-    return await list_user_deliveries(db, current_user)
+    """List role-scoped delivery metadata with optional camp/status/date filters."""
+    return await list_user_deliveries(
+        db,
+        current_user,
+        camp_id=camp_id,
+        status_filter=status_filter,
+        template_key=template_key,
+        date_from=date_from,
+        date_to=date_to,
+    )
 
 
 @router.post(
