@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - "ops/**"
+      - "ui/**"
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (Ruff, Alembic & Pytest on PostgreSQL 16)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: schcms
+          POSTGRES_PASSWORD: ci_ephemeral_pg_password
+          POSTGRES_DB: schcms_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U schcms -d schcms_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "backend[dev]"
+
+      - name: Generate throwaway CI test secrets
+        run: |
+          python - << 'EOF' >> "$GITHUB_ENV"
+          import base64, os, secrets
+          jwt_secret = secrets.token_urlsafe(48)
+          aes_key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
+          db_url = "postgresql+asyncpg://schcms:ci_ephemeral_pg_password@localhost:5432/schcms_test"
+          print(f"SCHCMS_APP_ENV=test")
+          print(f"SCHCMS_JWT_SECRET_KEY={jwt_secret}")
+          print(f"SCHCMS_FIELD_ENCRYPTION_KEY={aes_key}")
+          print(f"SCHCMS_DATABASE_URL={db_url}")
+          print(f"SCHCMS_TEST_DATABASE_URL={db_url}")
+          print("SCHCMS_TEST_REDIS_URL=redis://localhost:6379/0")
+          EOF
+
+      - name: Run Ruff lint
+        run: ruff check backend
+
+      - name: Verify Alembic upgrade head on clean PostgreSQL 16
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Run Pytest suite against PostgreSQL 16
+        run: pytest backend/tests -v
+
+  frontend:
+    name: Frontend (Prettier, ESLint, TypeScript, Vitest & Build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Check Prettier formatting
+        run: npm --prefix frontend run format:check
+
+      - name: Run ESLint
+        run: npm --prefix frontend run lint
+
+      - name: Run TypeScript typecheck
+        run: npm --prefix frontend run typecheck
+
+      - name: Run Vitest suite
+        run: npm --prefix frontend run test
+
+      - name: Build Next.js production bundle
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api
+          NEXT_PUBLIC_APP_NAME: PulseCamp Health
+        run: npm --prefix frontend run build

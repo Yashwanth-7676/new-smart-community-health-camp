@@ -61,6 +61,7 @@ from app.services.doctor_service import (
     _get_owned_consultation,
 )
 from app.services.notification_service import notify_user
+from app.services.storage_service import get_clinical_storage_backend, validate_storage_key
 
 
 async def _get_authorized_patient_ids(db: AsyncSession, doctor_id: UUID) -> set[UUID]:
@@ -224,11 +225,16 @@ def _sanitize_and_validate_upload(
         )
     if len(raw_bytes) > settings.clinical_max_document_bytes:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=(
                 f"Document exceeds maximum allowed size of "
                 f"{settings.clinical_max_document_bytes // (1024 * 1024)} MB."
             ),
+        )
+    if raw_bytes.startswith((b"MZ", b"\x7fELF", b"#!")):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Executable payloads are rejected.",
         )
 
     safe_name = Path(filename or "").name.strip()
@@ -267,7 +273,9 @@ def _sanitize_and_validate_upload(
                 detail="Text document must be valid UTF-8.",
             ) from exc
         lower_sample = decoded_txt.lstrip().lower()
-        if lower_sample.startswith(("<script", "<html", "<!doctype html")):
+        if lower_sample.startswith(
+            ("<script", "<html", "<!doctype html", "<?xml", "<?php", "<svg")
+        ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="HTML/script payloads are not permitted in text clinical documents.",
@@ -1196,9 +1204,9 @@ async def upload_clinical_document(
         filename, raw_bytes, content_type
     )
     sha256_hex = hashlib.sha256(raw_bytes).hexdigest()
-    storage_key = f"{uuid4().hex}.enc"
-    storage_path = _resolve_safe_storage_path(storage_key)
-    storage_path.write_bytes(encrypt_bytes(raw_bytes))
+    storage_key = validate_storage_key(f"{uuid4().hex}.enc")
+    storage = get_clinical_storage_backend(_get_effective_settings())
+    await storage.put_bytes(storage_key, encrypt_bytes(raw_bytes))
 
     doc = ClinicalDocument(
         document_reference=generate_clinical_reference("DOC"),
@@ -1335,13 +1343,14 @@ async def download_clinical_document_for_doctor(
             detail="Doctor attempted unauthorized medical document download.",
         )
 
-    storage_path = _resolve_safe_storage_path(doc.storage_key)
-    if not storage_path.exists():
+    storage = get_clinical_storage_backend(_get_effective_settings())
+    encrypted_payload = await storage.get_bytes(doc.storage_key)
+    if encrypted_payload is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Encrypted document payload is missing from storage.",
         )
-    plaintext_bytes = decrypt_bytes(storage_path.read_bytes())
+    plaintext_bytes = decrypt_bytes(encrypted_payload)
 
     db.add(
         DocumentAccessAudit(
@@ -1407,13 +1416,14 @@ async def download_clinical_document_for_patient(
             detail="Medical document does not belong to you.",
         )
 
-    storage_path = _resolve_safe_storage_path(doc.storage_key)
-    if not storage_path.exists():
+    storage = get_clinical_storage_backend(_get_effective_settings())
+    encrypted_payload = await storage.get_bytes(doc.storage_key)
+    if encrypted_payload is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Encrypted document payload is missing from storage.",
         )
-    plaintext_bytes = decrypt_bytes(storage_path.read_bytes())
+    plaintext_bytes = decrypt_bytes(encrypted_payload)
 
     db.add(
         DocumentAccessAudit(

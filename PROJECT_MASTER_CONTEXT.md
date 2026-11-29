@@ -94,20 +94,20 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 - **Partial**:
   - **Public Landing & Directory (`/`, `/camps`, `/camps/[id]`)**: Displays static `DEMO_CAMP_PREVIEWS` and `"Pending Live DB"` (`public.service.ts`) instead of querying live database camps.
   - **Financial Analytics**: Intentionally omitted (`financial_analytics_available: false`) because no billing/payment schema exists.
-  - **Clinical Object Storage & Notification Delivery**: Encrypted files write to local disk (`clinical_storage_dir`) rather than configured MinIO/S3 (`config.py`); email/SMS/push adapters use mock/unconfigured defaults.
+  - **Clinical Object Storage & Notification Delivery**: Encrypted clinical documents support pluggable `local` disk and AWS SigV4 `s3` (MinIO/S3/R2) adapters (`storage_service.py`) + local-to-S3 migration script (`migrate_clinical_storage.py`); email/SMS/push adapters still use mock/unconfigured defaults.
 - **Missing**:
   - **Inventory Management** (medicines, equipment, camp stock tracking — 0 models/routes/pages).
   - **English / Kannada Localization (i18n)** (English UI only; no translation files or language switcher).
-- **UNVERIFIED Areas**: Live PostgreSQL 16 execution/concurrency, live Gemini/OpenAI HTTP inference, live SMTP/SMS/push delivery, `pip-audit` Python CVE scan, live browser E2E flows, and screen-reader accessibility testing.
+- **UNVERIFIED Areas**: Live PostgreSQL 16 & Redis 7 execution in Docker/CI, live MinIO/S3 integration, live Gemini/OpenAI HTTP inference, live SMTP/SMS/push delivery, `pip-audit` Python CVE scan, live browser E2E flows, and screen-reader accessibility testing.
 
 ---
 
 ## 8. Confirmed Defects, Technical Debt & Security Risks
-1. **PostgreSQL UNVERIFIED + Migration Metadata Drift**: `alembic upgrade head` (`0001`–`0015`) passes on SQLite, but `compare_metadata` shows 74 index/FK/type reflection diffs and PostgreSQL has never been run locally.
-2. **S3/MinIO Unused vs Ephemeral Disk Risk (`clinical_service.py`)**: Configured in `config.py` & `docker-compose.yml` but clinical `.enc` files save to local `private_storage/` only.
+1. **PostgreSQL 16 & Redis 7 Live Servers UNVERIFIED Locally**: `alembic upgrade head` (`0001`–`0017`) and `46` backend tests pass on SQLite + in-memory adapters (`1` live-Redis test `test_live_redis_rate_limiter_locks_and_pubsub` skipped without `SCHCMS_TEST_REDIS_URL`). Live PostgreSQL 16 (`SCHCMS_TEST_DATABASE_URL`) and Redis 7 (`SCHCMS_TEST_REDIS_URL`) execution in CI/Docker remains **UNVERIFIED** on this Windows host (Docker Desktop, PostgreSQL, and Redis are not installed locally).
+2. **Analytics Reports Local Disk Storage (`report_export_service.py`)**: Clinical `.enc` documents now support S3/MinIO/R2 via `storage_service.py`; analytics report exports still write to local `analytics_reports_dir`.
 3. **Public Pages Serve Static Demo Data (`public.service.ts`)**: `/` and `/camps` do not show live camps created by organizers/admins.
 4. **Missing Inventory & English/Kannada i18n**: Explicitly requested capabilities absent from codebase.
-5. **Single-Process In-Memory Concurrency & Rate Limits**: `SlidingWindowRateLimiter`, `_CAMP_CAPACITY_LOCKS`, `_SLOT_BOOKING_LOCKS`, `_REG_CHECKIN_LOCKS`, and SSE `notification_broker` cannot coordinate across multiple Uvicorn workers.
+5. **Multi-Worker Coordination (Stage OPS-2b)**: Rate limiting (`rate_limit.py`), distributed locks (`core/locks.py`), and SSE pub/sub (`realtime_service.py`) now support Redis (`SCHCMS_REDIS_URL`), falling back to in-memory only for dev/tests; PostgreSQL row locks & unique constraints remain the source of truth.
 6. **Hardcoded Dev Credential Defaults (`config.py`, `docker-compose.yml`, `seed_admin_demo.py`)**: Safe when `app_env in ("staging", "production")` fails startup check, risky if misdeployed with `app_env=development`.
 7. **Frontend Tests Rely on Mocks Only**: Zero integration/E2E coverage on `/auth/*`, public pages, or main Admin/Organizer/Volunteer dashboards.
 8. **Transitive `npm audit` Advisory (`postcss <= 8.5.22`)**: 1 high, 1 moderate severity via `next@15.5.29` (requires breaking Next 16 upgrade).
@@ -115,27 +115,32 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 9. Test & Build Status (Verified on `audit/project-recovery`)
+## 9. Test & Build Status (Updated Stage OPS-2b on `ops/hardening`)
 | Command | Result | Details |
 | :--- | :--- | :--- |
 | `.\backend\.venv\Scripts\ruff.exe check backend` | **PASSED** (`exit 0`) | `All checks passed!` |
-| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -q` | **PASSED** (`exit 0`) | `38 passed in 83.23s` (SQLite async test DB) |
-| `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 8 passed (8)`, `Tests 26 passed (26)` (mocked services) |
+| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -v` | **PASSED** (`exit 0`) | `46 passed, 1 skipped in 122.48s` on Alembic-migrated SQLite + in-memory adapters (`test_live_redis_rate_limiter_locks_and_pubsub` skipped locally without Redis; live PostgreSQL 16 & Redis 7 **UNVERIFIED** locally) |
+| `npm --prefix frontend run format:check` | **PASSED** (`exit 0`) | `All matched files use Prettier code style!` |
+| `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors, 1 pre-existing warning (`PatientSchedulingWorkspace.tsx:15`) |
 | `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
-| `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors, 1 warning (`PatientSchedulingWorkspace.tsx:15`) |
-| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Next.js `15.5.29` compiled `87` routes cleanly |
+| `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 13 passed (13)`, `Tests 38 passed (38)` (mocked services) |
 
 ---
 
-## 10. Environment Requirements & Design System (Updated Stages UI-5 and UI-1e)
-- **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
-- **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`.
+## 10. Environment Requirements & Design System (Reconciled on `deployment/production`)
+- **Security & Reliability Hardening (`Stage OPS-2b`)**:
+  - **Pluggable Storage (`backend/app/services/storage_service.py`, `backend/scripts/migrate_clinical_storage.py`)**: `DocumentStorageBackend` with `LocalDiskStorageAdapter` (`SCHCMS_STORAGE_BACKEND=local`) and SigV4 `S3CompatibleStorageAdapter` (`SCHCMS_STORAGE_BACKEND=s3` for MinIO/S3/R2), preserving AES-256-GCM encryption, RBAC, and `DocumentAccessAudit`; upload validation rejects executables (`MZ`, `\x7fELF`, `#!`), polyglots (`<?xml`, `<?php`, `<svg`, `<script`), MIME mismatches, and oversized files (`413`).
+  - **Redis Multi-Worker Backends (`backend/app/core/rate_limit.py`, `backend/app/core/locks.py`, `backend/app/services/realtime_service.py`)**: Redis sorted-set sliding-window rate limiter, `SET NX PX` + Lua distributed locks, and Redis Pub/Sub SSE broker selected via `SCHCMS_REDIS_URL` (keeping in-memory versions for tests/dev and PostgreSQL row locks/constraints as source of truth). `.github/workflows/ci.yml` includes `redis:7-alpine` + `postgres:16-alpine`.
+  - **Auth & Key-Versioned Encryption (`backend/app/core/security.py`, `backend/scripts/rotate_encryption_keys.py`, `docs/KEY_ROTATION.md`)**: Per-IP and per-account login rate limits, DB lockout, single-use email verification/reset tokens, refresh rotation (`REFRESH_ROTATED`) + replay family revocation (`REFRESH_REPLAY_DETECTED`), double-submit CSRF on cookie endpoints, `ENC1:<key_id>:` ciphertext versioning with batch re-encryption, and `scrub_phi_for_external_llm` before external AI calls.
+- **Env Templates & Local Runbook (`RUN_LOCAL.md`, `LOCAL_SETUP_GUIDE.md`)**: Committed `backend/.env.example`, `frontend/.env.example`, `backend/scripts/generate_secrets.py`, `backend/scripts/seed_dev.py`, `0016`–`0017`, and Windows setup guides.
+- **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_STORAGE_BACKEND`, `SCHCMS_S3_*`, `SCHCMS_REDIS_URL`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
+- **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`, `BACKEND_API_ORIGIN`.
 - **Design System (`frontend/tailwind.config.ts`, `frontend/src/styles/design-tokens.css`, `frontend/src/styles/globals.css`)**:
   - **Base & Accent Tokens**: Midnight `#080D18`, Obsidian `#0D1626`, Surface `#111E30`, Surface-Elevated `#17283C`, Electric Blue `#2563EB`, Neon Cyan `#00D9FF`, Ink Primary `#F4F8FF`, Ink Secondary `#A6B5C9`, Ink Muted `#8B9BB4`; Accents: Amber `#FFB020`, Coral `#FF6B5B`, Mint `#2DD4A0`, Violet `#8B5CF6`, Magenta `#E879F9` (Tailwind colors, gradients, and role glow shadows).
-  - **Per-Role Accent Tokens & Semantic Status**: Admin `violet`, Doctor `cyan`, Patient `mint`, Organizer `amber`, Volunteer `coral`. Semantic status tokens standardized to Mint (`good`/`checked-in`), Amber (`pending`/`busy`), Coral (`problem`/`alert`), and Cyan (`info`), applied across all 5 stakeholder portals.
-  - **Atmosphere & Primitives (`frontend/src/components/ui/`, `layout/`)**: Layered jewel-tone corner glows (`AmbientBackground`), `.glass-border-aurora` gradient borders (`GlassCard`), adjacent-stop multicolor gradient `SectionHeading` accents (`aurora`, `violet`, `mint`, `warm`), high-contrast gradient `GlowButton` (`#1D4ED8 -> #6D28D9 -> #A21CAF`), `TiltCard`, and SVG `frontend/src/app/icon.svg`.
-  - **Shared 3D Foundation (`frontend/src/components/3d/Scene3DShell.tsx`)**: Dynamic `next/dynamic({ ssr: false })` loader over `@react-three/fiber` + `@react-three/drei` (current lazy scene chunk set: `289.3 kB` gzip / `1,065.8 kB` raw; clean UI-5 baseline: `286.7 kB` / `1,057.8 kB`, an increase of `2.6 kB` gzip, within the 15 kB budget; `STATIC_ROUTES_REFERENCING_THREE_INITIAL: []`), `dpr` capped at `[1, 2]`, `shadows="percentage"` (eliminating `THREE.PCFSoftShadowMap` warnings), chamfered `FloatingGlassClinicScene` with Fresnel glass glow & exterior orbital rings, `CinematicLighting`, multi-hue `ParticleBackground`, and static CSS gradient / `CampSite2DFallback` SVG schematic for no-WebGL, low-end devices, `prefers-reduced-motion`, and mobile camp views.
-  - **Landing Earth Globe (Stage UI-1e; `frontend/src/components/3d/scenes/LandingEarthGlobe.tsx`)**: Loads `day.webp`, `bump.webp`, `specular.webp`, and optional `night.webp` lazily through the existing `Scene3DShell`; maps use SRGB for color, mipmaps, and anisotropy capped at 8. The 64x64-sphere view starts on India, auto-rotates slowly, and supports drag rotation, bounded zoom, an ambient light, one directional sun, and a cyan/violet limb glow. Reduced-motion, low-end/saveData, no-WebGL, and context-loss views retain a clean static image without pins or demo text. The expected licensed files under `frontend/public/textures/earth/` are absent in this checkout, so the 3D loader warns and uses the procedural map only as its silent texture-error fallback; the current static fallback is also procedural. No unverified external imagery was added. `docs/ASSETS.md` records the missing assets, candidate source, license status, and fallback sizes. The existing public overview only checks `/health` and returns static demo previews with `isDemoData: true`; its camp preview type has no coordinates. The landing globe therefore displays no pins or camp list until real public camp records with coordinates are available, and says “Camps appear here as they are scheduled.” Other impact-stat and camp-directory previews remain clearly labeled and unchanged. Production build: `/` is `10.4 kB` route / `190 kB` First Load JS versus the clean UI-5 baseline's `9.71 kB` / `185 kB`; the build generated 88 routes. The six-file lazy 3D chunk set increased by `2.6 kB` gzip versus the same-branch baseline.
+  - **Aurora + Community Grid Background (`frontend/src/components/layout/AmbientBackground.tsx`, `AuroraGridCanvas.tsx`)**: One shared fixed WebGL background (`next/dynamic({ ssr: false })`, `4.3 kB` gzipped / `10.9 kB` raw async chunk), rendering flowing adjacent-hue aurora curtains with film grain, vignette, and a 20-node parallax community grid.
+  - **Clean Gradients & Primitives (`frontend/src/components/ui/`)**: Display headings (`HeroSection`, `SectionHeading`, auth headings) and `.glass-border-aurora` use adjacent spectrum stops with zero muddy midpoints; primary CTAs (`GlowButton`, `Navbar`) use WCAG AA `#1D4ED8 -> #6D28D9 -> #A21CAF`.
+  - **Per-Role Accent Tokens & Semantic Status**: Admin `violet`, Doctor `cyan`, Patient `mint`, Organizer `amber`, Volunteer `coral`.
+  - **Shared 3D Foundation & Landing Earth Globe (`Scene3DShell.tsx`, `FloatingGlassClinicScene.tsx`, `LandingEarthGlobe.tsx`)**: Dynamic `next/dynamic({ ssr: false })` loader over `@react-three/fiber` + `@react-three/drei`, `dpr` capped at `[1, 2]`, `shadows="percentage"`, chamfered glass clinic, and `LandingEarthGlobe` with `frontend/public/images/globe/earth-*.webp` textures and static fallback.
   - **Camp Command Center (`frontend/src/components/command-center/`)**:
     - **Stage UI-2 (`/dashboard/admin`, `/dashboard/organizer`)**: `CommandCenterShell` (`violet` / `amber`), `ZoneRail`, `FloatingStatCard`, `DetailPanelCard`, `SegmentedBar`, `StatusToggle` (read-only unless authorized role + camp lifecycle allow mutation), and procedural isometric `CampSiteScene3D` across 5 zones.
     - **Stage UI-3 (`/dashboard/patient` & `/dashboard/patient/passes`)**: Simplified patient Command Center (`roleAccent="mint"`, `buildPatientCommandZones`) showing only the signed-in patient's registered camp, auto-selected next journey step, 3 floating stat cards, and Detail Panel. `/dashboard/patient/passes` upgrades `DigitalPassCard.tsx` with `TiltCard` flip pass, while all data-heavy subpages stay flat in `GlassCard` (`PATIENT_SUBPAGES_WITH_3D: []`).
@@ -145,4 +150,4 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 11. Recommended Next Task
-1. **Run & Fix PostgreSQL 16 Integration + Reconcile Alembic/ORM Drift** (blocking production deployment), and concurrently scope **Medicine/Supply Inventory** or **English/Kannada i18n** depending on release priority.
+1. **Run GitHub Actions CI (or local Docker PostgreSQL 16)** to verify live PostgreSQL 16 execution of `.github/workflows/ci.yml`, `0001`–`0017`, and `SCHCMS_TEST_DATABASE_URL`, then scope **Medicine/Supply Inventory** or **English/Kannada i18n** depending on release priority.

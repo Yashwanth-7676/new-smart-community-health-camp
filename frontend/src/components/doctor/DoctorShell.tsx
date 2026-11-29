@@ -91,7 +91,7 @@ export function DoctorShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-midnight text-ink-primary">
+    <div className="flex min-h-screen bg-midnight/65 text-ink-primary">
       {/* Desktop Sidebar */}
       <aside
         aria-label="Doctor Clinical Navigation"

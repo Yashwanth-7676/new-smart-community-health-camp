@@ -113,7 +113,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-midnight text-ink-primary">
+    <div className="flex min-h-screen bg-midnight/65 text-ink-primary">
       {/* Desktop Collapsible Sidebar */}
       <aside
         aria-label="Admin Navigation"

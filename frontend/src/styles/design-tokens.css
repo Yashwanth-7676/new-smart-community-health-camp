@@ -67,9 +67,9 @@
   --border-blue: rgba(37, 99, 235, 0.42);
   --border-aurora: linear-gradient(
     135deg,
-    rgba(0, 217, 255, 0.34),
-    rgba(139, 92, 246, 0.28),
-    rgba(255, 176, 32, 0.24)
+    rgba(0, 217, 255, 0.36),
+    rgba(139, 92, 246, 0.3),
+    rgba(232, 121, 249, 0.26)
   );
 
   /* Shadows & Elevation */

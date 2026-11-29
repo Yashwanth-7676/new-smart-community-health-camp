@@ -41,6 +41,7 @@ from app.services.ai_safety import (
     apply_post_output_guardrails,
     build_deflection_response,
     classify_user_safety_intent,
+    scrub_phi_for_external_llm,
     wrap_untrusted_text,
 )
 from app.services.audit_service import record_audit
@@ -516,14 +517,22 @@ async def handle_ai_chat(
             for h in reversed(hist_rows)
         ]
 
-        sys_prompt = SYSTEM_PROMPT_TEMPLATE.format(context_block=bundle.context_summary)
-        wrapped_prompt = wrap_untrusted_text("UNTRUSTED_USER_MESSAGE", cleaned_msg)
+        sys_prompt = scrub_phi_for_external_llm(
+            SYSTEM_PROMPT_TEMPLATE.format(context_block=bundle.context_summary)
+        )
+        wrapped_prompt = wrap_untrusted_text(
+            "UNTRUSTED_USER_MESSAGE",
+            scrub_phi_for_external_llm(cleaned_msg),
+        )
+        sanitized_history = [
+            (role, scrub_phi_for_external_llm(content)) for role, content in history_pairs
+        ]
 
         try:
             ai_res = await provider_client.generate(
                 system_prompt=sys_prompt,
                 user_prompt=wrapped_prompt,
-                history=history_pairs,
+                history=sanitized_history,
                 max_output_tokens=cfg.ai_max_output_tokens,
                 timeout_seconds=cfg.ai_timeout_seconds,
             )

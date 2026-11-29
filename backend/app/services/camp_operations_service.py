@@ -10,6 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.locks import get_lock_backend
 from app.models.operations import (
     Appointment,
     AppointmentStatus,
@@ -170,13 +171,9 @@ DEFAULT_CHECKLIST_SEED: tuple[tuple[ChecklistPhase, str, str], ...] = (
 )
 
 
-def get_camp_registration_lock(camp_id: UUID) -> asyncio.Lock:
-    """Return an in-process lock keyed by camp_id to serialize capacity checks."""
-    lock = _CAMP_CAPACITY_LOCKS.get(camp_id)
-    if lock is None:
-        lock = asyncio.Lock()
-        _CAMP_CAPACITY_LOCKS[camp_id] = lock
-    return lock
+def get_camp_registration_lock(camp_id: UUID):
+    """Return lock keyed by camp_id (Redis when configured, else in-process)."""
+    return get_lock_backend().acquire(f"camp:{camp_id}")
 
 
 def is_camp_registration_open(camp: HealthCamp) -> tuple[bool, str | None]:

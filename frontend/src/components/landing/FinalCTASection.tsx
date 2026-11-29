@@ -24,14 +24,14 @@ export function FinalCTASection() {
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-1/4 top-0 h-56 w-[380px] -translate-x-1/2 rounded-full bg-accent-amber/15 blur-[110px]"
+              className="pointer-events-none absolute left-1/4 top-0 h-44 w-[280px] -translate-x-1/2 rounded-full bg-neon-cyan/16 blur-[95px]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 right-1/4 h-56 w-[400px] translate-x-1/2 rounded-full bg-accent-violet/20 blur-[120px]"
+              className="pointer-events-none absolute bottom-0 right-1/4 h-44 w-[300px] translate-x-1/2 rounded-full bg-accent-magenta/16 blur-[100px]"
             />
 
-            <h2 className="text-page-title relative mx-auto max-w-2xl bg-gradient-to-r from-ink-primary via-neon-cyan to-accent-violet bg-clip-text text-transparent sm:text-4xl">
+            <h2 className="text-page-title relative mx-auto max-w-2xl bg-gradient-to-r from-ink-primary via-neon-cyan to-violet-300 bg-clip-text text-transparent sm:text-4xl">
               Better Healthcare Starts With Stronger Communities.
             </h2>
             <p className="relative mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">

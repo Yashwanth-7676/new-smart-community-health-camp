@@ -1,5 +1,7 @@
 # Smart Community Health Camp Management System (SCHCMS)
 
+[![CI](https://github.com/Yashwanth-7676/new-smart-community-health-camp/actions/workflows/ci.yml/badge.svg)](https://github.com/Yashwanth-7676/new-smart-community-health-camp/actions/workflows/ci.yml)
+
 A centralized, multi-role healthcare camp operations platform connecting Administrators, Organizers, Doctors, Volunteers, and Patients.
 
 ## Windows PowerShell Development Commands

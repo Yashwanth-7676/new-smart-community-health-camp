@@ -44,11 +44,14 @@ class Settings(BaseSettings):
     password_reset_expire_minutes: int = 30
     cookie_secure: bool = False
     field_encryption_key: str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    field_encryption_key_id: str = "k1"
+    field_encryption_previous_keys: dict[str, str] = Field(default_factory=dict)
 
     login_rate_limit_attempts: int = 8
     login_rate_limit_window_seconds: int = 60
     account_lockout_threshold: int = 5
     account_lockout_minutes: int = 15
+    redis_url: str = ""
 
     frontend_url: str = "http://localhost:3000"
     cors_origins: list[str] = ["http://localhost:3000"]
@@ -58,6 +61,8 @@ class Settings(BaseSettings):
     s3_secret_key: str = "minioadmin_change_me"
     s3_bucket_name: str = "schcms-medical-records"
     s3_region: str = "us-east-1"
+    storage_backend: Literal["local", "s3"] = "local"
+    s3_key_prefix: str = "clinical-documents"
     clinical_storage_dir: str = "private_storage/clinical_documents"
     clinical_max_document_bytes: int = 5 * 1024 * 1024
     analytics_reports_dir: str = "private_storage/analytics_reports"

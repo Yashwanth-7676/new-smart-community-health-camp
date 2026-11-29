@@ -99,7 +99,7 @@ async def register(
 ) -> RegisterResponse:
     """Register a Patient, Doctor, Organizer, or Volunteer."""
     ip = request.client.host if request.client else "unknown"
-    auth_rate_limiter.check(f"register:{ip}", limit=12, window_seconds=60)
+    await auth_rate_limiter.check_async(f"register:{ip}", limit=12, window_seconds=60)
     return await register_user(db, payload, settings, mailer, ip)
 
 
@@ -113,8 +113,14 @@ async def login(
 ) -> AuthTokenResponse:
     """Authenticate user credentials and issue access JWT + HttpOnly refresh cookie."""
     ip = request.client.host if request.client else "unknown"
-    auth_rate_limiter.check(
-        f"login:{ip}:{payload.email.strip().lower()}",
+    normalized_email = payload.email.strip().lower()
+    await auth_rate_limiter.check_async(
+        f"login:ip:{ip}",
+        limit=settings.login_rate_limit_attempts * 2,
+        window_seconds=settings.login_rate_limit_window_seconds,
+    )
+    await auth_rate_limiter.check_async(
+        f"login:acct:{normalized_email}",
         limit=settings.login_rate_limit_attempts,
         window_seconds=settings.login_rate_limit_window_seconds,
     )
@@ -201,7 +207,7 @@ async def resend_verification(
 ) -> MessageResponse:
     """Resend verification email (rate-limited, non-enumerating response)."""
     ip = request.client.host if request.client else "unknown"
-    auth_rate_limiter.check(f"resend:{ip}", limit=5, window_seconds=60)
+    await auth_rate_limiter.check_async(f"resend:{ip}", limit=5, window_seconds=60)
     await resend_verification_email(db, payload.email, settings, mailer)
     return MessageResponse(
         message="If an unverified account exists for this email, a verification link was sent."
@@ -218,7 +224,7 @@ async def forgot_password(
 ) -> MessageResponse:
     """Initiate password recovery (rate-limited, non-enumerating response)."""
     ip = request.client.host if request.client else "unknown"
-    auth_rate_limiter.check(f"forgot:{ip}", limit=5, window_seconds=60)
+    await auth_rate_limiter.check_async(f"forgot:{ip}", limit=5, window_seconds=60)
     await request_password_reset(db, payload.email, settings, mailer, ip)
     return MessageResponse(
         message="If an account with that email exists, a password reset link has been sent."

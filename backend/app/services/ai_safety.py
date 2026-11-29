@@ -174,3 +174,18 @@ def build_deflection_response(flag: AISafetyFlag) -> str:
             "- Help you find an upcoming health camp or appointment slot."
         )
     return EMERGENCY_RESPONSE_TEXT
+
+
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\d\s\-()]{7,}\d)(?!\d)")
+_PATIENT_CODE_RE = re.compile(r"\b(?:SCH|DEV)-(?:PAT|REG)-[A-Z0-9-]+\b", re.IGNORECASE)
+_SSN_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+
+
+def scrub_phi_for_external_llm(text: str) -> str:
+    """Redact direct PII/PHI tokens before transmitting text to external AI providers."""
+    cleaned = _EMAIL_RE.sub("[REDACTED_EMAIL]", text)
+    cleaned = _PATIENT_CODE_RE.sub("[REDACTED_CODE]", cleaned)
+    cleaned = _SSN_RE.sub("[REDACTED_ID]", cleaned)
+    cleaned = _PHONE_RE.sub("[REDACTED_PHONE]", cleaned)
+    return cleaned

@@ -84,48 +84,104 @@ def decode_access_token(token: str) -> dict[str, Any]:
     return payload
 
 
-def _get_aes_key() -> bytes:
-    """Decode and validate the 32-byte AES-256-GCM field encryption key."""
-    raw = get_settings().field_encryption_key
+_ENC_HEADER_PREFIX = b"ENC1:"
+
+
+def _decode_aes_key(raw: str) -> bytes:
+    """Decode and validate a 32-byte URL-safe Base64 AES-256-GCM key."""
     key = base64.urlsafe_b64decode(raw.encode("utf-8"))
     if len(key) != 32:
-        raise ValueError("SCHCMS_FIELD_ENCRYPTION_KEY must decode to 32 bytes.")
+        raise ValueError("AES-256-GCM encryption key must decode to 32 bytes.")
     return key
 
 
+def _get_aes_keyring() -> tuple[str, bytes, dict[str, bytes]]:
+    """Return active key_id, active 32-byte key, and all configured key_id->key entries."""
+    settings = get_settings()
+    key_id = settings.field_encryption_key_id.strip()
+    if not key_id or ":" in key_id:
+        raise ValueError("SCHCMS_FIELD_ENCRYPTION_KEY_ID must be non-empty without ':'.")
+    active_key = _decode_aes_key(settings.field_encryption_key)
+    keyring: dict[str, bytes] = {key_id: active_key}
+    for prev_id, prev_raw in settings.field_encryption_previous_keys.items():
+        clean_id = prev_id.strip()
+        if clean_id and clean_id not in keyring:
+            keyring[clean_id] = _decode_aes_key(prev_raw)
+    return key_id, active_key, keyring
+
+
+def _get_aes_key() -> bytes:
+    """Decode and validate the active 32-byte AES-256-GCM field encryption key."""
+    _, active_key, _ = _get_aes_keyring()
+    return active_key
+
+
+def get_ciphertext_key_id(blob: bytes | None) -> str | None:
+    """Return the versioned key_id embedded in `blob`, or None for legacy blobs."""
+    if not blob or not blob.startswith(_ENC_HEADER_PREFIX):
+        return None
+    rest = blob[len(_ENC_HEADER_PREFIX) :]
+    sep_idx = rest.find(b":")
+    if sep_idx <= 0:
+        return None
+    return rest[:sep_idx].decode("ascii", errors="ignore")
+
+
+def needs_reencryption(blob: bytes | None) -> bool:
+    """Return True when `blob` is non-empty and not encrypted with the active key_id."""
+    if not blob:
+        return False
+    active_key_id, _, _ = _get_aes_keyring()
+    return get_ciphertext_key_id(blob) != active_key_id
+
+
 def encrypt_field(plaintext: str | None) -> bytes | None:
-    """Encrypt a sensitive string field using AES-256-GCM with a random 96-bit nonce."""
+    """Encrypt a sensitive string field using AES-256-GCM with a key-versioned envelope."""
     if plaintext is None or plaintext == "":
         return None
-    nonce = os.urandom(12)
-    aesgcm = AESGCM(_get_aes_key())
-    ciphertext = aesgcm.encrypt(nonce, plaintext.encode("utf-8"), None)
-    return nonce + ciphertext
+    return encrypt_bytes(plaintext.encode("utf-8"))
 
 
 def decrypt_field(blob: bytes | None) -> str | None:
-    """Decrypt an AES-256-GCM encrypted field."""
+    """Decrypt a key-versioned or legacy AES-256-GCM encrypted field."""
     if not blob:
         return None
-    nonce, ciphertext = blob[:12], blob[12:]
-    aesgcm = AESGCM(_get_aes_key())
-    plaintext = aesgcm.decrypt(nonce, ciphertext, None)
-    return plaintext.decode("utf-8")
+    return decrypt_bytes(blob).decode("utf-8")
 
 
 def encrypt_bytes(raw: bytes) -> bytes:
-    """Encrypt arbitrary document bytes using AES-256-GCM with a random 96-bit nonce."""
+    """Encrypt arbitrary document bytes with key-versioned `ENC1:<key_id>:<nonce><ct>`."""
+    key_id, active_key, _ = _get_aes_keyring()
     nonce = os.urandom(12)
-    aesgcm = AESGCM(_get_aes_key())
+    aesgcm = AESGCM(active_key)
     ciphertext = aesgcm.encrypt(nonce, raw, None)
-    return nonce + ciphertext
+    return _ENC_HEADER_PREFIX + key_id.encode("ascii") + b":" + nonce + ciphertext
 
 
 def decrypt_bytes(blob: bytes) -> bytes:
-    """Decrypt AES-256-GCM encrypted document bytes."""
+    """Decrypt key-versioned (`ENC1:<key_id>:...`) or legacy AES-256-GCM document bytes."""
+    _, _, keyring = _get_aes_keyring()
+    if blob.startswith(_ENC_HEADER_PREFIX):
+        rest = blob[len(_ENC_HEADER_PREFIX) :]
+        sep_idx = rest.find(b":")
+        if sep_idx > 0:
+            key_id = rest[:sep_idx].decode("ascii", errors="ignore")
+            payload = rest[sep_idx + 1 :]
+            key = keyring.get(key_id)
+            if key is None:
+                raise ValueError(f"Unknown encryption key_id: {key_id}")
+            nonce, ciphertext = payload[:12], payload[12:]
+            return AESGCM(key).decrypt(nonce, ciphertext, None)
+
     nonce, ciphertext = blob[:12], blob[12:]
-    aesgcm = AESGCM(_get_aes_key())
-    return aesgcm.decrypt(nonce, ciphertext, None)
+    last_exc: Exception | None = None
+    for candidate_key in keyring.values():
+        try:
+            return AESGCM(candidate_key).decrypt(nonce, ciphertext, None)
+        except Exception as exc:
+            last_exc = exc
+    assert last_exc is not None
+    raise last_exc
 
 
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
