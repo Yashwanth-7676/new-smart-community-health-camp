@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: pulsecamp-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: SCHCMS_APP_ENV
+        value: production
+      - key: SCHCMS_DEBUG
+        value: "false"
+      - key: SCHCMS_COOKIE_SECURE
+        value: "true"
+      - key: SCHCMS_STORAGE_BACKEND
+        value: s3
+      - key: SCHCMS_AI_PROVIDER
+        value: mock
+      - key: SCHCMS_DATABASE_URL
+        sync: false
+      - key: SCHCMS_JWT_SECRET_KEY
+        generateValue: true
+      - key: SCHCMS_FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: SCHCMS_FIELD_ENCRYPTION_KEY_ID
+        value: k1
+      - key: SCHCMS_FRONTEND_URL
+        sync: false
+      - key: SCHCMS_CORS_ORIGINS
+        sync: false
+      - key: SCHCMS_S3_ENDPOINT_URL
+        sync: false
+      - key: SCHCMS_S3_BUCKET_NAME
+        sync: false
+      - key: SCHCMS_S3_ACCESS_KEY
+        sync: false
+      - key: SCHCMS_S3_SECRET_KEY
+        sync: false
+      - key: SCHCMS_S3_REGION
+        value: auto
+      - key: SCHCMS_REDIS_URL
+        sync: false

@@ -302,3 +302,20 @@ async def test_key_versioning_batch_rotation_and_phi_scrubbing(
     assert "SCH-PAT-1234AB" not in scrubbed
     assert "123-45-6789" not in scrubbed
     get_settings.cache_clear()
+
+
+def test_asyncpg_ssl_url_normalization() -> None:
+    """Verify Neon/Supabase `?sslmode=require` URLs normalize cleanly for asyncpg."""
+    from app.db.session import normalize_asyncpg_url_and_connect_args
+
+    url, connect_args = normalize_asyncpg_url_and_connect_args(
+        "postgresql://user:pass@ep-cool.neon.tech/schcms?sslmode=require&channel_binding=require"
+    )
+    assert url == "postgresql+asyncpg://user:pass@ep-cool.neon.tech/schcms"
+    assert "ssl" in connect_args
+
+    sqlite_url, sqlite_args = normalize_asyncpg_url_and_connect_args(
+        "sqlite+aiosqlite:///./schcms_local.db"
+    )
+    assert sqlite_url == "sqlite+aiosqlite:///./schcms_local.db"
+    assert sqlite_args == {}
