@@ -103,7 +103,7 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 8. Confirmed Defects, Technical Debt & Security Risks
-1. **PostgreSQL Live Server UNVERIFIED + Migration Drift Reconciled (`0016`)**: `alembic upgrade head` (`0001`–`0016`) passes from an empty SQLite database and compiles cleanly via PostgreSQL offline DDL (`--sql`, 371 statements), with `0016_reconcile_fk_and_index_drift.py` reconciling the 6 missing foreign keys and 18 missing ORM indexes found in the audit. Live `docker compose up -d` and live PostgreSQL 16 execution remain **UNVERIFIED** on the build host (Docker Desktop and PostgreSQL are not installed locally).
+1. **PostgreSQL Live Server UNVERIFIED + Migration Drift Reconciled (`0016` & `0017`)**: `alembic upgrade head` (`0001`–`0017`) passes from an empty SQLite database (`test_alembic_upgrade_head_empty_db_no_drift`) and compiles cleanly via PostgreSQL offline DDL (`--sql`). `0016` reconciled 6 missing FKs and 18 missing ORM indexes, and `0017_reconcile_timestamp_server_defaults.py` reconciled `server_default=sa.func.now()` on `created_at` and `updated_at` across 10 tables from `0010`–`0012` uncovered by running pytest via Alembic instead of `Base.metadata.create_all`. Live `docker compose up -d` and live PostgreSQL 16 execution (`SCHCMS_TEST_DATABASE_URL=postgresql+asyncpg://...`) remain **UNVERIFIED** on the build host (Docker Desktop and PostgreSQL 16 are not installed locally).
 2. **S3/MinIO Unused vs Ephemeral Disk Risk (`clinical_service.py`)**: Configured in `config.py` & `docker-compose.yml` but clinical `.enc` files save to local `private_storage/` only.
 3. **Public Pages Serve Static Demo Data (`public.service.ts`)**: `/` and `/camps` do not show live camps created by organizers/admins.
 4. **Missing Inventory & English/Kannada i18n**: Explicitly requested capabilities absent from codebase.
@@ -115,20 +115,26 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 9. Test & Build Status (Updated Stage OPS-1 on `ops/local-setup`)
+## 9. Test & Build Status (Updated Stage OPS-2a on `ops/ci-postgres`)
 | Command | Result | Details |
 | :--- | :--- | :--- |
 | `.\backend\.venv\Scripts\ruff.exe check backend` | **PASSED** (`exit 0`) | `All checks passed!` |
-| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -q` | **PASSED** (`exit 0`) | `38 passed in 93.26s` (SQLite async test DB; live PostgreSQL **UNVERIFIED**) |
-| `backend\scripts\seed_dev.py` + 5-role `/api/auth/login` | **PASSED** (`exit 0`) | Clean SQLite DB (`0001`–`0016`), `staging`/`production` refusal verified, 5/5 roles HTTP 200 |
-| `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 13 passed (13)`, `Tests 38 passed (38)` (mocked services) |
-| `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
+| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -v` | **PASSED** (`exit 0`) | `41 passed in 117.95s` on Alembic-migrated SQLite (`0001`–`0017`, `PRAGMA foreign_keys=ON`); live PostgreSQL 16 run **UNVERIFIED** locally |
+| PostgreSQL 16 Offline DDL (`alembic upgrade head --sql`) | **PASSED** (`exit 0`) | `0001`–`0017` generated cleanly under `PostgresqlImpl` |
+| `npm --prefix frontend run format:check` | **PASSED** (`exit 0`) | `All matched files use Prettier code style!` |
 | `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors, 1 pre-existing warning (`PatientSchedulingWorkspace.tsx:15`) |
-| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Next.js `15.5.29` compiled `88` routes cleanly (`UI-1d` + `OPS-1`) |
+| `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
+| `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 13 passed (13)`, `Tests 38 passed (38)` (mocked services) |
+| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Next.js `15.5.29` compiled `88` routes cleanly |
 
 ---
 
-## 10. Environment Requirements & Design System (Updated Stage OPS-1)
+## 10. Environment Requirements & Design System (Updated Stage OPS-2a)
+- **PostgreSQL Verification & CI Pipeline (`Stage OPS-2a`)**:
+  - `backend/tests/conftest.py` replaces prior `sqlite+aiosqlite:///:memory:` + `Base.metadata.create_all` fixtures with session-scoped `alembic upgrade head` schema initialization supporting SQLite (default, copied per test with `PRAGMA foreign_keys=ON`) or PostgreSQL via `SCHCMS_TEST_DATABASE_URL` (`postgresql+asyncpg://...`, truncating tables between tests).
+  - `backend/tests/test_migrations_and_postgres.py` adds `test_alembic_upgrade_head_empty_db_no_drift`, `test_concurrent_camp_capacity_row_locking_race` (bypasses Python lock on PostgreSQL to exercise `SELECT ... FOR UPDATE OF health_camps`), and `test_concurrent_slot_booking_db_uniqueness_race` (bypasses Python lock on PostgreSQL to exercise `UNIQUE(active_slot_key)`).
+  - `.github/workflows/ci.yml` runs on `push` and `pull_request` with a `postgres:16-alpine` service container, ephemeral throwaway test secrets generated inside the job (`backend`: `ruff`, `alembic upgrade head`, `pytest`; `frontend`: `format:check`, `lint`, `typecheck`, `test`, `build`).
+  - `backend/alembic/versions/0017_reconcile_timestamp_server_defaults.py` adds missing `server_default=sa.func.now()` on `created_at` and `updated_at` across 10 tables (`0010`–`0012`).
 - **Env Templates & Local Runbook (`RUN_LOCAL.md`)**: Committed `backend/.env.example`, `frontend/.env.example`, `backend/scripts/generate_secrets.py` (JWT secret + 32-byte URL-safe Base64 AES-256-GCM key), `backend/scripts/seed_dev.py` (5 fictional dev accounts across all roles + 1 sample camp, blocked in `staging`/`production`), `0016_reconcile_fk_and_index_drift.py`, and Windows PowerShell guide `RUN_LOCAL.md`.
 - **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
 - **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`.
@@ -146,4 +152,4 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 11. Recommended Next Task
-1. **Run & Fix PostgreSQL 16 Integration + Reconcile Alembic/ORM Drift** (blocking production deployment), and concurrently scope **Medicine/Supply Inventory** or **English/Kannada i18n** depending on release priority.
+1. **Run GitHub Actions CI (or local Docker PostgreSQL 16)** to verify live PostgreSQL 16 execution of `.github/workflows/ci.yml`, `0001`–`0017`, and `SCHCMS_TEST_DATABASE_URL`, then scope **Medicine/Supply Inventory** or **English/Kannada i18n** depending on release priority.
