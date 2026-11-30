@@ -118,11 +118,12 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ## 9. Test & Build Status (Stage TEST-1 on `test/e2e`)
 | Command | Result | Details |
 | :--- | :--- | :--- |
-| `npm --prefix frontend run test:e2e` | **16 passed, 3 failed** (`4.3m`) | All 13 functional E2E tests passed (`auth-rbac.spec.ts` 7, `workflows.spec.ts` 5, `z-rate-limit.spec.ts` 1) against seeded SQLite + Next.js dev server; `a11y.spec.ts` had 3 passes (`ORGANIZER`, `VOLUNTEER`, `PATIENT`) and 3 failures (`/`, `/dashboard/admin`, `/dashboard/doctor`) due to real `axe-core` violations (`aria-prohibited-attr` in `Toast.tsx:62-66`, `color-contrast` in `Footer.tsx:82`). |
+| `npm --prefix frontend run test:e2e` | **19 passed, 0 failed** ✅ | All 19 E2E tests pass: `auth-rbac.spec.ts` 7, `workflows.spec.ts` 5, `z-rate-limit.spec.ts` 1, `a11y.spec.ts` 6 (all accessibility violations fixed). Chromium headless, 1 worker, SQLite E2E DB. |
 | `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors; pre-existing unused `RefreshCw` warning in `PatientSchedulingWorkspace.tsx:15` |
 | `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
 | `ruff check backend` (prior Stage NOTIFY-1) | **PASSED** (`exit 0`) | Carried from `feature/sms-notifications`; backend app code unchanged in `test/e2e` |
-| GitHub Actions `e2e` job | **UNVERIFIED** | `.github/workflows/ci.yml` updated with `e2e` job + failure artifact upload; branch `test/e2e` is local/unpushed. |
+| GitHub Actions `e2e` job (SQLite) | **UNVERIFIED** | `.github/workflows/ci.yml` updated with `e2e` job + failure artifact upload; branch `test/e2e` is local/unpushed. |
+| GitHub Actions `e2e-postgres` job | **UNVERIFIED** | `.github/workflows/ci.yml` updated with `e2e-postgres` job (PostgreSQL 16 + Redis 7 service containers); branch `test/e2e` is local/unpushed. |
 
 ---
 
@@ -154,4 +155,4 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 11. Recommended Next Task
-1. **Fix the two real `axe-core` accessibility issues** reported in [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) (`Toast.tsx:62-66` `aria-prohibited-attr` and `Footer.tsx:82` `color-contrast`), then push `test/e2e` to verify the GitHub Actions `e2e` job on Ubuntu + PostgreSQL 16.
+1. **Push `test/e2e`** to GitHub to verify the `e2e` (SQLite) and `e2e-postgres` (PostgreSQL 16 + Redis 7) CI jobs pass on Ubuntu. All 19 E2E tests pass locally; the PostgreSQL E2E job is defined but UNVERIFIED until the branch is pushed.

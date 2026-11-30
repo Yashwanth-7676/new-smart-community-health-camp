@@ -79,7 +79,7 @@ export function Footer() {
 
           {/* Contact & Governance */}
           <div className="space-y-4">
-            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-violet">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-violet-400">
               Contact &amp; Governance
             </h3>
             <p className="text-sm leading-relaxed text-ink-secondary">
