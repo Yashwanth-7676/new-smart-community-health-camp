@@ -115,23 +115,18 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 9. Test & Build Status (Stage NOTIFY-1 on `feature/sms-notifications`)
+## 9. Test & Build Status (Stage TEST-1 on `test/e2e`)
 | Command | Result | Details |
 | :--- | :--- | :--- |
-| `ruff check backend` | **PASSED** (`exit 0`) | `All checks passed!` |
-| `pytest backend\tests -q` (SQLite fixtures) | **PASSED** (`exit 0`) | `61 passed, 2 skipped` |
-| `pytest backend\tests\test_sms_worker.py::test_postgres_workers_do_not_send_the_same_delivery_twice -q` | **PASSED** (`exit 0`) | `1 passed` against local PostgreSQL 16, isolated `schcms_sms_worker_test` database |
-| `pytest backend\tests -q` (PostgreSQL 16) | **FAILED** (`exit 1`) | `20 failed, 42 passed, 1 skipped`; existing suite defects include encrypted QR `bytes` stored against `TEXT`, migration/model unique-index drift, and SQLite-only health assertion. SMS concurrency case passes separately. |
-| `npm --prefix frontend run format:check` | **PASSED** (`exit 0`) | All matched files use Prettier code style |
+| `npm --prefix frontend run test:e2e` | **16 passed, 3 failed** (`4.3m`) | All 13 functional E2E tests passed (`auth-rbac.spec.ts` 7, `workflows.spec.ts` 5, `z-rate-limit.spec.ts` 1) against seeded SQLite + Next.js dev server; `a11y.spec.ts` had 3 passes (`ORGANIZER`, `VOLUNTEER`, `PATIENT`) and 3 failures (`/`, `/dashboard/admin`, `/dashboard/doctor`) due to real `axe-core` violations (`aria-prohibited-attr` in `Toast.tsx:62-66`, `color-contrast` in `Footer.tsx:82`). |
 | `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors; pre-existing unused `RefreshCw` warning in `PatientSchedulingWorkspace.tsx:15` |
 | `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
-| `npm --prefix frontend run test -- --maxWorkers=1` | **PASSED** (`exit 0`) | `16` test files, `44` tests passed |
-| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Production build succeeded; `/dashboard/patient/notifications` first-load JS `179 kB`, `/dashboard/admin/notifications` `180 kB` |
-| GitHub Actions for this branch | **UNVERIFIED** | Branch is local/unpushed; `.github/workflows/ci.yml` now includes `feature/**` pushes and PostgreSQL concurrency test runs in the full test job. |
+| `ruff check backend` (prior Stage NOTIFY-1) | **PASSED** (`exit 0`) | Carried from `feature/sms-notifications`; backend app code unchanged in `test/e2e` |
+| GitHub Actions `e2e` job | **UNVERIFIED** | `.github/workflows/ci.yml` updated with `e2e` job + failure artifact upload; branch `test/e2e` is local/unpushed. |
 
 ---
 
-## 10. Environment Requirements & Design System (NOTIFY-1 on `feature/sms-notifications`)
+## 10. Environment Requirements & Design System (TEST-1 on `test/e2e`)
 - **Security & Reliability Hardening (`Stage OPS-2b`)**:
   - **Pluggable Storage (`backend/app/services/storage_service.py`, `backend/scripts/migrate_clinical_storage.py`)**: `DocumentStorageBackend` with `LocalDiskStorageAdapter` (`SCHCMS_STORAGE_BACKEND=local`) and SigV4 `S3CompatibleStorageAdapter` (`SCHCMS_STORAGE_BACKEND=s3` for MinIO/S3/R2), preserving AES-256-GCM encryption, RBAC, and `DocumentAccessAudit`; upload validation rejects executables (`MZ`, `\x7fELF`, `#!`), polyglots (`<?xml`, `<?php`, `<svg`, `<script`), MIME mismatches, and oversized files (`413`).
   - **Redis Multi-Worker Backends (`backend/app/core/rate_limit.py`, `backend/app/core/locks.py`, `backend/app/services/realtime_service.py`)**: Redis sorted-set sliding-window rate limiter, `SET NX PX` + Lua distributed locks, and Redis Pub/Sub SSE broker selected via `SCHCMS_REDIS_URL` (keeping in-memory versions for tests/dev and PostgreSQL row locks/constraints as source of truth). `.github/workflows/ci.yml` includes `redis:7-alpine` + `postgres:16-alpine`.
@@ -159,4 +154,4 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 11. Recommended Next Task
-1. **Run GitHub Actions CI (or local Docker PostgreSQL 16)** to verify live PostgreSQL 16 execution of `.github/workflows/ci.yml`, `0001`–`0017`, and `SCHCMS_TEST_DATABASE_URL`, then scope **Medicine/Supply Inventory** or **English/Kannada i18n** depending on release priority.
+1. **Fix the two real `axe-core` accessibility issues** reported in [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) (`Toast.tsx:62-66` `aria-prohibited-attr` and `Footer.tsx:82` `color-contrast`), then push `test/e2e` to verify the GitHub Actions `e2e` job on Ubuntu + PostgreSQL 16.

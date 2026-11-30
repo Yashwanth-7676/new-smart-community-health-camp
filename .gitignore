@@ -39,3 +39,6 @@ Thumbs.db
 
 # TypeScript build cache
 *.tsbuildinfo
+frontend/playwright-report/
+frontend/test-results/
+
