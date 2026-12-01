@@ -569,3 +569,71 @@ async def test_advanced_analytics_permissions_accuracy_exports_and_insights(
             app.dependency_overrides[get_settings] = orig_get_settings
         else:
             app.dependency_overrides.pop(get_settings, None)
+
+
+async def test_patient_city_distribution_groups_null_as_unspecified(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    """Verify PostgreSQL-safe GROUP BY coalesces NULL patient cities to 'Unspecified'."""
+    from app.models.user import PatientProfile
+
+    admin = User(
+        email="adm.city.reg@example.com",
+        password_hash=hash_password("AdminCity!234"),
+        full_name="City Analytics Admin",
+        role=UserRole.ADMIN,
+        account_status=AccountStatus.ACTIVE,
+        is_email_verified=True,
+        privacy_consent_at=datetime.now(UTC),
+    )
+    db_session.add(admin)
+    null_users = [
+        User(
+            email=f"pat.nullcity.{idx}@example.com",
+            password_hash=hash_password("PatCity!234"),
+            full_name=f"Null City Patient {idx}",
+            role=UserRole.PATIENT,
+            account_status=AccountStatus.ACTIVE,
+            is_email_verified=True,
+            privacy_consent_at=datetime.now(UTC),
+        )
+        for idx in range(5)
+    ]
+    named_users = [
+        User(
+            email=f"pat.namedcity.{idx}@example.com",
+            password_hash=hash_password("PatCity!234"),
+            full_name=f"Named City Patient {idx}",
+            role=UserRole.PATIENT,
+            account_status=AccountStatus.ACTIVE,
+            is_email_verified=True,
+            privacy_consent_at=datetime.now(UTC),
+        )
+        for idx in range(5)
+    ]
+    db_session.add_all(null_users + named_users)
+    await db_session.flush()
+    db_session.add_all(
+        [
+            PatientProfile(user_id=u.id, patient_code=f"PAT-NULL-{idx}", city=None)
+            for idx, u in enumerate(null_users)
+        ]
+        + [
+            PatientProfile(user_id=u.id, patient_code=f"PAT-MYS-{idx}", city="Mysuru")
+            for idx, u in enumerate(named_users)
+        ]
+    )
+    await db_session.commit()
+
+    adm_token = await _login(client, "adm.city.reg@example.com", "AdminCity!234")
+    resp = await client.get(
+        "/api/admin/analytics/patients",
+        headers={"Authorization": f"Bearer {adm_token}"},
+    )
+    assert resp.status_code == 200, resp.text
+    cities = {
+        item["label"]: item["count"] for item in resp.json()["city_cohort_distribution"]
+    }
+    assert cities.get("Unspecified", 0) >= 5
+    assert cities.get("Mysuru", 0) >= 5

@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, case, desc, func, or_, select
+from sqlalchemy import and_, case, desc, func, literal_column, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.medical_record import (
@@ -704,11 +704,10 @@ async def get_patient_analytics(
             )
         ).scalar_one()
 
+        city_expr = func.coalesce(PatientProfile.city, literal_column("'Unspecified'"))
         city_rows = (
             await db.execute(
-                select(
-                    func.coalesce(PatientProfile.city, "Unspecified"), func.count(PatientProfile.id)
-                ).group_by(func.coalesce(PatientProfile.city, "Unspecified"))
+                select(city_expr, func.count(PatientProfile.id)).group_by(city_expr)
             )
         ).all()
     else:
