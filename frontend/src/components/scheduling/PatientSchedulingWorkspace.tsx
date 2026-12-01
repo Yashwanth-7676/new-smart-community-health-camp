@@ -12,7 +12,6 @@ import {
   History,
   MapPin,
   Plus,
-  RefreshCw,
   Sparkles,
   Stethoscope,
   Trash2,
