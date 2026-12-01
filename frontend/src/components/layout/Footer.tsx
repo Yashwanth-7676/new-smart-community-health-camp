@@ -108,7 +108,7 @@ export function Footer() {
           </section>
 
           <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-5 backdrop-blur-xl transition-colors duration-300 hover:border-accent-violet/25 sm:p-6">
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent-violet">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">
               Developer &amp; Contact
             </h2>
             <p className="mt-5 text-xs font-medium uppercase tracking-[0.12em] text-ink-muted">

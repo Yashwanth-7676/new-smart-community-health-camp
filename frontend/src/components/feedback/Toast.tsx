@@ -60,6 +60,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ pushToast }}>
       {children}
       <div
+        role="status"
         aria-live="polite"
         aria-label="Notifications"
         className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"

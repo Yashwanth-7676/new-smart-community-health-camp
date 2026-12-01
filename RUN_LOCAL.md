@@ -118,7 +118,7 @@ Push-Location backend
 Pop-Location
 ```
 
-You should see `0001_auth_rbac_schema` through `0018_sms_delivery_phone_verification` applied cleanly.
+You should see `0001_auth_rbac_schema` through `0019_sms_delivery_phone_verification` applied cleanly.
 
 ---
 
