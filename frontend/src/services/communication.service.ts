@@ -117,10 +117,41 @@ export async function publishCampAnnouncement(
   });
 }
 
-export async function fetchNotificationDeliveries(): Promise<NotificationDeliveryItem[]> {
-  return apiRequest<NotificationDeliveryItem[]>("/notifications/deliveries", {
+export async function fetchNotificationDeliveries(
+  params: {
+    status?: string;
+    template_key?: string;
+    date_from?: string;
+    date_to?: string;
+  } = {}
+): Promise<NotificationDeliveryItem[]> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set("status", params.status);
+  if (params.template_key) qs.set("template_key", params.template_key);
+  if (params.date_from) qs.set("date_from", params.date_from);
+  if (params.date_to) qs.set("date_to", params.date_to);
+  const suffix = qs.size > 0 ? `?${qs.toString()}` : "";
+  return apiRequest<NotificationDeliveryItem[]>(`/notifications/deliveries${suffix}`, {
     cache: "no-store",
   });
+}
+
+export async function requestSmsPhoneVerification(): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>("/notifications/sms/phone-verification", {
+    method: "POST",
+  });
+}
+
+export async function confirmSmsPhoneVerification(
+  code: string
+): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>(
+    "/notifications/sms/phone-verification/confirm",
+    {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }
+  );
 }
 
 export async function retryNotificationDelivery(

@@ -15,6 +15,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -684,6 +685,12 @@ class NotificationPreference(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     email_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     push_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    sms_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    sms_reminders_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
     quiet_hours_start: Mapped[str | None] = mapped_column(String(5), nullable=True)
     quiet_hours_end: Mapped[str | None] = mapped_column(String(5), nullable=True)
 
@@ -769,6 +776,11 @@ class NotificationDelivery(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         nullable=True,
     )
+    scheduled_job_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("scheduled_reminder_jobs.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=True,
+    )
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
@@ -779,6 +791,10 @@ class NotificationDelivery(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
     )
     event_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    template_key: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    provider_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    provider_response_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    masked_recipient: Mapped[str | None] = mapped_column(String(32), nullable=True)
     status: Mapped[DeliveryStatus] = mapped_column(
         Enum(DeliveryStatus, name="delivery_status_enum"),
         default=DeliveryStatus.PENDING,
@@ -789,11 +805,18 @@ class NotificationDelivery(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_attempt_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    next_attempt_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), index=True, nullable=True
+    )
     delivered_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     failure_category: Mapped[str | None] = mapped_column(String(80), nullable=True)
     failure_detail: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    dead_lettered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    scheduled_job: Mapped["ScheduledReminderJob | None"] = relationship()
 
 
 class ScheduledReminderJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -820,6 +843,11 @@ class ScheduledReminderJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         nullable=True,
     )
+    camp_registration_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("camp_registrations.id", ondelete="CASCADE"),
+        index=True,
+        nullable=True,
+    )
     scheduled_for: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), index=True, nullable=False
     )
@@ -833,6 +861,20 @@ class ScheduledReminderJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_error: Mapped[str | None] = mapped_column(String(255), nullable=True)
     processed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+
+
+class SmsRateLimitBucket(Base):
+    """Database-backed token buckets shared by all SMS worker processes."""
+
+    __tablename__ = "sms_rate_limit_buckets"
+
+    bucket_key: Mapped[str] = mapped_column(String(180), primary_key=True)
+    token_balance: Mapped[float] = mapped_column(Float, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )
 
 

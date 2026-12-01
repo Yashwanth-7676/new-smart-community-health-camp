@@ -57,6 +57,10 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     phone_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    phone_lookup_hash: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    phone_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, name="user_role_enum"),
         nullable=False,

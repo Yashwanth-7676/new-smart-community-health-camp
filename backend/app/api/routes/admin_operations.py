@@ -52,6 +52,7 @@ from app.services.notification_service import (
     mark_notification_read,
     notify_admins,
 )
+from app.services.sms_service import enqueue_camp_schedule_change
 
 router = APIRouter(
     prefix="/admin",
@@ -408,6 +409,9 @@ async def update_camp(
     if camp is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Camp not found.")
 
+    original_start = camp.start_datetime
+    original_location_id = camp.location_id
+    original_status = camp.status
     if payload.title is not None:
         camp.title = payload.title.strip()
     if payload.description is not None:
@@ -429,6 +433,14 @@ async def update_camp(
         camp.max_capacity = payload.max_capacity
     if payload.status is not None:
         camp.status = payload.status
+
+    if camp.status == CampStatus.CANCELLED and original_status != CampStatus.CANCELLED:
+        await enqueue_camp_schedule_change(db, camp=camp, cancelled=True)
+    elif (
+        camp.start_datetime != original_start
+        or camp.location_id != original_location_id
+    ):
+        await enqueue_camp_schedule_change(db, camp=camp)
 
     await record_audit(
         db,

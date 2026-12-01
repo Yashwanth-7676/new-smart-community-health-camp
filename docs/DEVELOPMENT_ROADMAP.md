@@ -18,6 +18,7 @@
 | **Redis Multi-Worker Coordination (`OPS-2b`)** | `core/rate_limit.py`, `core/locks.py`, `realtime_service.py` (Redis + in-memory interfaces) & CI `redis:7-alpine` |
 | **Clinician Prescriptions & Safety Printing** | `backend/app/services/prescription_service.py`, `PrescriptionPrintDocument.tsx`; verified by `test_advanced_prescriptions.py` & `prescriptions.test.tsx` |
 | **Centralized Notifications & SSE Inbox** | `backend/app/api/routes/notifications.py`, `services/communication_service.py`, `NotificationCenterWorkspace.tsx`; verified by `test_advanced_notifications.py` & `notifications.test.tsx` |
+| **SMS Registrations, Reminders & Worker (`NOTIFY-1`)** | Console/MSG91 provider interface, fixed DLT-keyed templates, encrypted-phone send-time decryption, opt-in/phone verification, idempotent scheduling, `SKIP LOCKED` worker with retry/backoff/dead-letter and rate limiting; verified by `test_sms_provider.py`, `test_sms_worker.py` (PostgreSQL concurrency case runs only on PostgreSQL) |
 | **Safety-Guarded AI Healthcare Assistant** | `backend/app/api/routes/ai_assistant.py`, `services/ai_safety.py`, `AIAssistantWorkspace.tsx`; verified by `test_ai_assistant.py` & `ai-assistant.test.tsx` |
 | **Operational Analytics & CSV/XLSX/PDF Reports** | `backend/app/api/routes/analytics.py`, `services/analytics_service.py`, `report_export_service.py`, `AnalyticsCommandCenter.tsx`; verified by `test_analytics_reporting.py` & `analytics.test.tsx` |
 | **Frontend Accessibility & Error Boundaries** | `SiteChrome.tsx`, `Dialog.tsx`, `Tabs.tsx`, `design-tokens.css`, `*error.tsx`; verified by `audit-a11y.test.tsx` & `next build` |
@@ -29,9 +30,9 @@
 | :--- | :--- | :--- |
 | **Public Landing & Camp Directory (`/`, `/camps`)** | Health status check (`/api/health`), responsive 3D/filter UI | Uses static `DEMO_CAMP_PREVIEWS` & `"Pending Live DB"` (`frontend/src/services/public.service.ts`, `ImpactStatsSection.tsx`) — needs public read-only API |
 | **Encrypted Document Storage** | AES-256-GCM key-versioned encryption, local + SigV4 S3/MinIO/R2 adapters, migration CLI, MIME/magic-byte/signature checks | Live MinIO/S3 server execution & analytics report S3 offload remain unverified locally |
-| **Multi-Channel Notifications** | DB ledger, in-app SSE stream, preference enforcement | External SMTP/SMS/Push live providers unconfigured & unverified (`config.py:68-75`) |
+| **Multi-Channel Notifications** | DB ledger, in-app SSE stream, preferences, console/MSG91 SMS adapter and database-backed SMS worker (`NOTIFY-1`) | MSG91 production credentials/delivery, DLT approvals, and provider STOP callback are **UNVERIFIED**; push remains unconfigured |
 | **Analytics Coverage** | 10+ SQL metrics domains + k-anonymity `<5` | Financial Analytics omitted (no billing/payment tables in schema) |
-| **Multi-Worker Scale Safety** | Redis-backed rate limiter, distributed locks, SSE pub/sub (`SCHCMS_REDIS_URL`) + PostgreSQL row locks/constraints | Live Redis 7 & PostgreSQL 16 integration requires CI/Docker run (not installed on Windows host) |
+| **Multi-Worker Scale Safety** | Redis-backed rate limiter, distributed locks, SSE pub/sub (`SCHCMS_REDIS_URL`) + PostgreSQL row locks/constraints; SMS `SKIP LOCKED` two-worker test passed on local PostgreSQL 16 | GitHub Actions result and live Redis 7 integration remain **UNVERIFIED** |
 
 ---
 
@@ -50,7 +51,7 @@
 ## 4. Blocked / Unverified Infrastructure Gates
 | Gate | Status | Reason / Blocker |
 | :--- | :--- | :--- |
-| **PostgreSQL 16 Migration & Concurrency Test** | **UNVERIFIED / BLOCKED LOCALLY** | No `psql`, `pg_isready`, or Docker daemon installed in local Windows environment; migrations/tests ran on SQLite only (`74` `compare_metadata` diffs observed on SQLite) |
+| **PostgreSQL 16 Migration & Concurrency Test** | **PARTIAL / FULL SUITE FAILS** | SMS two-worker concurrency test passed against isolated PostgreSQL 16. Full PostgreSQL suite reports `20 failed, 42 passed, 1 skipped`, including pre-existing encrypted QR `bytes`/`TEXT` mismatch, migration/model unique-index drift, and a health test asserting SQLite. Requires separate baseline remediation; GitHub Actions has not run on this unpushed branch. |
 | **Live External AI Provider (`gemini` / `openai`)** | **UNVERIFIED** | `SCHCMS_AI_API_KEY` empty locally; fallback and mocked provider paths only verified |
 | **Python Dependency CVE Audit (`pip-audit`)** | **UNVERIFIED** | `pip-audit` CLI not installed in `.venv` |
 | **Next.js `postcss` Dependency Upgrade** | **BLOCKED (Breaking Upgrade)** | `npm audit --omit=dev` flags 2 transitive advisories in `postcss <= 8.5.22` requiring `next@16.4.6` major upgrade |

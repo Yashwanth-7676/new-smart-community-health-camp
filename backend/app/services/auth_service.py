@@ -41,6 +41,10 @@ from app.schemas.auth import (
 from app.services.audit_service import record_audit
 from app.services.email_service import EmailService
 from app.services.notification_service import notify_admins
+from app.services.sms_service import (
+    enqueue_sms_job,
+    optional_phone_lookup_digest,
+)
 
 
 def ensure_utc(dt: datetime) -> datetime:
@@ -191,6 +195,10 @@ async def register_user(
         password_hash=hash_password(payload.password),
         full_name=payload.full_name.strip(),
         phone_encrypted=encrypt_field(payload.phone.strip()),
+        phone_lookup_hash=optional_phone_lookup_digest(
+            payload.phone.strip(),
+            settings=settings,
+        ),
         role=payload.role,
         account_status=registration_status,
         is_email_verified=not requires_email_verification,
@@ -208,6 +216,13 @@ async def register_user(
                 gender=payload.gender.strip() if payload.gender else None,
                 blood_group=payload.blood_group.strip() if payload.blood_group else None,
             )
+        )
+        await enqueue_sms_job(
+            db,
+            user_id=user.id,
+            template_key="patient_welcome",
+            dedupe_key=f"SMS_PATIENT_WELCOME:{user.id}",
+            scheduled_for=now,
         )
     elif payload.role == UserRole.DOCTOR:
         db.add(

@@ -17,7 +17,13 @@ from app.models.analytics import (
     ScheduledReportConfig,
     ScheduledReportRun,
 )
-from app.models.auth import AuthAuditLog, RefreshSession, TokenPurpose, VerificationToken
+from app.models.auth import (
+    AuthAuditLog,
+    PhoneVerificationChallenge,
+    RefreshSession,
+    TokenPurpose,
+    VerificationToken,
+)
 from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 from app.models.medical_record import (
     ClinicalDocument,
@@ -82,6 +88,7 @@ from app.models.operations import (
     PlatformSetting,
     RegistrationStatus,
     ScheduledReminderJob,
+    SmsRateLimitBucket,
     VolunteerAssignmentStatus,
     VolunteerTask,
     VolunteerTaskPriority,
@@ -169,6 +176,7 @@ __all__ = [
     "NotificationPriority",
     "OrganizerProfile",
     "PatientProfile",
+    "PhoneVerificationChallenge",
     "PlatformSetting",
     "Prescription",
     "PrescriptionItem",
@@ -178,6 +186,7 @@ __all__ = [
     "RegistrationStatus",
     "ReportScheduleCadence",
     "ScheduledReminderJob",
+    "SmsRateLimitBucket",
     "ScheduledReportConfig",
     "ScheduledReportRun",
     "TimestampMixin",

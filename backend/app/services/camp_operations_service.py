@@ -74,6 +74,7 @@ from app.services.audit_service import record_audit
 from app.services.auth_service import ensure_utc
 from app.services.checkin_service import revoke_passes_for_registration
 from app.services.notification_service import notify_admins, notify_user
+from app.services.sms_service import enqueue_camp_schedule_change
 
 _CAMP_CAPACITY_LOCKS: dict[UUID, asyncio.Lock] = {}
 
@@ -1135,6 +1136,8 @@ async def update_camp_operation(
             detail="Completed or cancelled camps cannot be edited.",
         )
 
+    original_start = camp.start_datetime
+    original_location_id = camp.location_id
     if payload.title is not None:
         camp.title = payload.title.strip()
     if payload.description is not None:
@@ -1209,6 +1212,12 @@ async def update_camp_operation(
                 ),
             )
         camp.max_capacity = payload.max_capacity
+
+    if (
+        camp.start_datetime != original_start
+        or camp.location_id != original_location_id
+    ):
+        await enqueue_camp_schedule_change(db, camp=camp)
 
     await record_audit(
         db,
@@ -1370,6 +1379,7 @@ async def _dispatch_lifecycle_side_effects(
         ).scalars().all()
         for appt in appts:
             appt.status = AppointmentStatus.CANCELLED
+        await enqueue_camp_schedule_change(db, camp=camp, cancelled=True)
         doc_ids = (
             await db.execute(
                 select(CampDoctorAssignment.doctor_user_id).where(

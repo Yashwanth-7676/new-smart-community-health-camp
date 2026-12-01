@@ -72,6 +72,12 @@ from app.services.auth_service import ensure_utc
 from app.services.camp_operations_service import get_camp_registration_lock
 from app.services.checkin_service import create_pass_for_registration
 from app.services.notification_service import notify_user
+from app.services.sms_service import (
+    cancel_pending_sms_jobs,
+    enqueue_appointment_reminders,
+    enqueue_appointment_schedule_change,
+    enqueue_camp_registration_messages,
+)
 
 _SLOT_BOOKING_LOCKS: dict[str, asyncio.Lock] = {}
 
@@ -1096,6 +1102,7 @@ async def book_scheduled_appointment(
             )
 
         # Ensure camp registration + QR pass exist atomically respecting camp capacity
+        created_registration = False
         async with get_camp_registration_lock(camp.id):
             reg = (
                 await db.execute(
@@ -1128,6 +1135,7 @@ async def book_scheduled_appointment(
                 )
                 db.add(reg)
                 await db.flush()
+                created_registration = True
                 await create_pass_for_registration(
                     db, camp=camp, reg=reg, patient_user_id=patient.id
                 )
@@ -1160,6 +1168,21 @@ async def book_scheduled_appointment(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="This exclusive time slot was just booked by another user.",
             ) from exc
+
+        if created_registration:
+            await enqueue_camp_registration_messages(
+                db,
+                registration=reg,
+                camp=camp,
+                include_camp_reminders=False,
+            )
+        else:
+            await cancel_pending_sms_jobs(
+                db,
+                camp_registration_id=reg.id,
+                template_keys=("camp_reminder",),
+            )
+        await enqueue_appointment_reminders(db, appointment=appt)
 
         await _record_appt_history(
             db,
@@ -1421,6 +1444,11 @@ async def cancel_scheduled_appointment(
     appt.active_slot_key = None
     appt.cancellation_reason = payload.reason.strip() if payload.reason else None
     appt.cancelled_by_user_id = user.id
+    await enqueue_appointment_schedule_change(
+        db,
+        appointment=appt,
+        cancelled=True,
+    )
 
     await _record_appt_history(
         db,
@@ -1582,6 +1610,11 @@ async def reschedule_scheduled_appointment(
         appt.cancellation_reason = (
             payload.reason.strip() if payload.reason else "Rescheduled"
         )
+        await cancel_pending_sms_jobs(
+            db,
+            appointment_id=appt.id,
+            template_keys=("appointment_reminder", "appointment_rescheduled"),
+        )
         await db.flush()
 
         await _record_appt_history(
@@ -1618,6 +1651,8 @@ async def reschedule_scheduled_appointment(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Target slot was just booked concurrently.",
             ) from exc
+
+        await enqueue_appointment_schedule_change(db, appointment=new_appt)
 
         await _record_appt_history(
             db,
@@ -1696,6 +1731,12 @@ async def transition_appointment_lifecycle(
         appt.attendance_status = att_status
     if target in TERMINAL_OR_INACTIVE_STATES:
         appt.active_slot_key = None
+    if target == AppointmentLifecycleState.CANCELLED:
+        await enqueue_appointment_schedule_change(
+            db,
+            appointment=appt,
+            cancelled=True,
+        )
 
     await _record_appt_history(
         db,

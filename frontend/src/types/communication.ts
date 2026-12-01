@@ -46,6 +46,9 @@ export interface NotificationPreference {
   system_notifications: boolean;
   email_enabled: boolean;
   push_enabled: boolean;
+  sms_enabled: boolean;
+  sms_reminders_enabled: boolean;
+  phone_verified: boolean;
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
   security_alerts_mandatory: boolean;
@@ -61,6 +64,8 @@ export interface NotificationPreferenceUpdate {
   system_notifications?: boolean;
   email_enabled?: boolean;
   push_enabled?: boolean;
+  sms_enabled?: boolean;
+  sms_reminders_enabled?: boolean;
   quiet_hours_start?: string | null;
   quiet_hours_end?: string | null;
 }
@@ -99,14 +104,21 @@ export interface NotificationDeliveryItem {
   id: string;
   notification_id: string | null;
   user_id: string;
+  camp_id: string | null;
   channel: DeliveryChannel;
   event_type: string;
+  template_key: string | null;
   status: DeliveryStatus;
   attempt_count: number;
   last_attempt_at: string | null;
+  next_attempt_at: string | null;
   delivered_at: string | null;
+  provider_name: string | null;
+  provider_response_code: string | null;
+  masked_recipient: string | null;
   failure_category: string | null;
   failure_detail: string | null;
+  dead_lettered_at: string | null;
   created_at: string;
 }
 

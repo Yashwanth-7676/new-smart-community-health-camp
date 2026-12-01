@@ -76,6 +76,9 @@ const DEFAULT_PREFS: NotificationPreference = {
   system_notifications: true,
   email_enabled: true,
   push_enabled: false,
+  sms_enabled: false,
+  sms_reminders_enabled: false,
+  phone_verified: false,
   quiet_hours_start: null,
   quiet_hours_end: null,
   security_alerts_mandatory: true,
@@ -107,14 +110,21 @@ const FAILED_DELIVERY: NotificationDeliveryItem = {
   id: "del-1",
   notification_id: "notif-2",
   user_id: "user-1",
+  camp_id: null,
   channel: "EMAIL",
   event_type: "SECURITY",
+  template_key: null,
   status: "FAILED",
   attempt_count: 1,
   last_attempt_at: "2026-12-01T08:00:00Z",
+  next_attempt_at: null,
   delivered_at: null,
+  provider_name: null,
+  provider_response_code: null,
+  masked_recipient: null,
   failure_category: "SMTP_CONNECTION_ERROR",
   failure_detail: "Transient timeout",
+  dead_lettered_at: null,
   created_at: "2026-12-01T08:00:00Z",
 };
 
@@ -280,7 +290,7 @@ describe("Step 17 Communication Center", () => {
     );
   });
 
-  it("supports admin announcements publishing, archive/delete, delivery retry, and reminder sweep", async () => {
+  it("supports admin announcements, a read-only delivery log, and reminder sweep", async () => {
     render(
       <ToastProvider>
         <AdminNotificationsPage />
@@ -333,16 +343,14 @@ describe("Step 17 Communication Center", () => {
       expect(mockedComm.publishCampAnnouncement).toHaveBeenCalledWith("ann-1")
     );
 
-    // Delivery log retry + reminder sweep
+    // Delivery log is read-only for staff and can be filtered.
     fireEvent.click(screen.getByRole("tab", { name: /Delivery Log/i }));
     await waitFor(() =>
       expect(screen.getByText(/SMTP_CONNECTION_ERROR/)).toBeInTheDocument()
     );
-
-    fireEvent.click(screen.getByRole("button", { name: /Retry/i }));
-    await waitFor(() =>
-      expect(mockedComm.retryNotificationDelivery).toHaveBeenCalledWith("del-1")
-    );
+    expect(screen.getByLabelText("Status")).toBeInTheDocument();
+    expect(screen.getByLabelText("Template")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Retry/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Run Reminder Sweep/i }));
     await waitFor(() =>

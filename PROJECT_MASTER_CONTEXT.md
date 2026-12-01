@@ -90,11 +90,11 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 7. Verified-Complete vs Incomplete / Missing Modules
-- **Verified Complete (Implemented + Tested on SQLite/Mocked Frontend)**: Authentication/RBAC, Admin/Organizer/Doctor/Patient/Volunteer portals, Camp Lifecycle Ops, Digital QR Passes & Check-In, Intelligent Scheduling & Waitlist, Encrypted Consultations/Records/Documents/Follow-ups, Structured Versioned Prescriptions, Centralized Notifications & SSE, Safety-Guarded AI Assistant, Operational Analytics & Safe CSV/XLSX/PDF Reporting.
+- **Verified Complete (Implemented + Tested on SQLite/Mocked Frontend)**: Authentication/RBAC, Admin/Organizer/Doctor/Patient/Volunteer portals, Camp Lifecycle Ops, Digital QR Passes & Check-In, Intelligent Scheduling & Waitlist, Encrypted Consultations/Records/Documents/Follow-ups, Structured Versioned Prescriptions, Centralized Notifications & SSE, SMS notification queue/provider interface/phone verification foundation (NOTIFY-1; local tests), Safety-Guarded AI Assistant, Operational Analytics & Safe CSV/XLSX/PDF Reporting.
 - **Partial**:
   - **Public Landing & Directory (`/`, `/camps`, `/camps/[id]`)**: Displays static `DEMO_CAMP_PREVIEWS` and `"Pending Live DB"` (`public.service.ts`) instead of querying live database camps.
   - **Financial Analytics**: Intentionally omitted (`financial_analytics_available: false`) because no billing/payment schema exists.
-  - **Clinical Object Storage & Notification Delivery**: Encrypted clinical documents support pluggable `local` disk and AWS SigV4 `s3` (MinIO/S3/R2) adapters (`storage_service.py`) + local-to-S3 migration script (`migrate_clinical_storage.py`); email/SMS/push adapters still use mock/unconfigured defaults.
+  - **Clinical Object Storage & Notification Delivery**: Encrypted clinical documents support pluggable `local` disk and AWS SigV4 `s3` (MinIO/S3/R2) adapters (`storage_service.py`) + local-to-S3 migration script (`migrate_clinical_storage.py`). NOTIFY-1 adds console/MSG91 SMS, opt-in patient preferences, phone verification, a database-backed worker, retries and role-scoped delivery metadata. Live MSG91 delivery, DLT template approval and inbound STOP callback behavior remain **UNVERIFIED**; push remains unconfigured.
 - **Missing**:
   - **Inventory Management** (medicines, equipment, camp stock tracking — 0 models/routes/pages).
   - **English / Kannada Localization (i18n)** (English UI only; no translation files or language switcher).
@@ -103,7 +103,7 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 ---
 
 ## 8. Confirmed Defects, Technical Debt & Security Risks
-1. **PostgreSQL 16 & Redis 7 Live Servers UNVERIFIED Locally**: `alembic upgrade head` (`0001`–`0017`) and `46` backend tests pass on SQLite + in-memory adapters (`1` live-Redis test `test_live_redis_rate_limiter_locks_and_pubsub` skipped without `SCHCMS_TEST_REDIS_URL`). Live PostgreSQL 16 (`SCHCMS_TEST_DATABASE_URL`) and Redis 7 (`SCHCMS_TEST_REDIS_URL`) execution in CI/Docker remains **UNVERIFIED** on this Windows host (Docker Desktop, PostgreSQL, and Redis are not installed locally).
+1. **PostgreSQL CI Baseline Issues / Redis UNVERIFIED**: SQLite backend suite passes (`61 passed, 2 skipped`). The SMS two-worker `SKIP LOCKED` test passes against local PostgreSQL 16 in an isolated test database. The full PostgreSQL suite currently reports `20 failed, 42 passed, 1 skipped`; failures include existing encrypted QR payload `bytes`/`TEXT` mismatch, migration-vs-model unique-index drift, and a health test assuming SQLite. Redis live integration remains **UNVERIFIED** without `SCHCMS_TEST_REDIS_URL`; GitHub Actions has not run for this unpushed branch.
 2. **Analytics Reports Local Disk Storage (`report_export_service.py`)**: Clinical `.enc` documents now support S3/MinIO/R2 via `storage_service.py`; analytics report exports still write to local `analytics_reports_dir`.
 3. **Public Pages Serve Static Demo Data (`public.service.ts`)**: `/` and `/camps` do not show live camps created by organizers/admins.
 4. **Missing Inventory & English/Kannada i18n**: Explicitly requested capabilities absent from codebase.
@@ -115,25 +115,34 @@ All routes mount under `/api` via `backend/app/api/router.py`:
 
 ---
 
-## 9. Test & Build Status (Updated Stage OPS-2b on `ops/hardening`)
+## 9. Test & Build Status (Stage NOTIFY-1 on `feature/sms-notifications`)
 | Command | Result | Details |
 | :--- | :--- | :--- |
-| `.\backend\.venv\Scripts\ruff.exe check backend` | **PASSED** (`exit 0`) | `All checks passed!` |
-| `.\backend\.venv\Scripts\python.exe -m pytest backend\tests -v` | **PASSED** (`exit 0`) | `46 passed, 1 skipped in 122.48s` on Alembic-migrated SQLite + in-memory adapters (`test_live_redis_rate_limiter_locks_and_pubsub` skipped locally without Redis; live PostgreSQL 16 & Redis 7 **UNVERIFIED** locally) |
-| `npm --prefix frontend run format:check` | **PASSED** (`exit 0`) | `All matched files use Prettier code style!` |
-| `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors, 1 pre-existing warning (`PatientSchedulingWorkspace.tsx:15`) |
+| `ruff check backend` | **PASSED** (`exit 0`) | `All checks passed!` |
+| `pytest backend\tests -q` (SQLite fixtures) | **PASSED** (`exit 0`) | `61 passed, 2 skipped` |
+| `pytest backend\tests\test_sms_worker.py::test_postgres_workers_do_not_send_the_same_delivery_twice -q` | **PASSED** (`exit 0`) | `1 passed` against local PostgreSQL 16, isolated `schcms_sms_worker_test` database |
+| `pytest backend\tests -q` (PostgreSQL 16) | **FAILED** (`exit 1`) | `20 failed, 42 passed, 1 skipped`; existing suite defects include encrypted QR `bytes` stored against `TEXT`, migration/model unique-index drift, and SQLite-only health assertion. SMS concurrency case passes separately. |
+| `npm --prefix frontend run format:check` | **PASSED** (`exit 0`) | All matched files use Prettier code style |
+| `npm --prefix frontend run lint` | **PASSED** (`exit 0`) | Zero errors; pre-existing unused `RefreshCw` warning in `PatientSchedulingWorkspace.tsx:15` |
 | `npm --prefix frontend run typecheck` | **PASSED** (`exit 0`) | Zero TypeScript errors |
-| `npm --prefix frontend run test` | **PASSED** (`exit 0`) | `Test Files 13 passed (13)`, `Tests 38 passed (38)` (mocked services) |
+| `npm --prefix frontend run test -- --maxWorkers=1` | **PASSED** (`exit 0`) | `16` test files, `44` tests passed |
+| `npm --prefix frontend run build` | **PASSED** (`exit 0`) | Production build succeeded; `/dashboard/patient/notifications` first-load JS `179 kB`, `/dashboard/admin/notifications` `180 kB` |
+| GitHub Actions for this branch | **UNVERIFIED** | Branch is local/unpushed; `.github/workflows/ci.yml` now includes `feature/**` pushes and PostgreSQL concurrency test runs in the full test job. |
 
 ---
 
-## 10. Environment Requirements & Design System (Reconciled on `deployment/production`)
+## 10. Environment Requirements & Design System (NOTIFY-1 on `feature/sms-notifications`)
 - **Security & Reliability Hardening (`Stage OPS-2b`)**:
   - **Pluggable Storage (`backend/app/services/storage_service.py`, `backend/scripts/migrate_clinical_storage.py`)**: `DocumentStorageBackend` with `LocalDiskStorageAdapter` (`SCHCMS_STORAGE_BACKEND=local`) and SigV4 `S3CompatibleStorageAdapter` (`SCHCMS_STORAGE_BACKEND=s3` for MinIO/S3/R2), preserving AES-256-GCM encryption, RBAC, and `DocumentAccessAudit`; upload validation rejects executables (`MZ`, `\x7fELF`, `#!`), polyglots (`<?xml`, `<?php`, `<svg`, `<script`), MIME mismatches, and oversized files (`413`).
   - **Redis Multi-Worker Backends (`backend/app/core/rate_limit.py`, `backend/app/core/locks.py`, `backend/app/services/realtime_service.py`)**: Redis sorted-set sliding-window rate limiter, `SET NX PX` + Lua distributed locks, and Redis Pub/Sub SSE broker selected via `SCHCMS_REDIS_URL` (keeping in-memory versions for tests/dev and PostgreSQL row locks/constraints as source of truth). `.github/workflows/ci.yml` includes `redis:7-alpine` + `postgres:16-alpine`.
   - **Auth & Key-Versioned Encryption (`backend/app/core/security.py`, `backend/scripts/rotate_encryption_keys.py`, `docs/KEY_ROTATION.md`)**: Per-IP and per-account login rate limits, DB lockout, single-use email verification/reset tokens, refresh rotation (`REFRESH_ROTATED`) + replay family revocation (`REFRESH_REPLAY_DETECTED`), double-submit CSRF on cookie endpoints, `ENC1:<key_id>:` ciphertext versioning with batch re-encryption, and `scrub_phi_for_external_llm` before external AI calls.
-- **Env Templates & Local Runbook (`RUN_LOCAL.md`, `LOCAL_SETUP_GUIDE.md`)**: Committed `backend/.env.example`, `frontend/.env.example`, `backend/scripts/generate_secrets.py`, `backend/scripts/seed_dev.py`, `0016`–`0017`, and Windows setup guides.
-- **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_STORAGE_BACKEND`, `SCHCMS_S3_*`, `SCHCMS_REDIS_URL`, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
+- **SMS Notifications (`Stage NOTIFY-1`, `backend/app/services/sms_provider.py`, `sms_service.py`, `backend/app/workers/sms_worker.py`, `0018_sms_delivery_phone_verification.py`)**:
+  - Provider interface supports privacy-minimal console delivery in development/tests and MSG91 Flow configured through environment variables; a WhatsApp interface slot exists without an implementation. MSG91 is selected for India DLT sender/template requirements.
+  - Patient welcome and camp registration/schedule messages plus camp/appointment 24-hour and 2-hour reminders use fixed templates with scheduling-only placeholders. SMS appointment reminders use dedicated `SMS_APPT_REMINDER_*` queue keys so delivery does not consume existing in-app/email reminder jobs.
+  - Patient SMS/reminder preferences default off; reminder opt-in requires existing privacy consent and phone verification. Verification challenges are single-use, expiring, attempt-limited keyed hashes. Queue sends use database row locks/`SKIP LOCKED`, shared database rate limits, retry backoff, dead-letter status, encrypted-at-rest phone numbers and masked delivery metadata.
+  - Setup, exact template strings and India DLT operator steps are in [`docs/NOTIFICATIONS.md`](docs/NOTIFICATIONS.md); the local worker command is documented in [`RUN_LOCAL.md`](RUN_LOCAL.md). The PostgreSQL two-worker concurrency test passed locally; GitHub Actions, live MSG91 credentials, DLT approval, production delivery, and provider STOP callback integration remain **UNVERIFIED**.
+- **Env Templates & Local Runbook (`RUN_LOCAL.md`, `LOCAL_SETUP_GUIDE.md`)**: Committed `backend/.env.example`, `frontend/.env.example`, `backend/scripts/generate_secrets.py`, `backend/scripts/seed_dev.py`, `0016`–`0018`, and Windows setup guides.
+- **Backend Env Variables (`SCHCMS_*`, values omitted)**: `SCHCMS_DATABASE_URL`, `SCHCMS_JWT_SECRET_KEY`, `SCHCMS_FIELD_ENCRYPTION_KEY`, `SCHCMS_COOKIE_SECURE`, `SCHCMS_CORS_ORIGINS`, `SCHCMS_STORAGE_BACKEND`, `SCHCMS_S3_*`, `SCHCMS_REDIS_URL`, `SCHCMS_SMS_PROVIDER`, `SCHCMS_SMS_MSG91_*`, `SCHCMS_SMS_TEMPLATE_*`, `SCHCMS_SMS_PHONE_HASH_KEY`, `SCHCMS_SMS_WORKER_*`, SMS rate/verification settings, `SCHCMS_CLINICAL_STORAGE_DIR`, `SCHCMS_ANALYTICS_REPORTS_DIR`, `SCHCMS_AI_PROVIDER`, `SCHCMS_AI_API_KEY`, `SCHCMS_AI_MODEL`.
 - **Frontend Env Variables**: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_NAME`, `BACKEND_API_ORIGIN`.
 - **Design System (`frontend/tailwind.config.ts`, `frontend/src/styles/design-tokens.css`, `frontend/src/styles/globals.css`)**:
   - **Base & Accent Tokens**: Midnight `#080D18`, Obsidian `#0D1626`, Surface `#111E30`, Surface-Elevated `#17283C`, Electric Blue `#2563EB`, Neon Cyan `#00D9FF`, Ink Primary `#F4F8FF`, Ink Secondary `#A6B5C9`, Ink Muted `#8B9BB4`; Accents: Amber `#FFB020`, Coral `#FF6B5B`, Mint `#2DD4A0`, Violet `#8B5CF6`, Magenta `#E879F9` (Tailwind colors, gradients, and role glow shadows).
