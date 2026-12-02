@@ -18,6 +18,14 @@ services:
         value: s3
       - key: SCHCMS_AI_PROVIDER
         value: mock
+      - key: SCHCMS_SMTP_ENABLED
+        value: "false"
+      - key: SCHCMS_SMS_WORKER_ENABLED
+        value: "false"
+      # Restrictive loopback default: Render uses dynamic internal proxies without a published static CIDR.
+      # Only widen UVICORN_FORWARDED_ALLOW_IPS if edge proxy stripping is verified and direct origin bypass is blocked.
+      - key: UVICORN_FORWARDED_ALLOW_IPS
+        value: "127.0.0.1"
       - key: SCHCMS_DATABASE_URL
         sync: false
       - key: SCHCMS_JWT_SECRET_KEY
