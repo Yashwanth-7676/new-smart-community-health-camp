@@ -139,6 +139,96 @@
       linear-gradient(to bottom, rgba(166, 181, 201, 0.045) 1px, transparent 1px);
     background-size: 48px 48px;
   }
+
+  /* Futuristic Electric-Blue & Cyan Custom Cursor */
+  .pulsecamp-cursor-layer {
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+    will-change: opacity;
+  }
+
+  .pulsecamp-cursor-layer[data-cursor-visible="true"] {
+    opacity: 1;
+  }
+
+  .pulsecamp-cursor-layer[data-cursor-mode="text"] .pulsecamp-cursor-dot,
+  .pulsecamp-cursor-layer[data-cursor-mode="text"] .pulsecamp-cursor-ring {
+    opacity: 0;
+  }
+
+  .pulsecamp-cursor-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--color-neon-cyan);
+    box-shadow:
+      0 0 10px rgba(0, 217, 255, 0.85),
+      0 0 20px rgba(37, 99, 235, 0.55);
+    transition: opacity 140ms ease-out;
+    will-change: transform, opacity;
+  }
+
+  .pulsecamp-cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(0, 217, 255, 0.52);
+    background: radial-gradient(
+      circle,
+      rgba(37, 99, 235, 0.12) 0%,
+      rgba(0, 217, 255, 0.03) 60%,
+      transparent 100%
+    );
+    box-shadow:
+      0 0 18px rgba(37, 99, 235, 0.28),
+      inset 0 0 10px rgba(0, 217, 255, 0.12);
+    transition:
+      opacity 160ms ease-out,
+      border-color 180ms ease-out,
+      box-shadow 180ms ease-out;
+    will-change: transform, opacity;
+  }
+
+  .pulsecamp-cursor-layer[data-cursor-mode="interactive"] .pulsecamp-cursor-ring {
+    border-color: rgba(0, 217, 255, 0.9);
+    box-shadow:
+      0 0 26px rgba(0, 217, 255, 0.42),
+      0 0 14px rgba(37, 99, 235, 0.45),
+      inset 0 0 14px rgba(0, 217, 255, 0.2);
+  }
+
+  .pulsecamp-cursor-ripple {
+    position: fixed;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(0, 217, 255, 0.85);
+    box-shadow: 0 0 18px rgba(37, 99, 235, 0.5);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+    pointer-events: none;
+  }
+
+  .pulsecamp-cursor-ripple-active {
+    animation: pulsecamp-cursor-ripple 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+@keyframes pulsecamp-cursor-ripple {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.85);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,6 +11,7 @@ import "@/styles/globals.css";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import { ToastProvider } from "@/components/feedback/Toast";
 import { AmbientBackground } from "@/components/layout/AmbientBackground";
+import { CustomCursor } from "@/components/layout/CustomCursor";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { APP_META } from "@/constants/theme";
 
@@ -29,6 +30,7 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="flex min-h-screen flex-col font-sans antialiased selection:bg-neon-cyan/25 selection:text-neon-cyan">
         <AmbientBackground />
+        <CustomCursor />
         <ToastProvider>
           <AuthProvider>
             <SiteChrome>{children}</SiteChrome>
