@@ -42,6 +42,15 @@ def _configure_e2e_env() -> None:
 
 
 async def _seed_e2e_data() -> None:
+    from app.db.session import dispose_engine
+
+    try:
+        await _seed_e2e_data_inner()
+    finally:
+        await dispose_engine()
+
+
+async def _seed_e2e_data_inner() -> None:
     from sqlalchemy import select
 
     from app.core.security import encrypt_field, hash_password

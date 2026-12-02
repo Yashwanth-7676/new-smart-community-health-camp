@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { E2E_USERS, loginViaUi, logoutViaUi } from "./fixtures";
+import { E2E_USERS, loginAsCachedRole } from "./fixtures";
 
 async function expectNoAxeViolations(
   page: import("@playwright/test").Page,
@@ -34,11 +34,9 @@ test.describe("Axe-Core Accessibility Checks (WCAG 2.1 A/AA)", () => {
     ["PATIENT", E2E_USERS.PATIENT_A],
   ] as const) {
     test(`${role} dashboard has zero axe-core violations`, async ({ page }) => {
-      await loginViaUi(page, account.email);
-      await page.waitForURL(`**${account.dashboardPath}**`);
+      await loginAsCachedRole(page, account);
       await page.waitForLoadState("networkidle");
       await expectNoAxeViolations(page, account.dashboardPath);
-      await logoutViaUi(page);
     });
   }
 });

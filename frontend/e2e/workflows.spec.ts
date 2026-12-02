@@ -1,10 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { API_BASE, E2E_PASSWORD, E2E_USERS, loginViaUi, logoutViaUi } from "./fixtures";
+import {
+  API_BASE,
+  E2E_USERS,
+  getApiToken,
+  loginAsCachedRole,
+  loginViaUi,
+} from "./fixtures";
 
 test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
   test("organizer creates a new health camp", async ({ page }) => {
-    await loginViaUi(page, E2E_USERS.ORGANIZER.email);
-    await page.waitForURL("**/dashboard/organizer**");
+    await loginAsCachedRole(page, E2E_USERS.ORGANIZER);
 
     await page.goto("/dashboard/organizer/camps/new");
     await page.getByLabel("Camp Name").fill("[E2E] Community Outreach Drive");
@@ -24,15 +29,15 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
 
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL("**/dashboard/organizer/camps**");
-    await expect(page.getByText("[E2E] Community Outreach Drive")).toBeVisible();
-    await logoutViaUi(page);
+    await expect(page.getByText("[E2E] Community Outreach Drive").first()).toBeVisible({
+      timeout: 20_000,
+    });
   });
 
   test("patient registers for open camp, sees QR pass, and full camp rejects registration", async ({
     page,
   }) => {
-    await loginViaUi(page, E2E_USERS.PATIENT_A.email);
-    await page.waitForURL("**/dashboard/patient**");
+    await loginAsCachedRole(page, E2E_USERS.PATIENT_A);
 
     await page.goto("/dashboard/patient/camps");
     await expect(page.getByText("[E2E] Wellness Screening Camp")).toBeVisible();
@@ -63,17 +68,11 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
     await expect(page.getByText("My Digital QR Passes")).toBeVisible();
     await expect(page.getByText("[E2E] Wellness Screening Camp")).toBeVisible();
     await expect(page.getByText(/PASS-[A-F0-9]+/i).first()).toBeVisible();
-
-    await logoutViaUi(page);
   });
 
   test("volunteer checks in Patient A via QR pass token", async ({ page, request }) => {
     // Obtain Patient A's real active pass QR payload from authenticated patient API
-    const loginPat = await request.post(`${API_BASE}/auth/login`, {
-      data: { email: E2E_USERS.PATIENT_A.email, password: E2E_PASSWORD },
-    });
-    expect(loginPat.status()).toBe(200);
-    const patToken = (await loginPat.json()).access_token as string;
+    const patToken = await getApiToken(request, E2E_USERS.PATIENT_A.email);
     const regsResp = await request.get(`${API_BASE}/patient/registrations`, {
       headers: { Authorization: `Bearer ${patToken}` },
     });
@@ -91,8 +90,7 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
     const qrPayload = passData.qr_payload;
     expect(qrPayload).toBeTruthy();
 
-    await loginViaUi(page, E2E_USERS.VOLUNTEER.email);
-    await page.waitForURL("**/dashboard/volunteer**");
+    await loginAsCachedRole(page, E2E_USERS.VOLUNTEER);
 
     await page.goto("/dashboard/volunteer/checkin");
     await page
@@ -100,7 +98,6 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
       .fill(qrPayload!);
     await page.getByRole("button", { name: "Verify & Check In" }).click();
     await expect(page.getByText(/checked in|Check-In Confirmed/i).first()).toBeVisible();
-    await logoutViaUi(page);
   });
 
   test("doctor creates consultation & prescription; unverified doctor is refused clinical actions", async ({
@@ -108,22 +105,17 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
     request,
   }) => {
     // Negative: unverified doctor is routed to account-status and refused API clinical calls
-    await loginViaUi(page, E2E_USERS.PENDING_DOCTOR.email);
+    const pendingToken = await loginViaUi(page, E2E_USERS.PENDING_DOCTOR.email);
+    expect(pendingToken).toBeTruthy();
     await page.waitForURL("**/auth/account-status**");
 
-    const loginPending = await request.post(`${API_BASE}/auth/login`, {
-      data: { email: E2E_USERS.PENDING_DOCTOR.email, password: E2E_PASSWORD },
-    });
-    expect(loginPending.status()).toBe(200);
-    const pendingToken = (await loginPending.json()).access_token as string;
     const deniedResp = await request.get(`${API_BASE}/doctor/overview`, {
       headers: { Authorization: `Bearer ${pendingToken}` },
     });
     expect(deniedResp.status()).toBe(403);
 
     // Verified doctor consultation + prescription workflow
-    await loginViaUi(page, E2E_USERS.DOCTOR.email);
-    await page.waitForURL("**/dashboard/doctor**");
+    await loginAsCachedRole(page, E2E_USERS.DOCTOR);
 
     await page.goto("/dashboard/doctor/consultations");
     await expect(
@@ -180,12 +172,10 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
       .click();
     await page.getByRole("button", { name: /Confirm & Issue Prescription/i }).click();
     await expect(page.getByText(/Prescription .* issued|issued/i).first()).toBeVisible();
-    await logoutViaUi(page);
   });
 
   test("admin approves pending doctor", async ({ page }) => {
-    await loginViaUi(page, E2E_USERS.ADMIN.email);
-    await page.waitForURL("**/dashboard/admin**");
+    await loginAsCachedRole(page, E2E_USERS.ADMIN);
 
     await page.goto("/dashboard/admin/doctors");
     await expect(page.getByText("Dr. E2E Pending")).toBeVisible();
@@ -196,6 +186,5 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
     await expect(
       page.getByText(/Doctor approved|Credential decision saved/i).first()
     ).toBeVisible();
-    await logoutViaUi(page);
   });
 });

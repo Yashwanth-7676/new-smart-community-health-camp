@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { API_BASE, E2E_PASSWORD, E2E_USERS, loginViaUi, logoutViaUi } from "./fixtures";
+import {
+  API_BASE,
+  E2E_USERS,
+  getApiToken,
+  loginAsCachedRole,
+  loginViaUi,
+  logoutViaUi,
+  refreshCachedRoleCookies,
+} from "./fixtures";
 
 test.describe("Authentication, RBAC & Negative Security Controls", () => {
   for (const [roleName, account] of [
@@ -18,8 +26,7 @@ test.describe("Authentication, RBAC & Negative Security Controls", () => {
   }
 
   test("blocks a patient from visiting admin and doctor routes", async ({ page }) => {
-    await loginViaUi(page, E2E_USERS.PATIENT_A.email);
-    await page.waitForURL("**/dashboard/patient**");
+    await loginAsCachedRole(page, E2E_USERS.PATIENT_A);
 
     await page.goto("/dashboard/admin");
     await page.waitForURL(/\/(unauthorized|dashboard\/patient)/);
@@ -28,22 +35,14 @@ test.describe("Authentication, RBAC & Negative Security Controls", () => {
     await page.goto("/dashboard/doctor");
     await page.waitForURL(/\/(unauthorized|dashboard\/patient)/);
     await expect(page).not.toHaveURL(/\/dashboard\/doctor$/);
+    await refreshCachedRoleCookies(page, E2E_USERS.PATIENT_A.email);
   });
 
   test("prevents Patient A from reading Patient B's medical records via API", async ({
     request,
   }) => {
-    const loginA = await request.post(`${API_BASE}/auth/login`, {
-      data: { email: E2E_USERS.PATIENT_A.email, password: E2E_PASSWORD },
-    });
-    expect(loginA.status()).toBe(200);
-    const tokenA = (await loginA.json()).access_token as string;
-
-    const loginB = await request.post(`${API_BASE}/auth/login`, {
-      data: { email: E2E_USERS.PATIENT_B.email, password: E2E_PASSWORD },
-    });
-    expect(loginB.status()).toBe(200);
-    const tokenB = (await loginB.json()).access_token as string;
+    const tokenA = await getApiToken(request, E2E_USERS.PATIENT_A.email);
+    const tokenB = await getApiToken(request, E2E_USERS.PATIENT_B.email);
 
     // Fetch Patient B's own medical record ID
     const recordsB = await request.get(`${API_BASE}/patient/medical-records`, {
