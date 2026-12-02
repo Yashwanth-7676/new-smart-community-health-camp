@@ -75,6 +75,8 @@ class Settings(BaseSettings):
     smtp_from_email: str = "noreply@schcms.local"
     smtp_use_tls: bool = False
     smtp_enabled: bool = False
+    smtp_username: str = ""
+    smtp_password: str = ""
     sms_provider: Literal["", "console", "msg91"] = ""
     sms_msg91_auth_key: str = ""
     sms_msg91_sender_id: str = ""

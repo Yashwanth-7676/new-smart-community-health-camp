@@ -61,16 +61,18 @@ def deliver_email_notification(
     msg.set_content(body)
 
     try:
-        with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=3) as client:
+        with smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=5) as client:
             if cfg.smtp_use_tls:
                 client.starttls()
+            if cfg.smtp_username.strip():
+                client.login(cfg.smtp_username, cfg.smtp_password)
             client.send_message(msg)
         return ChannelDeliveryResult(status=DeliveryStatus.SENT)
-    except OSError as exc:
+    except (smtplib.SMTPException, OSError) as exc:
         return ChannelDeliveryResult(
             status=DeliveryStatus.FAILED,
             failure_category="SMTP_CONNECTION_ERROR",
-            failure_detail=str(exc)[:240],
+            failure_detail=type(exc).__name__,
         )
 
 

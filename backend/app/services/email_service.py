@@ -1,10 +1,13 @@
 """Email delivery service for verification and password recovery flows."""
 
+import logging
 import smtplib
 from dataclasses import dataclass
 from email.message import EmailMessage
 
 from app.core.config import Settings, get_settings
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -31,16 +34,24 @@ class EmailService:
         body: str,
         token_for_test: str | None = None,
     ) -> None:
-        """Deliver an email via SMTP or record safely in memory during tests/dev."""
-        self.outbox.append(
-            OutboundEmail(
-                to_email=to_email,
-                subject=subject,
-                body=body,
-                token_preview=token_for_test,
-            )
-        )
+        """Deliver an email via SMTP when enabled, or record in memory during tests."""
         if self.settings.app_env == "test":
+            self.outbox.append(
+                OutboundEmail(
+                    to_email=to_email,
+                    subject=subject,
+                    body=body,
+                    token_preview=token_for_test,
+                )
+            )
+            return
+
+        if not self.settings.smtp_enabled or not self.settings.smtp_host.strip():
+            logger.info(
+                "SMTP delivery skipped (smtp_enabled=%s, host_configured=%s).",
+                self.settings.smtp_enabled,
+                bool(self.settings.smtp_host.strip()),
+            )
             return
 
         msg = EmailMessage()
@@ -53,13 +64,15 @@ class EmailService:
             with smtplib.SMTP(
                 self.settings.smtp_host,
                 self.settings.smtp_port,
-                timeout=2,
+                timeout=5,
             ) as client:
                 if self.settings.smtp_use_tls:
                     client.starttls()
+                if self.settings.smtp_username.strip():
+                    client.login(self.settings.smtp_username, self.settings.smtp_password)
                 client.send_message(msg)
-        except OSError:
-            # Local dev environments without Mailpit running continue cleanly.
+        except (smtplib.SMTPException, OSError) as exc:
+            logger.warning("SMTP delivery failed: %s", type(exc).__name__)
             return
 
     def send_verification_email(self, to_email: str, raw_token: str) -> None:
