@@ -20,6 +20,8 @@ services:
         value: mock
       - key: SCHCMS_SMTP_ENABLED
         value: "false"
+      - key: SCHCMS_REQUIRE_EMAIL_VERIFICATION
+        value: "false"
       - key: SCHCMS_SMS_WORKER_ENABLED
         value: "false"
       # Restrictive loopback default: Render uses dynamic internal proxies without a published static CIDR.

@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     remember_me_refresh_days: int = 30
     email_verify_expire_hours: int = 24
+    require_email_verification: bool | None = None
     password_reset_expire_minutes: int = 30
     cookie_secure: bool = False
     field_encryption_key: str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
@@ -118,6 +119,13 @@ class Settings(BaseSettings):
     def is_sqlite(self) -> bool:
         """Return True when configured with an SQLite driver."""
         return self.database_url.startswith("sqlite")
+
+    @property
+    def email_verification_required(self) -> bool:
+        """Return True when email verification is enforced during registration/login."""
+        if self.require_email_verification is not None:
+            return self.require_email_verification
+        return self.app_env != "development"
 
     @property
     def sanitized_database_target(self) -> str:

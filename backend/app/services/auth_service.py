@@ -182,7 +182,7 @@ async def register_user(
             )
 
     now = datetime.now(UTC)
-    requires_email_verification = settings.app_env != "development"
+    requires_email_verification = settings.email_verification_required
     if requires_email_verification:
         registration_status = AccountStatus.PENDING_VERIFICATION
     elif payload.role in (UserRole.DOCTOR, UserRole.ORGANIZER):
@@ -290,7 +290,11 @@ async def register_user(
         detail=(
             f"Registered {user.role.value} pending email verification"
             if requires_email_verification
-            else f"Registered {user.role.value}; email verification skipped in development"
+            else (
+                f"Registered {user.role.value}; email verification skipped in development"
+                if settings.app_env == "development"
+                else f"Registered {user.role.value}; email verification bypassed in demo mode"
+            )
         ),
     )
 
@@ -403,7 +407,7 @@ async def authenticate_user(
             detail="This account has been suspended. Contact an administrator.",
         )
 
-    if settings.app_env == "development" and not user.is_email_verified:
+    if not settings.email_verification_required and not user.is_email_verified:
         user.is_email_verified = True
         if user.account_status == AccountStatus.PENDING_VERIFICATION:
             if user.role == UserRole.DOCTOR:
@@ -422,16 +426,25 @@ async def authenticate_user(
                 )
             else:
                 user.account_status = AccountStatus.ACTIVE
+        is_dev_bypass = settings.app_env == "development"
         await record_audit(
             db,
-            action="EMAIL_VERIFICATION_BYPASSED_DEV",
+            action=(
+                "EMAIL_VERIFICATION_BYPASSED_DEV"
+                if is_dev_bypass
+                else "EMAIL_VERIFICATION_BYPASSED_DEMO"
+            ),
             resource_type="user",
             resource_id=str(user.id),
             outcome="SUCCESS",
             actor_id=user.id,
             actor_role=user.role.value,
             ip_address=ip_address,
-            detail="Unverified account activated under development-only verification bypass.",
+            detail=(
+                "Unverified account activated under development-only verification bypass."
+                if is_dev_bypass
+                else "Unverified account activated under demo-mode verification bypass."
+            ),
         )
 
     user.failed_login_attempts = 0
