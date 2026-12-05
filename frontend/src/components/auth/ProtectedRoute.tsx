@@ -35,6 +35,11 @@ export function ProtectedRoute({
       return;
     }
 
+    if (user.must_change_password) {
+      router.replace("/auth/change-password");
+      return;
+    }
+
     if (
       requireActive &&
       (user.account_status === "PENDING_APPROVAL" ||

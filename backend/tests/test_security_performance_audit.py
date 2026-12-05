@@ -56,6 +56,7 @@ async def test_security_audit_production_settings_validation() -> None:
 
     with pytest.raises(ValueError, match="SCHCMS_JWT_SECRET_KEY"):
         Settings(
+            _env_file=None,
             app_env="production",
             jwt_secret_key="dev-only-replace-with-random-64-char-secret",
             field_encryption_key="x" * 44,
@@ -64,6 +65,7 @@ async def test_security_audit_production_settings_validation() -> None:
 
     with pytest.raises(ValueError, match="SCHCMS_FIELD_ENCRYPTION_KEY"):
         Settings(
+            _env_file=None,
             app_env="production",
             jwt_secret_key="a-strong-random-production-secret-key-at-least-32-chars",
             field_encryption_key="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
@@ -72,6 +74,7 @@ async def test_security_audit_production_settings_validation() -> None:
 
     with pytest.raises(ValueError, match="SCHCMS_COOKIE_SECURE"):
         Settings(
+            _env_file=None,
             app_env="production",
             jwt_secret_key="a-strong-random-production-secret-key-at-least-32-chars",
             field_encryption_key="B" * 43 + "=",
@@ -79,6 +82,7 @@ async def test_security_audit_production_settings_validation() -> None:
         )
 
     ok = Settings(
+        _env_file=None,
         app_env="production",
         jwt_secret_key="a-strong-random-production-secret-key-at-least-32-chars",
         field_encryption_key="B" * 43 + "=",

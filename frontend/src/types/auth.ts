@@ -59,6 +59,7 @@ export interface AuthUser {
   role: UserRole;
   account_status: AccountStatus;
   is_email_verified: boolean;
+  must_change_password?: boolean;
   dashboard_path: string;
   profile: RoleProfileSummary;
   created_at: string;
@@ -323,4 +324,13 @@ export interface GlobalSearchResponse {
     subtitle: string;
     href: string;
   }[];
+}
+
+export interface AdminPasswordResetResponse {
+  user_id: string;
+  email: string;
+  full_name: string;
+  temporary_password: string;
+  must_change_password: boolean;
+  message: string;
 }

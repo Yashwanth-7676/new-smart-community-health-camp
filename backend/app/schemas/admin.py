@@ -397,3 +397,14 @@ class GlobalSearchResponse(BaseModel):
 
     query: str
     hits: list[GlobalSearchHit]
+
+
+class AdminPasswordResetResponse(BaseModel):
+    """One-time temporary password response returned only to authorized admins."""
+
+    user_id: UUID
+    email: str
+    full_name: str
+    temporary_password: str
+    must_change_password: bool
+    message: str

@@ -28,6 +28,7 @@ def test_email_service_respects_smtp_enabled_and_skips_outbox_in_production(
     monkeypatch.setattr(smtplib, "SMTP", factory)
 
     cfg = Settings(
+        _env_file=None,
         app_env="production",
         jwt_secret_key="a-strong-random-production-secret-key-at-least-32-chars",
         field_encryption_key="B" * 43 + "=",
@@ -49,6 +50,7 @@ def test_email_service_authenticates_when_smtp_credentials_configured(
     monkeypatch.setattr(smtplib, "SMTP", factory)
 
     cfg = Settings(
+        _env_file=None,
         app_env="production",
         jwt_secret_key="a-strong-random-production-secret-key-at-least-32-chars",
         field_encryption_key="B" * 43 + "=",
@@ -126,6 +128,7 @@ def test_email_service_logs_exception_class_without_secrets_or_pii(
     monkeypatch.setattr(smtplib, "SMTP", _raise)
     monkeypatch.setattr(email_service_mod.logger, "warning", _capture_warning)
     cfg = Settings(
+        _env_file=None,
         app_env="production",
         jwt_secret_key="a-strong-random-production-secret-key-at-least-32-chars",
         field_encryption_key="B" * 43 + "=",
@@ -159,6 +162,7 @@ def test_delivery_adapter_authenticates_and_handles_smtp_exception(
     monkeypatch.setattr(smtplib, "SMTP", factory)
 
     cfg = Settings(
+        _env_file=None,
         app_env="production",
         jwt_secret_key="a-strong-random-production-secret-key-at-least-32-chars",
         field_encryption_key="B" * 43 + "=",

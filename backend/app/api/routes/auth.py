@@ -17,6 +17,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
     AuthTokenResponse,
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
@@ -29,6 +30,7 @@ from app.schemas.auth import (
 from app.schemas.common import MessageResponse
 from app.services.auth_service import (
     authenticate_user,
+    change_authenticated_user_password,
     register_user,
     request_password_reset,
     resend_verification_email,
@@ -243,3 +245,26 @@ async def reset_password(
     return MessageResponse(
         message="Password reset complete. Please sign in with your new password."
     )
+
+
+@router.post("/change-password", response_model=AuthTokenResponse)
+async def change_password(
+    request: Request,
+    response: Response,
+    payload: ChangePasswordRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AuthTokenResponse:
+    """Allow an authenticated user to change their password and clear must_change_password."""
+    ip = request.client.host if request.client else None
+    token_resp, raw_refresh, csrf_token, max_age = await change_authenticated_user_password(
+        db,
+        current_user=current_user,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+        settings=settings,
+        ip_address=ip,
+    )
+    _set_auth_cookies(response, settings, raw_refresh, csrf_token, max_age)
+    return token_resp

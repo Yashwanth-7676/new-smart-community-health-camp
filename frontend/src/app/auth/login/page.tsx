@@ -48,6 +48,11 @@ function LoginFormContent() {
         description: `Signed in as ${authenticatedUser.role}`,
         tone: "success",
       });
+      if (authenticatedUser.must_change_password) {
+        router.push("/auth/change-password");
+        return;
+      }
+
       const nextParam = searchParams.get("next");
       const target =
         authenticatedUser.account_status === "ACTIVE" &&

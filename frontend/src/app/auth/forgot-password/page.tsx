@@ -1,100 +1,75 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, MailCheck } from "lucide-react";
+import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/data-display/Badge";
 import { Alert } from "@/components/feedback/Alert";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/FormControls";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { extractApiErrorMessage } from "@/services/api-client";
-import { forgotPasswordRequest } from "@/services/auth.service";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [sentMessage, setSentMessage] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setSubmitting(true);
-    try {
-      const res = await forgotPasswordRequest(email.trim());
-      setSentMessage(res.message);
-    } catch (err) {
-      setErrorMsg(extractApiErrorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <main className="py-14">
-      <PageContainer className="max-w-md">
-        <GlassCard variant="floating" className="p-8">
-          <Badge label="PASSWORD RECOVERY" tone="cyan" dot />
-          <h1 className="text-page-title mt-4">Reset Your Password</h1>
-          <p className="mt-2 text-sm text-ink-secondary">
-            Enter your account email. If an account exists, we will send a time-limited
-            recovery link.
+    <PageContainer className="flex min-h-[calc(100vh-8rem)] items-center justify-center py-12">
+      <div className="w-full max-w-lg space-y-6">
+        <div className="space-y-2 text-center">
+          <Badge tone="cyan" label="Admin-Assisted Password Recovery" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Contact your system administrator
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Automated email password recovery is disabled. Authorized administrators
+            issue a secure one-time temporary password for your account.
           </p>
+        </div>
 
-          {sentMessage ? (
-            <Alert
-              variant="success"
-              title="Recovery Request Processed"
-              description={sentMessage}
-              className="mt-5"
-            />
-          ) : null}
+        <GlassCard className="space-y-5 p-6">
+          <Alert
+            variant="info"
+            title="How to recover your account"
+            description="Please contact your camp or system administrator to request a password reset. For your security, self-service email reset links are not used."
+          />
 
-          {errorMsg ? (
-            <Alert
-              variant="error"
-              title="Request Failed"
-              description={errorMsg}
-              className="mt-5"
-            />
-          ) : null}
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-teal-500/15 p-2 text-teal-600 dark:text-teal-300">
+                <KeyRound className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  1. Request a one-time temporary password
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                  The administrator verifies your identity and generates a single-use
+                  temporary password from Admin User Management.
+                </p>
+              </div>
+            </div>
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
-            <Input
-              label="Account Email"
-              type="email"
-              required
-              placeholder="name@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              loading={submitting}
-              leftIcon={<MailCheck className="h-4 w-4" />}
-              className="w-full"
-            >
-              Send Recovery Link
-            </Button>
-          </form>
-
-          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
-            <Link
-              href="/auth/login"
-              className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-neon-cyan"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Login
-            </Link>
-            <Link href="/auth/reset-password" className="text-neon-cyan hover:underline">
-              Have a reset token?
-            </Link>
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-teal-500/15 p-2 text-teal-600 dark:text-teal-300">
+                <ShieldCheck className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  2. Sign in and set a new password immediately
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                  Upon signing in with the temporary password, you will be prompted to
+                  create a new private password before accessing your dashboard.
+                </p>
+              </div>
+            </div>
           </div>
+
+          <Link
+            href="/auth/login"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Return to Sign In
+          </Link>
         </GlassCard>
-      </PageContainer>
-    </main>
+      </div>
+    </PageContainer>
   );
 }

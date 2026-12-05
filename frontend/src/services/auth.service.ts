@@ -92,3 +92,16 @@ export async function resetPasswordRequest(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export async function changePasswordRequest(payload: {
+  current_password: string;
+  new_password: string;
+  confirm_password: string;
+}): Promise<AuthTokenResponse> {
+  const data = await apiRequest<AuthTokenResponse>("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  setAccessToken(data.access_token);
+  return data;
+}

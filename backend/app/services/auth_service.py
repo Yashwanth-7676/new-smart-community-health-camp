@@ -1,5 +1,6 @@
 """Core authentication, registration, token rotation, and account lifecycle services."""
 
+import secrets
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -112,6 +113,7 @@ def to_user_response(user: User) -> UserResponse:
         role=user.role,
         account_status=user.account_status,
         is_email_verified=user.is_email_verified,
+        must_change_password=user.must_change_password,
         dashboard_path=resolve_dashboard_path(user),
         profile=profile_summary,
         created_at=user.created_at,
@@ -838,3 +840,164 @@ async def reset_user_password(
         detail="All active refresh sessions revoked",
     )
     await db.commit()
+
+
+def _generate_temporary_password(length: int = 14) -> str:
+    """Generate a cryptographically secure password satisfying complexity rules."""
+    upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+    lower = "abcdefghijkmnopqrstuvwxyz"
+    digits = "23456789"
+    special = "!@#$%^&*-_"
+    required = [
+        secrets.choice(upper),
+        secrets.choice(lower),
+        secrets.choice(digits),
+        secrets.choice(special),
+    ]
+    pool = upper + lower + digits + special
+    rest = [secrets.choice(pool) for _ in range(max(length - len(required), 4))]
+    chars = required + rest
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
+
+
+async def admin_reset_patient_password(
+    db: AsyncSession,
+    *,
+    target_user_id: UUID,
+    admin_user: User,
+    ip_address: str | None,
+) -> tuple[User, str]:
+    """Reset a patient's password to a one-time random temporary password and revoke sessions."""
+    target = (
+        await db.execute(select(User).where(User.id == target_user_id))
+    ).scalar_one_or_none()
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Patient account not found.",
+        )
+    if target.role != UserRole.PATIENT:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin-assisted password reset is restricted to patient accounts.",
+        )
+
+    temporary_password = _generate_temporary_password()
+    now = datetime.now(UTC)
+
+    target.password_hash = hash_password(temporary_password)
+    target.must_change_password = True
+    target.token_version += 1
+    target.failed_login_attempts = 0
+    target.locked_until = None
+
+    await db.execute(
+        update(RefreshSession)
+        .where(
+            RefreshSession.user_id == target.id,
+            RefreshSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+
+    await record_audit(
+        db,
+        action="ADMIN_PASSWORD_RESET",
+        resource_type="user",
+        resource_id=str(target.id),
+        outcome="SUCCESS",
+        actor_id=admin_user.id,
+        actor_role=admin_user.role.value,
+        ip_address=ip_address,
+        detail="Admin issued one-time temporary password and revoked active refresh sessions",
+    )
+    await db.commit()
+    await db.refresh(target)
+    return target, temporary_password
+
+
+async def change_authenticated_user_password(
+    db: AsyncSession,
+    *,
+    current_user: User,
+    current_password: str,
+    new_password: str,
+    settings: Settings,
+    ip_address: str | None,
+) -> tuple[AuthTokenResponse, str, str, int]:
+    """Verify current password, update Argon2id hash, clear must_change_password, rotate session."""
+    if not verify_password(current_password, current_user.password_hash):
+        await record_audit(
+            db,
+            action="PASSWORD_CHANGE_FAILED",
+            resource_type="user",
+            resource_id=str(current_user.id),
+            outcome="FAILURE",
+            actor_id=current_user.id,
+            actor_role=current_user.role.value,
+            ip_address=ip_address,
+            detail="Invalid current password",
+        )
+        await db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+
+    now = datetime.now(UTC)
+    current_user.password_hash = hash_password(new_password)
+    current_user.must_change_password = False
+    current_user.token_version += 1
+    current_user.failed_login_attempts = 0
+    current_user.locked_until = None
+
+    await db.execute(
+        update(RefreshSession)
+        .where(
+            RefreshSession.user_id == current_user.id,
+            RefreshSession.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
+    )
+
+    raw_refresh = generate_opaque_token(48)
+    csrf_token = generate_opaque_token(24)
+    refresh_days = settings.refresh_token_expire_days
+    db.add(
+        RefreshSession(
+            user_id=current_user.id,
+            token_hash=hash_token(raw_refresh),
+            family_id=uuid4(),
+            remember_me=False,
+            expires_at=now + timedelta(days=refresh_days),
+            ip_address=ip_address,
+        )
+    )
+
+    await record_audit(
+        db,
+        action="PASSWORD_CHANGED",
+        resource_type="user",
+        resource_id=str(current_user.id),
+        outcome="SUCCESS",
+        actor_id=current_user.id,
+        actor_role=current_user.role.value,
+        ip_address=ip_address,
+        detail="User updated password and cleared temporary password flag",
+    )
+    await db.commit()
+    refreshed = await load_user_with_profiles(db, current_user.id)
+    active_user = refreshed or current_user
+    access_token = create_access_token(
+        subject=str(active_user.id),
+        role=active_user.role.value,
+        account_status=active_user.account_status.value,
+        token_version=active_user.token_version,
+    )
+    token_response = AuthTokenResponse(
+        access_token=access_token,
+        expires_in=settings.access_token_expire_minutes * 60,
+        user=to_user_response(active_user),
+    )
+    return token_response, raw_refresh, csrf_token, refresh_days * 86400

@@ -4,6 +4,7 @@ import type {
   AdminDoctorItem,
   AdminOrganizerItem,
   AdminOverview,
+  AdminPasswordResetResponse,
   AdminPatientItem,
   AdminUserSummary,
   AdminVolunteerItem,
@@ -118,6 +119,14 @@ export async function updateAdminUserStatus(
   return apiRequest<AdminUserSummary>(`/admin/users/${userId}/status`, {
     method: "PATCH",
     body: JSON.stringify({ account_status: accountStatus }),
+  });
+}
+
+export async function resetPatientPasswordByAdmin(
+  userId: string
+): Promise<AdminPasswordResetResponse> {
+  return apiRequest<AdminPasswordResetResponse>(`/admin/users/${userId}/reset-password`, {
+    method: "POST",
   });
 }
 

@@ -152,6 +152,7 @@ class UserResponse(BaseModel):
     role: UserRole
     account_status: AccountStatus
     is_email_verified: bool
+    must_change_password: bool = False
     dashboard_path: str
     profile: RoleProfileSummary
     created_at: datetime
@@ -171,3 +172,24 @@ class RegisterResponse(BaseModel):
 
     message: str
     user: UserResponse
+
+
+class ChangePasswordRequest(BaseModel):
+    """Authenticated user password change payload (required after admin temp reset)."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+    confirm_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_new_password_strength(cls, v: str) -> str:
+        return validate_strong_password(v)
+
+    @model_validator(mode="after")
+    def validate_passwords(self) -> "ChangePasswordRequest":
+        if self.new_password != self.confirm_password:
+            raise ValueError("New passwords do not match.")
+        if self.new_password == self.current_password:
+            raise ValueError("New password must be different from your current password.")
+        return self

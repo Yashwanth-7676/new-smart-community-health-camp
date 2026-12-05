@@ -1,20 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Users } from "lucide-react";
+import { Check, Copy, KeyRound, Users } from "lucide-react";
 import { PaginationControls } from "@/components/admin/PaginationControls";
 import { Badge } from "@/components/data-display/Badge";
 import { DataTable, type TableColumn } from "@/components/data-display/DataTable";
-import { ConfirmDialog } from "@/components/feedback/Dialog";
+import { ConfirmDialog, Dialog } from "@/components/feedback/Dialog";
 import { Spinner } from "@/components/feedback/Spinner";
 import { EmptyState } from "@/components/feedback/States";
 import { useToast } from "@/components/feedback/Toast";
 import { Button } from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/FormControls";
 import { GlassCard } from "@/components/ui/GlassCard";
-import { fetchAdminPatients, updateAdminUserStatus } from "@/services/admin.service";
+import {
+  fetchAdminPatients,
+  resetPatientPasswordByAdmin,
+  updateAdminUserStatus,
+} from "@/services/admin.service";
 import { extractApiErrorMessage } from "@/services/api-client";
-import type { AccountStatus, AdminPatientItem } from "@/types/auth";
+import type {
+  AccountStatus,
+  AdminPasswordResetResponse,
+  AdminPatientItem,
+} from "@/types/auth";
 
 export default function AdminPatientsPage() {
   const { pushToast } = useToast();
@@ -26,6 +34,12 @@ export default function AdminPatientsPage() {
   const [statusFilter, setStatusFilter] = useState<AccountStatus | "">("");
   const [loading, setLoading] = useState(true);
   const [confirmTarget, setConfirmTarget] = useState<AdminPatientItem | null>(null);
+  const [resetTarget, setResetTarget] = useState<AdminPatientItem | null>(null);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [issuedPassword, setIssuedPassword] = useState<AdminPasswordResetResponse | null>(
+    null
+  );
+  const [copied, setCopied] = useState(false);
 
   const loadPatients = useCallback(async () => {
     setLoading(true);
@@ -71,6 +85,45 @@ export default function AdminPatientsPage() {
         title: "Status update failed",
         description: extractApiErrorMessage(err),
         tone: "error",
+      });
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!resetTarget) return;
+    setResetLoading(true);
+    try {
+      const result = await resetPatientPasswordByAdmin(resetTarget.user_id);
+      setResetTarget(null);
+      setCopied(false);
+      setIssuedPassword(result);
+      pushToast({
+        title: "Temporary password generated",
+        description: `Share the one-time password securely with ${result.full_name}.`,
+        tone: "info",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Password reset failed",
+        description: extractApiErrorMessage(err),
+        tone: "error",
+      });
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleCopyTempPassword = async () => {
+    if (!issuedPassword) return;
+    try {
+      await navigator.clipboard.writeText(issuedPassword.temporary_password);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      pushToast({
+        title: "Copy failed",
+        description: "Please copy the temporary password manually.",
+        tone: "warning",
       });
     }
   };
@@ -121,13 +174,23 @@ export default function AdminPatientsPage() {
       header: "Action",
       align: "right",
       render: (p) => (
-        <Button
-          size="sm"
-          variant={p.account_status === "SUSPENDED" ? "outline" : "danger"}
-          onClick={() => setConfirmTarget(p)}
-        >
-          {p.account_status === "SUSPENDED" ? "Activate" : "Suspend"}
-        </Button>
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setResetTarget(p)}
+          >
+            <KeyRound className="h-3.5 w-3.5 mr-1" />
+            Reset Password
+          </Button>
+          <Button
+            size="sm"
+            variant={p.account_status === "SUSPENDED" ? "outline" : "danger"}
+            onClick={() => setConfirmTarget(p)}
+          >
+            {p.account_status === "SUSPENDED" ? "Activate" : "Suspend"}
+          </Button>
+        </div>
       ),
     },
   ];
@@ -210,6 +273,66 @@ export default function AdminPatientsPage() {
         }
         danger={confirmTarget?.account_status !== "SUSPENDED"}
       />
+
+      <ConfirmDialog
+        open={Boolean(resetTarget)}
+        onClose={() => {
+          if (!resetLoading) setResetTarget(null);
+        }}
+        onConfirm={() => void handleResetPassword()}
+        title="Reset Patient Password?"
+        description={`Generate a one-time temporary password for ${resetTarget?.full_name ?? ""} (${resetTarget?.email ?? ""})? All existing sessions will be revoked and the patient will be required to change their password at next login.`}
+        confirmLabel={resetLoading ? "Resetting..." : "Generate Temporary Password"}
+      />
+
+      <Dialog
+        open={Boolean(issuedPassword)}
+        onClose={() => setIssuedPassword(null)}
+        title="One-Time Temporary Password"
+        description={
+          issuedPassword
+            ? `Issued for ${issuedPassword.full_name} (${issuedPassword.email}).`
+            : undefined
+        }
+        footer={
+          <Button onClick={() => setIssuedPassword(null)}>
+            I have shared this password
+          </Button>
+        }
+      >
+        {issuedPassword && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+              <strong>Shown only once:</strong> Copy and deliver this temporary password
+              securely. Once you close this dialog, it cannot be retrieved again. The
+              patient will be required to set a new password immediately after signing in.
+            </div>
+
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5">
+              <code className="font-mono text-sm font-semibold tracking-wide text-neon-cyan select-all">
+                {issuedPassword.temporary_password}
+              </code>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void handleCopyTempPassword()}
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5 mr-1" />
+                    Copy
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -36,6 +36,7 @@ from app.schemas.admin import (
     AdminDoctorItem,
     AdminOrganizerItem,
     AdminOverviewResponse,
+    AdminPasswordResetResponse,
     AdminPatientItem,
     AdminUserSummary,
     AdminVolunteerItem,
@@ -51,7 +52,11 @@ from app.schemas.admin import (
 )
 from app.schemas.auth import UserResponse
 from app.services.audit_service import record_audit
-from app.services.auth_service import load_user_with_profiles, to_user_response
+from app.services.auth_service import (
+    admin_reset_patient_password,
+    load_user_with_profiles,
+    to_user_response,
+)
 from app.services.notification_service import notify_user
 
 router = APIRouter(
@@ -560,6 +565,33 @@ async def update_user_status(
         account_status=target.account_status,
         is_email_verified=target.is_email_verified,
         created_at=target.created_at,
+    )
+
+
+@router.post("/users/{user_id}/reset-password", response_model=AdminPasswordResetResponse)
+async def reset_patient_password_by_admin(
+    user_id: UUID,
+    request: Request,
+    admin_user: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> AdminPasswordResetResponse:
+    """Issue a one-time random temporary password for a patient account."""
+    target, temporary_password = await admin_reset_patient_password(
+        db,
+        target_user_id=user_id,
+        admin_user=admin_user,
+        ip_address=request.client.host if request.client else None,
+    )
+    return AdminPasswordResetResponse(
+        user_id=target.id,
+        email=target.email,
+        full_name=target.full_name,
+        temporary_password=temporary_password,
+        must_change_password=target.must_change_password,
+        message=(
+            "Temporary password generated. Share it securely with the patient; "
+            "it will not be shown again."
+        ),
     )
 
 
