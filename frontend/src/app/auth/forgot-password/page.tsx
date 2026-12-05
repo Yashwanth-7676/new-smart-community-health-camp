@@ -17,8 +17,8 @@ export default function ForgotPasswordPage() {
             Contact your system administrator
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Automated email password recovery is disabled. Authorized administrators
-            issue a secure one-time temporary password for your account.
+            Automated email password recovery is disabled. Authorized administrators issue
+            a secure one-time temporary password for your account.
           </p>
         </div>
 

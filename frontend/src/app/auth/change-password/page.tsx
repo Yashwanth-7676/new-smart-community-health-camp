@@ -109,7 +109,13 @@ export default function ChangePasswordPage() {
               />
             )}
 
-            {error && <Alert variant="error" title="Unable to update password" description={error} />}
+            {error && (
+              <Alert
+                variant="error"
+                title="Unable to update password"
+                description={error}
+              />
+            )}
 
             <Input
               label="Current / Temporary Password"

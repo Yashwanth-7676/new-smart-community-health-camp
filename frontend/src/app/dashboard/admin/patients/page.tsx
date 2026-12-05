@@ -175,11 +175,7 @@ export default function AdminPatientsPage() {
       align: "right",
       render: (p) => (
         <div className="flex items-center justify-end gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setResetTarget(p)}
-          >
+          <Button size="sm" variant="outline" onClick={() => setResetTarget(p)}>
             <KeyRound className="h-3.5 w-3.5 mr-1" />
             Reset Password
           </Button>

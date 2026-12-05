@@ -79,7 +79,9 @@ describe("Admin-Assisted Password Recovery UI", () => {
   it("renders administrator-assisted instructions on Forgot Password page", () => {
     render(<ForgotPasswordPage />);
     expect(screen.getByText(/contact your system administrator/i)).toBeInTheDocument();
-    expect(screen.getByText(/automated email password recovery is disabled/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/automated email password recovery is disabled/i)
+    ).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
