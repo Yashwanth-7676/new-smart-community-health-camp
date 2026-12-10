@@ -14,7 +14,7 @@ const config: Config = {
         "forest-teal": "#0B3B36",
         "clinical-teal": "#0F524C",
         "brand-mint": "#2DD4BF",
-        "brand-turquoise": "#0D9488",
+        "brand-turquoise": "#0B6B62",
         "soft-bg": "#F7FAF9",
         "mint-surface": "#EEF6F4",
         "clinical-border": "#DCE6E3",
@@ -26,8 +26,8 @@ const config: Config = {
         "surface-elevated": "#FFFFFF",
 
         // Accent Tokens mapped to Clinical Teal / Mint / Semantic
-        "electric-blue": "#0D9488",
-        "neon-cyan": "#0D9488",
+        "electric-blue": "#0B6B62",
+        "neon-cyan": "#0B6B62",
         "accent-amber": "#D97706",
         "accent-coral": "#DC2626",
         "accent-mint": "#2DD4BF",
@@ -36,7 +36,7 @@ const config: Config = {
 
         // Per-Role Accent Tokens
         "role-admin": "#0B3B36",
-        "role-doctor": "#0D9488",
+        "role-doctor": "#0B6B62",
         "role-patient": "#059669",
         "role-organizer": "#D97706",
         "role-volunteer": "#0F766E",
@@ -44,14 +44,14 @@ const config: Config = {
         // Text Tokens (WCAG AA compliant on #FFFFFF / #F7FAF9)
         "ink-primary": "#0F2421",
         "ink-secondary": "#46605B",
-        "ink-muted": "#647B76",
+        "ink-muted": "#526863",
 
         // Semantic & Medical Status Colors
         "clinical-emerald": "#059669",
         "triage-amber": "#D97706",
         "critical-crimson": "#DC2626",
         "medical-critical": "#DC2626",
-        "clinical-info": "#0D9488",
+        "clinical-info": "#0B6B62",
       },
       fontFamily: {
         display: ["Space Grotesk", "sans-serif"],

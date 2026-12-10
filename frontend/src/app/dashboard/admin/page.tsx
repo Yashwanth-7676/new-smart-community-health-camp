@@ -432,7 +432,7 @@ export default function AdminOverviewPage() {
           action={
             <Link
               href="/dashboard/admin/medical-operations"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 text-xs font-semibold text-white transition hover:bg-amber-700"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-800 px-3.5 text-xs font-semibold text-white transition hover:bg-amber-900"
             >
               <span>Open Approval Center</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

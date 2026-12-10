@@ -7,7 +7,7 @@
   /* Core Brand & Clinical Teal Identity */
   --color-forest-teal: #0b3b36;
   --color-clinical-teal: #0f524c;
-  --color-turquoise: #0d9488;
+  --color-turquoise: #0b6b62;
   --color-mint: #2dd4bf;
   --color-mint-surface: #eef6f4;
 
@@ -18,21 +18,21 @@
   --color-surface-elevated: #ffffff;
 
   /* Primary Brand Accents (Mapped for backward compatibility) */
-  --color-electric-blue: #0d9488;
+  --color-electric-blue: #0b6b62;
   --color-electric-blue-hover: #0f524c;
-  --color-neon-cyan: #0d9488;
+  --color-neon-cyan: #0b6b62;
   --color-neon-cyan-soft: rgba(13, 148, 136, 0.12);
 
   /* Clinical Accent Tokens */
   --color-accent-amber: #d97706;
   --color-accent-coral: #dc2626;
-  --color-accent-mint: #0d9488;
+  --color-accent-mint: #0b6b62;
   --color-accent-violet: #0f524c;
   --color-accent-magenta: #14b8a6;
 
   /* Per-Role Accent Tokens */
   --color-role-admin: #0b3b36;
-  --color-role-doctor: #0d9488;
+  --color-role-doctor: #0b6b62;
   --color-role-patient: #059669;
   --color-role-organizer: #d97706;
   --color-role-volunteer: #0f766e;
@@ -40,7 +40,7 @@
   /* Typography Hierarchy (WCAG AA compliant on #FFFFFF / #F7FAF9) */
   --color-text-primary: #0f2421;
   --color-text-secondary: #46605b;
-  --color-text-muted: #647b76;
+  --color-text-muted: #526863;
 
   /* Semantic Status Palette */
   --color-success: #059669;
@@ -49,14 +49,14 @@
   --color-warning-soft: rgba(217, 119, 6, 0.12);
   --color-error: #dc2626;
   --color-error-soft: rgba(220, 38, 38, 0.1);
-  --color-info: #0d9488;
+  --color-info: #0b6b62;
   --color-info-soft: rgba(13, 148, 136, 0.12);
 
   /* Medical Status Accents */
   --color-med-routine: #059669;
   --color-med-urgent: #d97706;
   --color-med-critical: #dc2626;
-  --color-med-active: #0d9488;
+  --color-med-active: #0b6b62;
   --color-med-completed: #0f524c;
 
   /* Clean Surface Layers (replaces heavy glassmorphism) */

@@ -20,14 +20,18 @@ test.describe("Multi-Role End-to-End Healthcare Workflows", () => {
       .toISOString()
       .slice(0, 16);
 
-    await page.getByLabel("Camp Start Date & Time").fill(start);
-    await page.getByLabel("Camp End Date & Time").fill(end);
-    await page.getByLabel("Max Patient Capacity").fill("50");
+    await page.getByLabel("Start Date & Time").fill(start);
+    await page.getByLabel("End Date & Time").fill(end);
+    await page.getByLabel("Maximum Participants").fill("50");
     await page
-      .getByLabel("Camp Description & Community Guidance")
+      .getByLabel("Description (Optional)")
       .fill("Automated E2E organizer camp creation test.");
 
     await page.locator('form button[type="submit"]').click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Health Camp Created" })
+    ).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("link", { name: "Manage Camp" }).click();
     await page.waitForURL("**/dashboard/organizer/camps**");
     await expect(page.getByText("[E2E] Community Outreach Drive").first()).toBeVisible({
       timeout: 20_000,
