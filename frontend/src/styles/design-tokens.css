@@ -1,85 +1,83 @@
 /* ==========================================================================
- * PulseCamp Health — Design System Tokens (Stage UI-1b Color & Atmosphere)
- * Midnight Dark Base · Multi-Accent Clinical Palette · Per-Role Accents
+ * PulseCamp Health — Design System Tokens (Phase 1: Clinical Teal & Mint)
+ * Light-First Clinical Surfaces · Deep Forest Teal Anchors · Mint Accents
  * ========================================================================== */
 
 :root {
-  /* Core Surfaces */
-  --color-bg-primary: #080d18;
-  --color-bg-secondary: #0d1626;
-  --color-surface: #111e30;
-  --color-surface-elevated: #17283c;
+  /* Core Brand & Clinical Teal Identity */
+  --color-forest-teal: #0b3b36;
+  --color-clinical-teal: #0f524c;
+  --color-turquoise: #0d9488;
+  --color-mint: #2dd4bf;
+  --color-mint-surface: #eef6f4;
 
-  /* Primary Brand Accents */
-  --color-electric-blue: #2563eb;
-  --color-electric-blue-hover: #3b82f6;
-  --color-neon-cyan: #00d9ff;
-  --color-neon-cyan-soft: rgba(0, 217, 255, 0.14);
+  /* Core Light-First Surfaces */
+  --color-bg-primary: #f7faf9;
+  --color-bg-secondary: #eef6f4;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
 
-  /* Rich Accent Tokens (UI-1b) */
-  --color-accent-amber: #ffb020;
-  --color-accent-coral: #ff6b5b;
-  --color-accent-mint: #2dd4a0;
-  --color-accent-violet: #8b5cf6;
-  --color-accent-magenta: #e879f9;
+  /* Primary Brand Accents (Mapped for backward compatibility) */
+  --color-electric-blue: #0d9488;
+  --color-electric-blue-hover: #0f524c;
+  --color-neon-cyan: #0d9488;
+  --color-neon-cyan-soft: rgba(13, 148, 136, 0.12);
+
+  /* Clinical Accent Tokens */
+  --color-accent-amber: #d97706;
+  --color-accent-coral: #dc2626;
+  --color-accent-mint: #0d9488;
+  --color-accent-violet: #0f524c;
+  --color-accent-magenta: #14b8a6;
 
   /* Per-Role Accent Tokens */
-  --color-role-admin: #8b5cf6;
-  --color-role-doctor: #00d9ff;
-  --color-role-patient: #2dd4a0;
-  --color-role-organizer: #ffb020;
-  --color-role-volunteer: #ff6b5b;
+  --color-role-admin: #0b3b36;
+  --color-role-doctor: #0d9488;
+  --color-role-patient: #059669;
+  --color-role-organizer: #d97706;
+  --color-role-volunteer: #0f766e;
 
-  /* Typography Hierarchy (WCAG AA compliant) */
-  --color-text-primary: #f4f8ff;
-  --color-text-secondary: #a6b5c9;
-  --color-text-muted: #8b9bb4;
+  /* Typography Hierarchy (WCAG AA compliant on #FFFFFF / #F7FAF9) */
+  --color-text-primary: #0f2421;
+  --color-text-secondary: #46605b;
+  --color-text-muted: #647b76;
 
-  /* Semantic Status Palette (Mint=good, Amber=pending/busy, Coral=problem, Cyan=info) */
-  --color-success: #2dd4a0;
-  --color-success-soft: rgba(45, 212, 160, 0.14);
-  --color-warning: #ffb020;
-  --color-warning-soft: rgba(255, 176, 32, 0.14);
-  --color-error: #ff6b5b;
-  --color-error-soft: rgba(255, 107, 91, 0.15);
-  --color-info: #00d9ff;
-  --color-info-soft: rgba(0, 217, 255, 0.14);
+  /* Semantic Status Palette */
+  --color-success: #059669;
+  --color-success-soft: rgba(5, 150, 105, 0.12);
+  --color-warning: #d97706;
+  --color-warning-soft: rgba(217, 119, 6, 0.12);
+  --color-error: #dc2626;
+  --color-error-soft: rgba(220, 38, 38, 0.1);
+  --color-info: #0d9488;
+  --color-info-soft: rgba(13, 148, 136, 0.12);
 
   /* Medical Status Accents */
-  --color-med-routine: #2dd4a0;
-  --color-med-urgent: #ffb020;
-  --color-med-critical: #ff6b5b;
-  --color-med-active: #00d9ff;
-  --color-med-completed: #8b5cf6;
+  --color-med-routine: #059669;
+  --color-med-urgent: #d97706;
+  --color-med-critical: #dc2626;
+  --color-med-active: #0d9488;
+  --color-med-completed: #0f524c;
 
-  /* Glassmorphism Surfaces */
-  --glass-nav-bg: rgba(8, 13, 24, 0.82);
-  --glass-card-bg: rgba(17, 30, 48, 0.6);
-  --glass-floating-bg: rgba(23, 40, 60, 0.74);
-  --glass-modal-bg: rgba(13, 22, 38, 0.92);
-  --glass-sidebar-bg: rgba(13, 22, 38, 0.8);
-  --glass-control-bg: rgba(17, 30, 48, 0.74);
+  /* Clean Surface Layers (replaces heavy glassmorphism) */
+  --glass-nav-bg: rgba(255, 255, 255, 0.94);
+  --glass-card-bg: #ffffff;
+  --glass-floating-bg: #ffffff;
+  --glass-modal-bg: #ffffff;
+  --glass-sidebar-bg: #ffffff;
+  --glass-control-bg: #ffffff;
 
-  /* Borders & Specular Highlights */
-  --border-subtle: rgba(244, 248, 255, 0.09);
-  --border-default: rgba(166, 181, 201, 0.18);
-  --border-cyan: rgba(0, 217, 255, 0.28);
-  --border-blue: rgba(37, 99, 235, 0.42);
-  --border-aurora: linear-gradient(
-    135deg,
-    rgba(0, 217, 255, 0.36),
-    rgba(139, 92, 246, 0.3),
-    rgba(232, 121, 249, 0.26)
-  );
+  /* Crisp Borders & Subtle Dividers */
+  --border-subtle: #dce6e3;
+  --border-default: #c7d7d3;
+  --border-cyan: #99d6cd;
+  --border-blue: #0d9488;
 
-  /* Shadows & Elevation */
-  --shadow-card:
-    0 12px 36px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(244, 248, 255, 0.06);
+  /* Subtle Healthcare Elevation */
+  --shadow-card: 0 1px 3px rgba(11, 59, 54, 0.05), 0 4px 14px -4px rgba(11, 59, 54, 0.06);
   --shadow-elevated:
-    0 20px 48px -12px rgba(0, 0, 0, 0.78), 0 0 28px -8px rgba(0, 217, 255, 0.18),
-    inset 0 1px 0 rgba(244, 248, 255, 0.14);
-  --shadow-modal:
-    0 28px 72px -12px rgba(0, 0, 0, 0.88), 0 0 40px -12px rgba(139, 92, 246, 0.24);
+    0 4px 12px rgba(11, 59, 54, 0.06), 0 16px 36px -12px rgba(11, 59, 54, 0.12);
+  --shadow-modal: 0 24px 60px -16px rgba(11, 59, 54, 0.22);
 
   /* Radii & Motion */
   --radius-sm: 0.5rem;

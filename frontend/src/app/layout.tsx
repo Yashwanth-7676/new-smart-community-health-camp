@@ -10,8 +10,6 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import { ToastProvider } from "@/components/feedback/Toast";
-import { AmbientBackground } from "@/components/layout/AmbientBackground";
-import { CustomCursor } from "@/components/layout/CustomCursor";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { APP_META } from "@/constants/theme";
 
@@ -27,10 +25,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="flex min-h-screen flex-col font-sans antialiased selection:bg-neon-cyan/25 selection:text-neon-cyan">
-        <AmbientBackground />
-        <CustomCursor />
+    <html lang="en">
+      <body className="flex min-h-screen flex-col bg-soft-bg font-sans text-ink-primary antialiased selection:bg-brand-mint/30 selection:text-forest-teal">
         <ToastProvider>
           <AuthProvider>
             <SiteChrome>{children}</SiteChrome>

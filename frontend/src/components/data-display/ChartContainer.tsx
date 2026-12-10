@@ -19,9 +19,9 @@ export function ChartContainer({
 }: ChartContainerProps) {
   return (
     <GlassCard className={cn("p-6", className)}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-clinical-border pb-4">
         <div>
-          <h3 className="font-display text-base font-semibold text-ink-primary">
+          <h3 className="font-display text-base font-semibold text-forest-teal">
             {title}
           </h3>
           {subtitle ? (

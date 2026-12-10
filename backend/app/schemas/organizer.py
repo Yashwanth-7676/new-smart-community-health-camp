@@ -79,7 +79,7 @@ class OrganizerCampCreateRequest(BaseModel):
     """Create a health camp under the organizer's organization."""
 
     title: str = Field(min_length=3, max_length=180)
-    description: str = Field(min_length=10, max_length=3000)
+    description: str = Field(default="", max_length=3000)
     location_id: UUID
     specialties: list[str] = Field(default_factory=list)
     start_datetime: datetime

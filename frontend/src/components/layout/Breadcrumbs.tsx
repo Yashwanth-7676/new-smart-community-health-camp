@@ -26,7 +26,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
               {item.href && !isLast ? (
                 <Link
                   href={item.href}
-                  className="rounded px-1 py-0.5 text-ink-secondary transition hover:text-neon-cyan"
+                  className="rounded px-1 py-0.5 text-ink-secondary transition hover:text-brand-turquoise"
                 >
                   {item.label}
                 </Link>
@@ -35,7 +35,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
                   aria-current={isLast ? "page" : undefined}
                   className={cn(
                     "px-1 py-0.5",
-                    isLast ? "font-semibold text-ink-primary" : "text-ink-muted"
+                    isLast ? "font-semibold text-forest-teal" : "text-ink-muted"
                   )}
                 >
                   {item.label}

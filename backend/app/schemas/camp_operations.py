@@ -120,7 +120,7 @@ class CampOperationCreateRequest(BaseModel):
     """Create a health camp in the structured operational workflow."""
 
     title: str = Field(min_length=3, max_length=180)
-    description: str = Field(min_length=10, max_length=4000)
+    description: str = Field(default="", max_length=4000)
     location_id: UUID
     category: str | None = Field(default="General Screening", max_length=80)
     specialties: list[str] = Field(default_factory=list)

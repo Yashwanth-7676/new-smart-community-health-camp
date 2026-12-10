@@ -28,7 +28,7 @@ export function Checkbox({
     <label
       htmlFor={controlId}
       className={cn(
-        "flex min-h-[40px] cursor-pointer items-start gap-3 rounded-xl border border-transparent p-2 transition hover:bg-white/[0.03]",
+        "flex min-h-[40px] cursor-pointer items-start gap-3 rounded-xl border border-transparent p-2 transition hover:bg-mint-surface/60",
         disabled && "cursor-not-allowed opacity-45",
         className
       )}
@@ -42,7 +42,7 @@ export function Checkbox({
           className="peer sr-only"
           {...props}
         />
-        <span className="h-5 w-5 rounded-md border border-white/20 bg-surface transition peer-checked:border-neon-cyan peer-checked:bg-electric-blue peer-focus-visible:ring-2 peer-focus-visible:ring-neon-cyan" />
+        <span className="h-5 w-5 rounded-md border border-clinical-border bg-white transition peer-checked:border-forest-teal peer-checked:bg-forest-teal peer-focus-visible:ring-2 peer-focus-visible:ring-brand-turquoise" />
         <Check
           aria-hidden="true"
           className="pointer-events-none absolute h-3.5 w-3.5 text-white opacity-0 transition peer-checked:opacity-100"
@@ -95,8 +95,8 @@ export function RadioGroup({
             className={cn(
               "flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border p-3 transition",
               selected
-                ? "border-neon-cyan/50 bg-neon-cyan/10"
-                : "border-white/10 bg-surface/60 hover:border-white/20",
+                ? "border-brand-turquoise bg-mint-surface"
+                : "border-clinical-border bg-white hover:border-brand-turquoise/50",
               opt.disabled && "cursor-not-allowed opacity-45"
             )}
           >

@@ -1,54 +1,52 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CalendarCheck, FileHeart, MapPinned, Stethoscope } from "lucide-react";
+import { CalendarPlus, ClipboardCheck, HeartPulse, Stethoscope } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { TiltCard } from "@/components/ui/TiltCard";
 import { fadeSlideUp, staggerContainer, viewportReveal } from "@/lib/animation/motion";
 
 const STEPS = [
   {
     step: "01",
-    title: "Discover a Nearby Health Camp",
+    title: "Plan Camp",
     description:
-      "Browse verified community camps by district, available medical specialties, and session dates.",
-    icon: MapPinned,
+      "Organizers schedule verified camp venues, set capacity, and assign doctors and community volunteers.",
+    icon: CalendarPlus,
   },
   {
     step: "02",
-    title: "Register for the Camp",
+    title: "Register",
     description:
-      "Reserve an appointment slot online or complete quick walk-in intake with volunteer support on site.",
-    icon: CalendarCheck,
+      "Community members browse nearby camps, book a visit online, and receive a digital QR check-in pass.",
+    icon: ClipboardCheck,
   },
   {
     step: "03",
-    title: "Attend Healthcare Consultation",
+    title: "Consult",
     description:
-      "Move seamlessly from triage vitals to your assigned physician consultation with live queue clarity.",
+      "Volunteers streamline triage vitals while doctors conduct structured consultations with clear queue visibility.",
     icon: Stethoscope,
   },
   {
     step: "04",
-    title: "Access Your Medical Information",
+    title: "Stay Healthy",
     description:
-      "Review consultation summaries, screening notes, and downloadable prescriptions securely in your portal.",
-    icon: FileHeart,
+      "Patients access consultation summaries, prescriptions, and follow-up guidance anytime in their portal.",
+    icon: HeartPulse,
   },
-];
+] as const;
 
 export function HowItWorksSection() {
   return (
-    <section className="py-16 sm:py-24">
+    <section className="bg-mint-surface/55 py-16 sm:py-24">
       <PageContainer>
         <SectionHeading
           badge="HOW IT WORKS"
-          badgeTone="amber"
-          accent="warm"
+          badgeTone="cyan"
           align="center"
-          title="Four Clear Steps from Discovery to Care Continuity"
-          description="Designed so patients, volunteers, and clinicians always know what happens next."
+          title="Four Simple Steps from Camp Planning to Continuity of Care"
+          description="A clear, dependable workflow for organizers, medical teams, volunteers, and patients."
         />
 
         <motion.div
@@ -56,42 +54,33 @@ export function HowItWorksSection() {
           initial="hidden"
           whileInView="visible"
           viewport={viewportReveal}
-          className="relative mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          className="relative mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {/* Subtle horizontal connector on large screens */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-10 right-10 top-11 hidden h-px bg-gradient-to-r from-neon-cyan/45 via-accent-violet/50 to-accent-magenta/45 lg:block"
+            className="pointer-events-none absolute left-12 right-12 top-11 hidden h-px bg-clinical-border lg:block"
           />
 
-          {STEPS.map((item, idx) => {
+          {STEPS.map((item) => {
             const Icon = item.icon;
-            const stepStyles = [
-              "border-neon-cyan/40 text-neon-cyan shadow-cyan-glow",
-              "border-accent-amber/40 text-accent-amber shadow-amber-glow",
-              "border-accent-violet/40 text-accent-violet shadow-violet-glow",
-              "border-accent-mint/40 text-accent-mint shadow-mint-glow",
-            ][idx % 4];
             return (
               <motion.div key={item.step} variants={fadeSlideUp}>
-                <TiltCard variant="interactive" className="relative h-full p-6">
+                <div className="relative flex h-full flex-col rounded-2xl border border-clinical-border bg-white p-6 shadow-teal-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-turquoise/50 hover:shadow-teal-md">
                   <div className="flex items-center justify-between">
-                    <span
-                      className={`flex h-11 w-11 items-center justify-center rounded-xl border bg-obsidian ${stepStyles}`}
-                    >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-teal text-brand-mint">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="font-mono text-xs font-bold text-ink-muted">
+                    <span className="font-mono text-xs font-bold text-brand-turquoise">
                       STEP {item.step}
                     </span>
                   </div>
-                  <h3 className="mt-5 font-display text-base font-semibold text-ink-primary">
+                  <h3 className="mt-5 font-display text-lg font-semibold text-forest-teal">
                     {item.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
                     {item.description}
                   </p>
-                </TiltCard>
+                </div>
               </motion.div>
             );
           })}

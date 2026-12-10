@@ -525,13 +525,13 @@ export function PatientSchedulingWorkspace() {
                 </div>
 
                 {appt.cancellation_reason ? (
-                  <p className="rounded-lg border border-critical-crimson/30 bg-critical-crimson/10 px-3 py-1.5 text-xs text-rose-200">
+                  <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-red-900">
                     Note: {appt.cancellation_reason}
                   </p>
                 ) : null}
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-4">
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-clinical-border pt-4">
                 <Button
                   size="sm"
                   variant="ghost"
@@ -772,9 +772,9 @@ export function PatientSchedulingWorkspace() {
           )}
 
           {selectedSlot ? (
-            <div className="space-y-3 rounded-xl border border-clinical-emerald/35 bg-clinical-emerald/10 p-3.5 text-xs">
-              <div className="flex items-center gap-2 font-semibold text-emerald-200">
-                <CheckCircle2 className="h-4 w-4 text-clinical-emerald" />
+            <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs">
+              <div className="flex items-center gap-2 font-semibold text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 <span>
                   Review Booking: {selectedSlot.doctor_name} on{" "}
                   {new Date(selectedSlot.slot_start).toLocaleString()} at{" "}

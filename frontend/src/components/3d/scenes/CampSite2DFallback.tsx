@@ -68,11 +68,11 @@ const ZONE_ICONS: Record<CampZoneId, ReactNode> = {
 };
 
 const TONE_PILL: Record<CommandTone, string> = {
-  cyan: "border-neon-cyan/40 bg-neon-cyan/15 text-neon-cyan",
-  blue: "border-electric-blue/45 bg-electric-blue/20 text-sky-200",
-  emerald: "border-clinical-emerald/45 bg-clinical-emerald/15 text-emerald-200",
-  amber: "border-triage-amber/45 bg-triage-amber/15 text-amber-200",
-  crimson: "border-critical-crimson/45 bg-critical-crimson/15 text-rose-200",
+  cyan: "border-brand-turquoise/35 bg-mint-surface text-clinical-teal",
+  blue: "border-teal-200 bg-teal-50 text-teal-800",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  crimson: "border-red-200 bg-red-50 text-red-700",
 };
 
 const ZONE_POSITIONS: Record<CampZoneId, string> = {
@@ -96,10 +96,10 @@ export function CampSite2DFallback({
   const list = zones && zones.length > 0 ? zones : DEFAULT_ZONES;
 
   return (
-    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl bg-midnight p-4 sm:p-6">
+    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-clinical-border bg-soft-bg p-4 sm:p-6">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(0,217,255,0.16),transparent_52%),radial-gradient(circle_at_75%_80%,rgba(37,99,235,0.2),transparent_55%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(13,148,136,0.08),transparent_52%),radial-gradient(circle_at_75%_80%,rgba(11,59,54,0.08),transparent_55%)]"
       />
       <div
         aria-hidden="true"
@@ -118,7 +118,8 @@ export function CampSite2DFallback({
           y1="65"
           x2="300"
           y2="160"
-          stroke="#00D9FF"
+          stroke="#0D9488"
+          strokeOpacity="0.35"
           strokeWidth="1.5"
           strokeDasharray="6 6"
         />
@@ -127,7 +128,8 @@ export function CampSite2DFallback({
           y1="65"
           x2="300"
           y2="160"
-          stroke="#00D9FF"
+          stroke="#0D9488"
+          strokeOpacity="0.35"
           strokeWidth="1.5"
           strokeDasharray="6 6"
         />
@@ -136,7 +138,8 @@ export function CampSite2DFallback({
           y1="255"
           x2="300"
           y2="160"
-          stroke="#2563EB"
+          stroke="#0F524C"
+          strokeOpacity="0.35"
           strokeWidth="1.5"
           strokeDasharray="6 6"
         />
@@ -145,7 +148,8 @@ export function CampSite2DFallback({
           y1="255"
           x2="300"
           y2="160"
-          stroke="#2563EB"
+          stroke="#0F524C"
+          strokeOpacity="0.35"
           strokeWidth="1.5"
           strokeDasharray="6 6"
         />
@@ -156,7 +160,7 @@ export function CampSite2DFallback({
         <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-secondary">
           Interactive 2D Camp Map
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-clinical-emerald/35 bg-clinical-emerald/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           {reasonLabel}
         </span>

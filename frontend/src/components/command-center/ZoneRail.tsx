@@ -24,28 +24,27 @@ interface ZoneRailProps {
 }
 
 const DOT_TONES: Record<CommandTone, string> = {
-  cyan: "bg-neon-cyan",
-  blue: "bg-electric-blue",
-  emerald: "bg-accent-mint",
-  amber: "bg-accent-amber",
-  crimson: "bg-accent-coral",
+  cyan: "bg-brand-turquoise",
+  blue: "bg-clinical-teal",
+  emerald: "bg-emerald-600",
+  amber: "bg-amber-500",
+  crimson: "bg-red-600",
 };
 
 const ACTIVE_RAIL_ACCENT: Record<RoleAccent, string> = {
-  cyan: "border-neon-cyan/60 bg-neon-cyan/15 text-neon-cyan shadow-cyan-glow",
-  violet:
-    "border-accent-violet/65 bg-accent-violet/18 text-violet-200 shadow-violet-glow",
-  amber: "border-accent-amber/65 bg-accent-amber/18 text-amber-200 shadow-amber-glow",
-  mint: "border-accent-mint/65 bg-accent-mint/18 text-accent-mint shadow-mint-glow",
-  coral: "border-accent-coral/65 bg-accent-coral/18 text-rose-200 shadow-coral-glow",
+  cyan: "border-brand-turquoise bg-mint-surface text-forest-teal shadow-teal-sm",
+  violet: "border-forest-teal/40 bg-mint-surface text-forest-teal shadow-teal-sm",
+  amber: "border-amber-300 bg-amber-50 text-amber-800 shadow-teal-sm",
+  mint: "border-brand-turquoise bg-mint-surface text-forest-teal shadow-teal-sm",
+  coral: "border-red-300 bg-red-50 text-red-700 shadow-teal-sm",
 };
 
 const FOCUS_RING_ACCENT: Record<RoleAccent, string> = {
-  cyan: "focus-visible:ring-neon-cyan",
-  violet: "focus-visible:ring-accent-violet",
-  amber: "focus-visible:ring-accent-amber",
-  mint: "focus-visible:ring-accent-mint",
-  coral: "focus-visible:ring-accent-coral",
+  cyan: "focus-visible:ring-brand-turquoise",
+  violet: "focus-visible:ring-forest-teal",
+  amber: "focus-visible:ring-amber-500",
+  mint: "focus-visible:ring-brand-turquoise",
+  coral: "focus-visible:ring-red-500",
 };
 
 /**

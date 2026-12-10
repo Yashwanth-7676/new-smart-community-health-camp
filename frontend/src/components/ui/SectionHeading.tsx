@@ -13,17 +13,16 @@ interface SectionHeadingProps {
   align?: "left" | "center";
   accent?: HeadingAccent;
   action?: ReactNode;
+  headingAs?: "h1" | "h2";
   className?: string;
 }
 
 const TITLE_ACCENTS: Record<HeadingAccent, string> = {
-  aurora:
-    "bg-gradient-to-r from-ink-primary via-neon-cyan to-violet-300 bg-clip-text text-transparent",
-  cyan: "text-ink-primary",
-  violet:
-    "bg-gradient-to-r from-ink-primary via-violet-200 to-accent-magenta bg-clip-text text-transparent",
-  mint: "bg-gradient-to-r from-ink-primary via-accent-mint to-neon-cyan bg-clip-text text-transparent",
-  warm: "bg-gradient-to-r from-amber-200 via-accent-coral to-accent-magenta bg-clip-text text-transparent",
+  aurora: "text-forest-teal",
+  cyan: "text-forest-teal",
+  violet: "text-forest-teal",
+  mint: "text-forest-teal",
+  warm: "text-forest-teal",
 };
 
 /**
@@ -39,9 +38,11 @@ export function SectionHeading({
   align = "left",
   accent = "aurora",
   action,
+  headingAs = "h2",
   className,
 }: SectionHeadingProps) {
   const centered = align === "center";
+  const HeadingTag = headingAs;
 
   return (
     <div
@@ -54,7 +55,9 @@ export function SectionHeading({
     >
       <div className={cn("space-y-3", centered ? "mx-auto" : "max-w-2xl")}>
         {badge ? <Badge label={badge} tone={badgeTone} dot={badgeDot} /> : null}
-        <h2 className={cn("text-page-title", TITLE_ACCENTS[accent])}>{title}</h2>
+        <HeadingTag className={cn("text-page-title", TITLE_ACCENTS[accent])}>
+          {title}
+        </HeadingTag>
         {description ? (
           <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
             {description}

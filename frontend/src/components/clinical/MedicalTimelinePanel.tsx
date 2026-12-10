@@ -42,12 +42,12 @@ const EVENT_TYPE_OPTIONS = [
 ];
 
 const EVENT_ICON: Record<TimelineEventType, ReactNode> = {
-  CONSULTATION: <Stethoscope className="h-4 w-4 text-cyan-300" />,
-  VITAL_SIGNS: <Activity className="h-4 w-4 text-emerald-300" />,
-  MEDICAL_RECORD: <FileHeart className="h-4 w-4 text-blue-300" />,
-  PRESCRIPTION: <Pill className="h-4 w-4 text-amber-300" />,
-  DOCUMENT: <FileText className="h-4 w-4 text-cyan-200" />,
-  FOLLOW_UP: <CalendarClock className="h-4 w-4 text-emerald-200" />,
+  CONSULTATION: <Stethoscope className="h-4 w-4 text-brand-turquoise" />,
+  VITAL_SIGNS: <Activity className="h-4 w-4 text-emerald-700" />,
+  MEDICAL_RECORD: <FileHeart className="h-4 w-4 text-clinical-teal" />,
+  PRESCRIPTION: <Pill className="h-4 w-4 text-amber-700" />,
+  DOCUMENT: <FileText className="h-4 w-4 text-forest-teal" />,
+  FOLLOW_UP: <CalendarClock className="h-4 w-4 text-emerald-700" />,
 };
 
 export function MedicalTimelinePanel({
@@ -76,25 +76,25 @@ export function MedicalTimelinePanel({
           </GlassCard>
           <GlassCard className="p-3.5">
             <p className="text-xs text-ink-muted">Vitals Logged</p>
-            <p className="mt-1 font-display text-xl font-bold text-emerald-300">
+            <p className="mt-1 font-display text-xl font-bold text-emerald-700">
               {timeline.vitals_count}
             </p>
           </GlassCard>
           <GlassCard className="p-3.5">
             <p className="text-xs text-ink-muted">Medical Records</p>
-            <p className="mt-1 font-display text-xl font-bold text-cyan-300">
+            <p className="mt-1 font-display text-xl font-bold text-brand-turquoise">
               {timeline.records_count}
             </p>
           </GlassCard>
           <GlassCard className="p-3.5">
             <p className="text-xs text-ink-muted">Prescriptions</p>
-            <p className="mt-1 font-display text-xl font-bold text-amber-300">
+            <p className="mt-1 font-display text-xl font-bold text-amber-700">
               {timeline.prescriptions_count}
             </p>
           </GlassCard>
           <GlassCard className="p-3.5">
             <p className="text-xs text-ink-muted">Documents</p>
-            <p className="mt-1 font-display text-xl font-bold text-blue-300">
+            <p className="mt-1 font-display text-xl font-bold text-clinical-teal">
               {timeline.documents_count}
             </p>
           </GlassCard>
@@ -144,7 +144,7 @@ export function MedicalTimelinePanel({
             <GlassCard key={ev.id} className="space-y-2 p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex items-start gap-3">
-                  <div className="mt-0.5 rounded-xl border border-white/10 bg-navy-900/70 p-2">
+                  <div className="mt-0.5 rounded-xl border border-clinical-border bg-mint-surface p-2">
                     {EVENT_ICON[ev.event_type]}
                   </div>
                   <div>
@@ -187,7 +187,7 @@ export function MedicalTimelinePanel({
               </div>
 
               {ev.summary && (
-                <p className="rounded-lg border border-white/10 bg-navy-900/50 p-2.5 text-xs text-ink-secondary">
+                <p className="rounded-lg border border-clinical-border bg-soft-bg p-2.5 text-xs text-ink-secondary">
                   {ev.summary}
                 </p>
               )}

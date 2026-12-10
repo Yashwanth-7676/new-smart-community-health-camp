@@ -13,19 +13,19 @@ interface SegmentedBarProps {
 }
 
 const ACTIVE_SEGMENT_CLASSES: Record<CommandTone, string> = {
-  cyan: "bg-neon-cyan shadow-[0_0_8px_rgba(0,217,255,0.45)]",
-  blue: "bg-electric-blue shadow-[0_0_8px_rgba(37,99,235,0.45)]",
-  emerald: "bg-clinical-emerald shadow-[0_0_8px_rgba(16,185,129,0.4)]",
-  amber: "bg-triage-amber shadow-[0_0_8px_rgba(245,158,11,0.45)]",
-  crimson: "bg-critical-crimson shadow-[0_0_8px_rgba(239,68,68,0.45)]",
+  cyan: "bg-brand-turquoise",
+  blue: "bg-clinical-teal",
+  emerald: "bg-emerald-600",
+  amber: "bg-amber-500",
+  crimson: "bg-red-600",
 };
 
 const VALUE_TONE_CLASSES: Record<CommandTone, string> = {
-  cyan: "text-neon-cyan",
-  blue: "text-sky-300",
-  emerald: "text-emerald-300",
-  amber: "text-amber-300",
-  crimson: "text-rose-300",
+  cyan: "text-brand-turquoise",
+  blue: "text-clinical-teal",
+  emerald: "text-emerald-700",
+  amber: "text-amber-700",
+  crimson: "text-red-700",
 };
 
 /**

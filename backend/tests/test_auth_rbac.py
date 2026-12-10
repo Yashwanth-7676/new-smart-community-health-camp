@@ -608,3 +608,51 @@ async def test_failed_login_account_lockout(
         json={"email": "lockout@example.com", "password": STRONG_PASS},
     )
     assert locked.status_code == 429
+
+
+async def test_expired_lockout_allows_admin_login_and_resets_counter(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Expired lockout permits ADMIN login with correct password and resets counters."""
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import select
+
+    from app.core.security import hash_password
+    from app.models.user import AccountStatus, User, UserRole
+
+    admin = User(
+        email="admin.lock@example.com",
+        password_hash=hash_password(STRONG_PASS),
+        full_name="Locked Admin",
+        role=UserRole.ADMIN,
+        account_status=AccountStatus.ACTIVE,
+        is_email_verified=True,
+        failed_login_attempts=5,
+        locked_until=datetime.now(UTC) - timedelta(minutes=1),
+    )
+    db_session.add(admin)
+    await db_session.commit()
+
+    resp = await client.post(
+        "/api/auth/login",
+        json={
+            "email": "  Admin.Lock@Example.com  ",
+            "password": STRONG_PASS,
+            "remember_me": False,
+        },
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()
+    assert data["user"]["role"] == "ADMIN"
+    assert data["user"]["dashboard_path"] == "/dashboard/admin"
+    assert data["access_token"]
+    assert "schcms_refresh" in resp.cookies
+    assert "schcms_csrf" in resp.cookies
+
+    refreshed = (
+        await db_session.execute(select(User).where(User.id == admin.id))
+    ).scalar_one()
+    await db_session.refresh(refreshed)
+    assert refreshed.failed_login_attempts == 0
+    assert refreshed.locked_until is None

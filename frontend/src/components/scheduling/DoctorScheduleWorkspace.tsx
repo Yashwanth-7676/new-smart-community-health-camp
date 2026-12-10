@@ -214,10 +214,10 @@ export function DoctorScheduleWorkspace() {
       {schedule && schedule.conflicts.length > 0 ? (
         <div
           role="alert"
-          className="space-y-1.5 rounded-2xl border border-triage-amber/45 bg-triage-amber/10 p-4 text-xs text-amber-100"
+          className="space-y-1.5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900"
         >
-          <div className="flex items-center gap-2 font-semibold text-amber-200">
-            <AlertTriangle className="h-4 w-4 text-triage-amber" />
+          <div className="flex items-center gap-2 font-semibold text-amber-950">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
             <span>{schedule.conflicts.length} Schedule Conflict Alert(s) Detected</span>
           </div>
           {schedule.conflicts.map((c, idx) => (

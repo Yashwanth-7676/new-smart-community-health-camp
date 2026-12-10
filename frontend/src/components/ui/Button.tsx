@@ -18,15 +18,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "border border-neon-cyan/40 bg-gradient-to-r from-electric-blue to-blue-500 text-ink-primary shadow-blue-glow hover:from-blue-500 hover:to-cyan-500 hover:border-neon-cyan/70",
+    "border border-forest-teal bg-forest-teal text-white shadow-teal-sm hover:bg-clinical-teal hover:border-clinical-teal",
   secondary:
-    "border border-white/15 bg-surface-elevated text-ink-primary hover:bg-[#1e334d] hover:border-neon-cyan/35",
+    "border border-clinical-border bg-mint-surface text-forest-teal hover:bg-[#e1efec] hover:border-brand-turquoise/50",
   outline:
-    "glass-control text-ink-primary hover:border-neon-cyan/55 hover:text-neon-cyan hover:bg-neon-cyan/5",
+    "border border-clinical-border bg-white text-forest-teal hover:border-brand-turquoise hover:bg-mint-surface/60",
   ghost:
-    "border border-transparent bg-transparent text-ink-secondary hover:bg-white/5 hover:text-ink-primary",
+    "border border-transparent bg-transparent text-ink-secondary hover:bg-mint-surface/70 hover:text-forest-teal",
   danger:
-    "border border-critical-crimson/45 bg-critical-crimson/15 text-rose-200 hover:bg-critical-crimson/25 hover:border-critical-crimson/70",
+    "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:border-red-300",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

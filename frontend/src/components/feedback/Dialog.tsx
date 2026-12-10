@@ -101,7 +101,7 @@ export function Dialog({
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.2 }}
             className={cn(
-              "glass-modal relative z-10 w-full max-w-lg rounded-2xl p-6 outline-none",
+              "relative z-10 w-full max-w-lg rounded-2xl border border-clinical-border bg-white p-6 shadow-teal-lg outline-none",
               className
             )}
           >
@@ -131,7 +131,7 @@ export function Dialog({
             <div className="mt-5">{children}</div>
 
             {footer ? (
-              <div className="mt-6 flex flex-wrap justify-end gap-2.5 border-t border-white/10 pt-4">
+              <div className="mt-6 flex flex-wrap justify-end gap-2.5 border-t border-clinical-border pt-4">
                 {footer}
               </div>
             ) : null}

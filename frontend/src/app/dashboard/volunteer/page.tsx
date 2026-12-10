@@ -119,6 +119,13 @@ export default function VolunteerOverviewPage() {
     [activeAssignment, checkinOverview, overview]
   );
 
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
   const floatingStats: CommandCenterStatCardData[] = useMemo(
     () => [
       {
@@ -183,18 +190,18 @@ export default function VolunteerOverviewPage() {
 
   return (
     <CommandCenterShell
-      roleAccent="coral"
+      roleAccent="mint"
       badgeLabel={
         activeAssignment
           ? `FIELD OPERATIONS · ${activeAssignment.station_role}`
           : "ACTIVE VOLUNTEER"
       }
-      badgeTone="coral"
+      badgeTone="mint"
       title={`Welcome, ${overview?.volunteer_name ?? "Volunteer"}`}
       subtitle={
         activeAssignment
-          ? `${activeAssignment.camp_title} · ${activeAssignment.location_name}, ${activeAssignment.city} · Availability: ${overview?.availability ?? "Active"}`
-          : `Coordinate assigned health camps, QR gate check-ins, and field duties · Availability: ${overview?.availability ?? "Active"}`
+          ? `${activeAssignment.camp_title} · ${activeAssignment.location_name}, ${activeAssignment.city} · Availability: ${overview?.availability ?? "Active"} · ${todayLabel}`
+          : `Coordinate assigned health camps, QR gate check-ins, and field duties · Availability: ${overview?.availability ?? "Active"} · ${todayLabel}`
       }
       loading={loading}
       hasData={Boolean(overview)}
@@ -219,11 +226,13 @@ export default function VolunteerOverviewPage() {
         </Link>
       }
     >
-      {/* Quick Field Operations Actions (Large Touch Targets & High Contrast) */}
+      {/* Quick Field Operations Actions */}
       <GlassCard className="space-y-4 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinical-border pb-3">
           <div>
-            <h2 className="text-section-title">Field Operations Actions</h2>
+            <h2 className="text-section-title text-forest-teal">
+              Field Operations Actions
+            </h2>
             <p className="text-xs text-ink-secondary">
               High-contrast controls sized for rapid mobile and gate desk use.
             </p>
@@ -284,10 +293,62 @@ export default function VolunteerOverviewPage() {
               All Assignments
             </Button>
           </Link>
+          <Link href="/dashboard/volunteer/camp-info">
+            <Button
+              size="md"
+              variant="outline"
+              className="min-h-[44px]"
+              leftIcon={<MapPin className="h-4 w-4" />}
+            >
+              Camp Info
+            </Button>
+          </Link>
         </div>
       </GlassCard>
 
       {errorMsg ? <Alert variant="error" title={errorMsg} /> : null}
+
+      {/* Today's Primary Assignment Highlight */}
+      {activeAssignment ? (
+        <GlassCard className="border-brand-turquoise/35 bg-mint-surface/60 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge label="CURRENT ASSIGNMENT" tone="mint" dot />
+                <Badge
+                  label={activeAssignment.assignment_status}
+                  tone={
+                    activeAssignment.assignment_status === "CHECKED_IN"
+                      ? "emerald"
+                      : "cyan"
+                  }
+                />
+              </div>
+              <h2 className="font-display text-lg font-bold text-forest-teal">
+                {activeAssignment.camp_title} — {activeAssignment.station_role}
+              </h2>
+              <p className="text-xs text-ink-secondary">
+                {activeAssignment.location_name}, {activeAssignment.city} · Reporting:{" "}
+                {new Date(activeAssignment.reporting_time).toLocaleString()}
+              </p>
+              {activeAssignment.reporting_instructions ? (
+                <p className="pt-1 text-xs font-medium text-clinical-teal">
+                  {activeAssignment.reporting_instructions}
+                </p>
+              ) : null}
+            </div>
+            <Link href="/dashboard/volunteer/checkin">
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<QrCode className="h-4 w-4" />}
+              >
+                Open Check-In Desk
+              </Button>
+            </Link>
+          </div>
+        </GlassCard>
+      ) : null}
 
       {/* Real KPI Grid */}
       {loading && !overview ? (
@@ -313,6 +374,8 @@ export default function VolunteerOverviewPage() {
           <StatCard
             label="Pending Tasks"
             value={String(overview.pending_tasks)}
+            delta={overview.pending_tasks > 0 ? "Action Needed" : "All Clear"}
+            deltaTone={overview.pending_tasks > 0 ? "amber" : "mint"}
             icon={<CheckSquare className="h-4 w-4" />}
             supportingText={`${overview.completed_tasks} completed tasks`}
           />
@@ -328,13 +391,13 @@ export default function VolunteerOverviewPage() {
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-12">
           <GlassCard className="space-y-3 p-5 lg:col-span-6">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-              <h2 className="font-display text-base font-bold text-ink-primary">
+            <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+              <h2 className="font-display text-base font-bold text-forest-teal">
                 Upcoming Camp Schedule
               </h2>
               <Link
                 href="/dashboard/volunteer/schedule"
-                className="text-xs font-medium text-rose-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral"
+                className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
               >
                 Timeline
               </Link>
@@ -347,11 +410,11 @@ export default function VolunteerOverviewPage() {
               overview.upcoming_schedule.map((item) => (
                 <div
                   key={item.assignment_id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/75 p-3.5 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-clinical-border bg-soft-bg p-3.5 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-ink-primary">{item.camp_title}</p>
-                    <p className="text-ink-muted">
+                    <p className="font-semibold text-forest-teal">{item.camp_title}</p>
+                    <p className="text-ink-secondary">
                       {item.station_role} ·{" "}
                       {new Date(item.camp_start).toLocaleDateString()}
                     </p>
@@ -372,13 +435,13 @@ export default function VolunteerOverviewPage() {
           </GlassCard>
 
           <GlassCard className="space-y-3 p-5 lg:col-span-6">
-            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-              <h2 className="font-display text-base font-bold text-ink-primary">
+            <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+              <h2 className="font-display text-base font-bold text-forest-teal">
                 Active Field Tasks
               </h2>
               <Link
                 href="/dashboard/volunteer/tasks"
-                className="text-xs font-medium text-rose-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-coral"
+                className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
               >
                 Manage All
               </Link>
@@ -389,11 +452,11 @@ export default function VolunteerOverviewPage() {
               overview.active_tasks.map((task) => (
                 <div
                   key={task.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/75 p-3.5 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-clinical-border bg-soft-bg p-3.5 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-ink-primary">{task.title}</p>
-                    <p className="text-ink-muted">
+                    <p className="font-semibold text-forest-teal">{task.title}</p>
+                    <p className="text-ink-secondary">
                       {task.camp_title} · {task.category}
                     </p>
                   </div>
@@ -413,7 +476,7 @@ export default function VolunteerOverviewPage() {
           </GlassCard>
 
           <GlassCard className="space-y-3 p-5 lg:col-span-6">
-            <h2 className="font-display text-base font-bold text-ink-primary">
+            <h2 className="border-b border-clinical-border pb-2.5 font-display text-base font-bold text-forest-teal">
               Assignment Status Breakdown
             </h2>
             {overview.assignment_status_breakdown.length === 0 ? (
@@ -423,10 +486,12 @@ export default function VolunteerOverviewPage() {
                 {overview.assignment_status_breakdown.map((s) => (
                   <div
                     key={s.status}
-                    className="flex items-center justify-between rounded-xl border border-white/10 bg-obsidian/75 p-3.5 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-clinical-border bg-soft-bg p-3.5 text-xs"
                   >
                     <span className="font-medium text-ink-secondary">{s.status}</span>
-                    <span className="font-mono font-bold text-rose-200">{s.count}</span>
+                    <span className="font-mono font-bold text-forest-teal">
+                      {s.count}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -434,22 +499,32 @@ export default function VolunteerOverviewPage() {
           </GlassCard>
 
           <GlassCard className="space-y-3 p-5 lg:col-span-6">
-            <h2 className="font-display text-base font-bold text-ink-primary">
-              Recent Field Activity
-            </h2>
+            <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+              <h2 className="font-display text-base font-bold text-forest-teal">
+                Recent Field Activity
+              </h2>
+              <Link
+                href="/dashboard/volunteer/notifications"
+                className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
+              >
+                Notifications ({overview.unread_notifications})
+              </Link>
+            </div>
             {overview.recent_activity.length === 0 ? (
               <p className="text-xs text-ink-muted">No recent logged activity.</p>
             ) : (
               overview.recent_activity.map((act) => (
                 <div
                   key={act.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-obsidian/75 p-3.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-clinical-border bg-soft-bg p-3.5 text-xs"
                 >
                   <div>
-                    <p className="font-mono font-semibold text-ink-primary">
+                    <p className="font-mono font-semibold text-forest-teal">
                       {act.action}
                     </p>
-                    {act.detail ? <p className="text-ink-muted">{act.detail}</p> : null}
+                    {act.detail ? (
+                      <p className="text-ink-secondary">{act.detail}</p>
+                    ) : null}
                   </div>
                   <span className="text-ink-muted">
                     <CalendarClock className="inline h-3.5 w-3.5" aria-hidden="true" />{" "}

@@ -203,9 +203,9 @@ export async function fetchAdminCamps(params: {
 
 export async function createAdminCamp(payload: {
   title: string;
-  description: string;
+  description?: string;
   location_id: string;
-  specialties: string[];
+  specialties?: string[];
   start_datetime: string;
   end_datetime: string;
   max_capacity: number;

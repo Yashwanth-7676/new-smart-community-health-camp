@@ -47,11 +47,11 @@ export function FormField({
       {children}
 
       {error ? (
-        <p id={messageId} role="alert" className="text-xs font-medium text-rose-300">
+        <p id={messageId} role="alert" className="text-xs font-medium text-red-600">
           {error}
         </p>
       ) : success ? (
-        <p id={messageId} className="text-xs font-medium text-emerald-300">
+        <p id={messageId} className="text-xs font-medium text-emerald-700">
           {success}
         </p>
       ) : hint ? (

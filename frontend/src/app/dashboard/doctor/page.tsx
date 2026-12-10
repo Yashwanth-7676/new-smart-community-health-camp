@@ -206,27 +206,36 @@ export default function DoctorOverviewPage() {
       zones={zones}
       floatingStats={floatingStats}
       headerActions={
-        isVerified ? (
-          <Link href="/dashboard/doctor/consultations">
+        <div className="flex flex-wrap items-center gap-2">
+          {overview ? (
+            <Badge
+              label={overview.availability_status.replace("_", " ")}
+              tone={overview.availability_status === "AVAILABLE" ? "mint" : "amber"}
+              dot
+            />
+          ) : null}
+          {isVerified ? (
+            <Link href="/dashboard/doctor/consultations">
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<Stethoscope className="h-3.5 w-3.5" />}
+              >
+                Consultations
+              </Button>
+            </Link>
+          ) : (
             <Button
               size="sm"
-              variant="primary"
-              leftIcon={<Stethoscope className="h-3.5 w-3.5" />}
+              variant="outline"
+              disabled
+              leftIcon={<Lock className="h-3.5 w-3.5" />}
+              title="Clinical consultations require administrator license verification"
             >
-              Consultations
+              Consultations Locked
             </Button>
-          </Link>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled
-            leftIcon={<Lock className="h-3.5 w-3.5" />}
-            title="Clinical consultations require administrator license verification"
-          >
-            Consultations Locked
-          </Button>
-        )
+          )}
+        </div>
       }
       topAlert={
         overview && !isVerified ? (
@@ -238,12 +247,20 @@ export default function DoctorOverviewPage() {
         ) : null
       }
     >
-      {/* Quick Clinical Action Bar (Respects Verification Status) */}
+      {/* Consultation Workspace Quick Actions (Respects Verification Status) */}
       <GlassCard className="space-y-3 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-section-title">Clinical Quick Actions</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinical-border pb-3">
+          <div>
+            <h2 className="text-section-title text-forest-teal">
+              Clinical Quick Actions
+            </h2>
+            <p className="text-xs text-ink-secondary">
+              Direct access to today&apos;s queue, consultations, prescriptions, and
+              medical records
+            </p>
+          </div>
           {!isVerified && overview ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               Authoring disabled while verification is {overview.verification_status}
             </span>
@@ -289,6 +306,15 @@ export default function DoctorOverviewPage() {
                   Add Medical Record
                 </Button>
               </Link>
+              <Link href="/dashboard/doctor/patients">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  leftIcon={<Users className="h-4 w-4" />}
+                >
+                  Patient Workspace
+                </Button>
+              </Link>
             </>
           ) : (
             <>
@@ -324,7 +350,7 @@ export default function DoctorOverviewPage() {
         </div>
       </GlassCard>
 
-      {/* 6 Real Clinical KPIs in Flat Glass Cards */}
+      {/* 6 Real Clinical KPIs */}
       {loading && !overview ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -354,6 +380,8 @@ export default function DoctorOverviewPage() {
           <StatCard
             label="Pending Consultations"
             value={String(overview.pending_consultations)}
+            delta={overview.pending_consultations > 0 ? "Action Needed" : "Clear"}
+            deltaTone={overview.pending_consultations > 0 ? "amber" : "mint"}
             icon={<Activity className="h-4 w-4" />}
             supportingText="Scheduled or in-progress notes"
           />
@@ -372,7 +400,7 @@ export default function DoctorOverviewPage() {
         </div>
       ) : null}
 
-      {/* Flat Workload Chart + Today's Schedule */}
+      {/* Workload Chart + Today's Appointment Schedule */}
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -380,13 +408,13 @@ export default function DoctorOverviewPage() {
           </div>
 
           <GlassCard className="space-y-4 p-6 lg:col-span-5">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="font-display text-base font-bold text-ink-primary">
+            <div className="flex items-center justify-between border-b border-clinical-border pb-3">
+              <h2 className="font-display text-base font-bold text-forest-teal">
                 Today&apos;s Schedule
               </h2>
               <Link
                 href="/dashboard/doctor/appointments"
-                className="text-xs font-medium text-neon-cyan hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
               >
                 View all
               </Link>
@@ -400,11 +428,13 @@ export default function DoctorOverviewPage() {
                 {overview.today_schedule.map((a) => (
                   <div
                     key={a.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-clinical-border bg-soft-bg p-3 text-xs"
                   >
-                    <div>
-                      <p className="font-semibold text-ink-primary">{a.patient_name}</p>
-                      <p className="text-ink-muted">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-forest-teal">
+                        {a.patient_name}
+                      </p>
+                      <p className="truncate text-ink-secondary">
                         {new Date(a.slot_start).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -424,17 +454,17 @@ export default function DoctorOverviewPage() {
         </div>
       ) : null}
 
-      {/* Flat Upcoming + Recent Consultations + Assigned Camps */}
+      {/* Upcoming Appointments + Recent Consultations + Assigned Camps */}
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-3">
           <GlassCard className="space-y-3 p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-ink-primary">
+            <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+              <h2 className="font-display text-sm font-bold text-forest-teal">
                 Upcoming Appointments
               </h2>
               <Link
                 href="/dashboard/doctor/appointments"
-                className="text-xs text-neon-cyan hover:underline"
+                className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
               >
                 Manage
               </Link>
@@ -445,10 +475,10 @@ export default function DoctorOverviewPage() {
               overview.upcoming_schedule.slice(0, 4).map((a) => (
                 <div
                   key={a.id}
-                  className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
+                  className="rounded-xl border border-clinical-border bg-soft-bg p-3 text-xs"
                 >
-                  <p className="font-semibold text-ink-primary">{a.patient_name}</p>
-                  <p className="text-ink-muted">
+                  <p className="font-semibold text-forest-teal">{a.patient_name}</p>
+                  <p className="mt-0.5 text-ink-secondary">
                     {new Date(a.slot_start).toLocaleString()} · {a.patient_code}
                   </p>
                 </div>
@@ -457,14 +487,14 @@ export default function DoctorOverviewPage() {
           </GlassCard>
 
           <GlassCard className="space-y-3 p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-ink-primary">
+            <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+              <h2 className="font-display text-sm font-bold text-forest-teal">
                 Recent Consultations
               </h2>
               {isVerified ? (
                 <Link
                   href="/dashboard/doctor/consultations"
-                  className="text-xs text-neon-cyan hover:underline"
+                  className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
                 >
                   Open
                 </Link>
@@ -478,16 +508,16 @@ export default function DoctorOverviewPage() {
               overview.recent_consultations.slice(0, 4).map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
+                  className="rounded-xl border border-clinical-border bg-soft-bg p-3 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-ink-primary">{c.patient_name}</p>
+                    <p className="font-semibold text-forest-teal">{c.patient_name}</p>
                     <Badge
                       tone={c.status === "COMPLETED" ? "emerald" : "amber"}
                       label={c.status}
                     />
                   </div>
-                  <p className="mt-0.5 text-ink-muted">
+                  <p className="mt-0.5 text-ink-secondary">
                     {c.diagnosis ?? c.chief_complaint ?? "Evaluation"}
                   </p>
                 </div>
@@ -496,13 +526,13 @@ export default function DoctorOverviewPage() {
           </GlassCard>
 
           <GlassCard className="space-y-3 p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-ink-primary">
+            <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+              <h2 className="font-display text-sm font-bold text-forest-teal">
                 Assigned Camps &amp; Alerts
               </h2>
               <Link
                 href="/dashboard/doctor/camps"
-                className="text-xs text-neon-cyan hover:underline"
+                className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
               >
                 All Camps
               </Link>
@@ -513,13 +543,13 @@ export default function DoctorOverviewPage() {
               overview.assigned_camp_summaries.slice(0, 3).map((camp) => (
                 <div
                   key={camp.id}
-                  className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
+                  className="rounded-xl border border-clinical-border bg-soft-bg p-3 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-ink-primary">{camp.title}</p>
+                    <p className="font-semibold text-forest-teal">{camp.title}</p>
                     <Badge tone="cyan" label={camp.station_label} />
                   </div>
-                  <p className="mt-0.5 text-ink-muted">
+                  <p className="mt-0.5 text-ink-secondary">
                     {camp.location_name} · {camp.registered_count} registered
                   </p>
                 </div>
@@ -527,10 +557,10 @@ export default function DoctorOverviewPage() {
             )}
             <Link
               href="/dashboard/doctor/notifications"
-              className="flex items-center justify-between rounded-xl border border-neon-cyan/25 bg-neon-cyan/5 px-3 py-2.5 text-xs text-neon-cyan hover:bg-neon-cyan/10"
+              className="flex items-center justify-between rounded-xl border border-clinical-border bg-mint-surface px-3 py-2.5 text-xs text-forest-teal transition hover:border-brand-turquoise"
             >
               <span className="flex items-center gap-2 font-medium">
-                <Bell className="h-3.5 w-3.5" />
+                <Bell className="h-3.5 w-3.5 text-brand-turquoise" />
                 Unread Clinical Notifications
               </span>
               <span className="font-mono font-bold">{overview.unread_notifications}</span>

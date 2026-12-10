@@ -613,7 +613,7 @@ export function CampCheckinWorkspace({
                 <p className="mt-2 font-display text-2xl font-bold text-ink-primary">
                   {overview.checked_in_count}
                 </p>
-                <p className="mt-1 text-xs text-emerald-300">
+                <p className="mt-1 text-xs font-medium text-emerald-700">
                   {overview.checkin_progress_percent}% arrived
                 </p>
               </GlassCard>
@@ -729,13 +729,13 @@ export function CampCheckinWorkspace({
                 ) : null}
 
                 {cameraError ? (
-                  <div className="rounded-xl border border-triage-amber/40 bg-triage-amber/10 p-4 text-xs text-amber-200">
-                    <p className="font-semibold text-ink-primary">Camera Guidance</p>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                    <p className="font-semibold text-amber-950">Camera Guidance</p>
                     <p className="mt-1">{cameraError}</p>
                   </div>
                 ) : null}
 
-                <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-obsidian">
+                <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden rounded-2xl border border-clinical-border bg-soft-bg">
                   <video
                     ref={videoRef}
                     muted
@@ -763,7 +763,7 @@ export function CampCheckinWorkspace({
                 </div>
 
                 {/* Direct Token / Hardware Scanner Fallback Input */}
-                <div className="grid gap-2 border-t border-white/10 pt-3 sm:grid-cols-12">
+                <div className="grid gap-2 border-t border-clinical-border pt-3 sm:grid-cols-12">
                   <div className="sm:col-span-7">
                     <Input
                       label="QR Token Payload (USB Scanner / Direct Verify)"

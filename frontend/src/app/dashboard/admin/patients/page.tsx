@@ -298,14 +298,14 @@ export default function AdminPatientsPage() {
       >
         {issuedPassword && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <strong>Shown only once:</strong> Copy and deliver this temporary password
               securely. Once you close this dialog, it cannot be retrieved again. The
               patient will be required to set a new password immediately after signing in.
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2.5">
-              <code className="font-mono text-sm font-semibold tracking-wide text-neon-cyan select-all">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-clinical-border bg-mint-surface px-3 py-2.5">
+              <code className="select-all font-mono text-sm font-semibold tracking-wide text-forest-teal">
                 {issuedPassword.temporary_password}
               </code>
               <Button
@@ -315,12 +315,12 @@ export default function AdminPatientsPage() {
               >
                 {copied ? (
                   <>
-                    <Check className="h-3.5 w-3.5 mr-1 text-emerald-400" />
+                    <Check className="mr-1 h-3.5 w-3.5 text-emerald-600" />
                     Copied
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3.5 w-3.5 mr-1" />
+                    <Copy className="mr-1 h-3.5 w-3.5" />
                     Copy
                   </>
                 )}

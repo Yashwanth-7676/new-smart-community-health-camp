@@ -5,29 +5,52 @@ import { motion } from "framer-motion";
 import {
   Activity,
   ArrowUpRight,
-  BookOpen,
-  HeartPulse,
-  ShieldPlus,
-  Stethoscope,
-  Users,
+  CalendarPlus,
+  ClipboardCheck,
+  ShieldCheck,
 } from "lucide-react";
-import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { TiltCard } from "@/components/ui/TiltCard";
-import { HEALTHCARE_SERVICES } from "@/constants/landing";
 import { fadeSlideUp, staggerContainer, viewportReveal } from "@/lib/animation/motion";
 
-const SERVICE_ICONS = [Stethoscope, HeartPulse, Activity, BookOpen, ShieldPlus, Users];
-
-const SERVICE_ICON_ACCENTS = [
-  "border-neon-cyan/35 bg-neon-cyan/12 text-neon-cyan",
-  "border-accent-coral/35 bg-accent-coral/12 text-accent-coral",
-  "border-accent-mint/35 bg-accent-mint/12 text-accent-mint",
-  "border-accent-violet/35 bg-accent-violet/12 text-accent-violet",
-  "border-accent-amber/35 bg-accent-amber/12 text-accent-amber",
-  "border-accent-magenta/35 bg-accent-magenta/12 text-accent-magenta",
-];
+const CORE_FEATURES = [
+  {
+    id: "organize-camps",
+    title: "Organize Camps",
+    description:
+      "Coordinate camp dates, venues, medical specialties, doctor rosters, and volunteer assignments from a single operational workspace.",
+    icon: CalendarPlus,
+    href: "/auth/register",
+    cta: "Start organizing",
+  },
+  {
+    id: "easy-registration",
+    title: "Easy Registration",
+    description:
+      "Patients can discover nearby health camps, book consultation slots online, and check in swiftly with digital QR passes.",
+    icon: ClipboardCheck,
+    href: "/camps",
+    cta: "Browse camps",
+  },
+  {
+    id: "secure-records",
+    title: "Secure Records",
+    description:
+      "Role-isolated clinical notes, vitals, and digital prescriptions ensure patient privacy while supporting seamless follow-up care.",
+    icon: ShieldCheck,
+    href: "/auth/login",
+    cta: "Access portal",
+  },
+  {
+    id: "real-time-insights",
+    title: "Real-Time Insights",
+    description:
+      "Track camp attendance, consultation queues, and anonymized community health metrics to improve outreach planning.",
+    icon: Activity,
+    href: "/#impact",
+    cta: "View telemetry",
+  },
+] as const;
 
 interface HealthcareServicesSectionProps {
   onSelectService?: (keyword: string) => void;
@@ -37,14 +60,16 @@ export function HealthcareServicesSection({
   onSelectService,
 }: HealthcareServicesSectionProps) {
   return (
-    <section id="services" className="scroll-mt-24 py-16 sm:py-24">
+    <section
+      id="features"
+      className="scroll-mt-24 border-y border-clinical-border bg-white py-16 sm:py-24"
+    >
       <PageContainer>
         <SectionHeading
-          badge="HEALTHCARE SERVICES"
-          badgeTone="coral"
-          accent="warm"
-          title="Clinical & Community Programs Supported at Every Camp"
-          description="Each service module activates based on the verified medical specialists and volunteers rostered for a specific community camp."
+          badge="PLATFORM FEATURES"
+          badgeTone="mint"
+          title="Built for Smooth Community Health Camp Operations"
+          description="Every workflow is purpose-built for organizers, clinicians, volunteers, and patients—eliminating paper bottlenecks and fragmented spreadsheets."
         />
 
         <motion.div
@@ -52,54 +77,46 @@ export function HealthcareServicesSection({
           initial="hidden"
           whileInView="visible"
           viewport={viewportReveal}
-          className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {HEALTHCARE_SERVICES.map((service, idx) => {
-            const Icon = SERVICE_ICONS[idx % SERVICE_ICONS.length];
+          {CORE_FEATURES.map((feature) => {
+            const Icon = feature.icon;
             return (
-              <motion.div key={service.id} variants={fadeSlideUp}>
-                <TiltCard
-                  variant="interactive"
-                  className="flex h-full flex-col justify-between p-6"
-                >
+              <motion.div key={feature.id} variants={fadeSlideUp}>
+                <div className="flex h-full flex-col justify-between rounded-2xl border border-clinical-border bg-soft-bg p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-turquoise/50 hover:bg-white hover:shadow-teal-md">
                   <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl border ${SERVICE_ICON_ACCENTS[idx % SERVICE_ICON_ACCENTS.length]}`}
-                      >
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <Badge label={service.statusNote} tone="neutral" />
-                    </div>
-                    <h3 className="mt-5 font-display text-lg font-semibold text-ink-primary">
-                      {service.title}
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-mint-surface text-clinical-teal">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-5 font-display text-lg font-semibold text-forest-teal">
+                      {feature.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                      {service.description}
+                    <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary">
+                      {feature.description}
                     </p>
                   </div>
 
-                  <div className="mt-6 border-t border-white/10 pt-4">
-                    {onSelectService ? (
+                  <div className="mt-6 border-t border-clinical-border pt-4">
+                    {onSelectService && feature.id === "easy-registration" ? (
                       <a
                         href="#camps"
-                        onClick={() => onSelectService(service.filterKeyword)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-neon-cyan transition hover:underline"
+                        onClick={() => onSelectService("")}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-turquoise transition hover:text-forest-teal"
                       >
-                        <span>Filter matching camps</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
+                        <span>{feature.cta}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                     ) : (
                       <Link
-                        href={`/camps?q=${encodeURIComponent(service.filterKeyword)}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-neon-cyan transition hover:underline"
+                        href={feature.href}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-turquoise transition hover:text-forest-teal"
                       >
-                        <span>Explore related camps</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
+                        <span>{feature.cta}</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     )}
                   </div>
-                </TiltCard>
+                </div>
               </motion.div>
             );
           })}

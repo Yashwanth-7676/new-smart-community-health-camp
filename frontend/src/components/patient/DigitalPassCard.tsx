@@ -253,7 +253,7 @@ export function DigitalPassCard({ registrationId }: { registrationId: string }) 
                     }
               }
             >
-              <div className="grid gap-3 rounded-2xl border border-white/10 bg-obsidian/75 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 rounded-2xl border border-clinical-border bg-soft-bg p-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <p className="text-[11px] uppercase tracking-wider text-ink-muted">
                     Registration Ref
@@ -305,11 +305,11 @@ export function DigitalPassCard({ registrationId }: { registrationId: string }) 
               </div>
 
               {isCheckedIn ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-clinical-emerald/40 bg-clinical-emerald/15 p-3.5">
-                  <div className="flex items-center gap-2.5 text-xs text-emerald-200">
-                    <CheckCircle2 className="h-5 w-5 text-clinical-emerald" />
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5">
+                  <div className="flex items-center gap-2.5 text-xs text-emerald-800">
+                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                     <div>
-                      <p className="font-semibold text-ink-primary">
+                      <p className="font-semibold text-emerald-950">
                         Checked In Successfully
                       </p>
                       <p>
@@ -320,18 +320,18 @@ export function DigitalPassCard({ registrationId }: { registrationId: string }) 
                     </div>
                   </div>
                   {passData.queue_number ? (
-                    <div className="rounded-lg border border-neon-cyan/40 bg-obsidian px-3 py-1.5 text-center">
+                    <div className="rounded-lg border border-brand-turquoise/35 bg-white px-3 py-1.5 text-center">
                       <p className="text-[10px] uppercase tracking-wider text-ink-muted">
                         Queue Token
                       </p>
-                      <p className="font-mono text-base font-bold text-neon-cyan">
+                      <p className="font-mono text-base font-bold text-forest-teal">
                         {passData.queue_number}
                       </p>
                     </div>
                   ) : null}
                 </div>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-obsidian/55 px-3.5 py-2.5 text-xs text-ink-muted">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-clinical-border bg-soft-bg px-3.5 py-2.5 text-xs text-ink-muted">
                   <span>
                     Pass valid until{" "}
                     <span className="text-ink-secondary">
@@ -354,7 +354,7 @@ export function DigitalPassCard({ registrationId }: { registrationId: string }) 
             {/* BACK FACE: High-Contrast Scannable QR Matrix */}
             <div
               className={cn(
-                "[grid-area:1/1] flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-obsidian/70 p-5 transition-opacity duration-200 motion-reduce:transition-none",
+                "[grid-area:1/1] flex flex-col items-center justify-center rounded-2xl border border-dashed border-clinical-border bg-soft-bg p-5 transition-opacity duration-200 motion-reduce:transition-none",
                 !flipped &&
                   "pointer-events-none select-none opacity-0 print:pointer-events-auto print:opacity-100"
               )}

@@ -33,9 +33,13 @@ const STATUS_TONE: Record<CampStatus, { label: string; tone: BadgeTone }> = {
 
 interface CampDiscoverySectionProps {
   initialQuery?: string;
+  headingAs?: "h1" | "h2";
 }
 
-export function CampDiscoverySection({ initialQuery = "" }: CampDiscoverySectionProps) {
+export function CampDiscoverySection({
+  initialQuery = "",
+  headingAs = "h2",
+}: CampDiscoverySectionProps) {
   const { camps, isDemoData, loading } = usePublicOverview();
   const [query, setQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -67,6 +71,7 @@ export function CampDiscoverySection({ initialQuery = "" }: CampDiscoverySection
           badgeTone="mint"
           badgeDot
           accent="mint"
+          headingAs={headingAs}
           title="Discover Upcoming, Ongoing & Completed Health Camps"
           description="Search by location or clinical service, filter by camp lifecycle status, and inspect camp details before registering."
           action={

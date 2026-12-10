@@ -45,27 +45,29 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-      <PageContainer className="glass-nav rounded-2xl border border-white/10 shadow-glass">
-        <div className="flex h-16 items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 border-b border-clinical-border bg-white/95 backdrop-blur-md">
+      <PageContainer>
+        <div className="flex h-16 items-center justify-between gap-4 sm:h-[72px]">
           <Link
             href="/"
             onClick={() => setActiveHref("/")}
             className="flex items-center gap-3 rounded-lg"
           >
-            <Image
-              src={pulseMark}
-              alt="PulseCamp Health"
-              width={34}
-              height={34}
-              priority
-            />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest-teal shadow-teal-sm">
+              <Image
+                src={pulseMark}
+                alt="PulseCamp Health"
+                width={26}
+                height={26}
+                priority
+              />
+            </span>
             <div className="flex flex-col">
-              <span className="font-display text-sm font-bold tracking-tight text-ink-primary sm:text-base">
+              <span className="font-display text-base font-bold tracking-tight text-forest-teal sm:text-lg">
                 {APP_META.brandName}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-neon-cyan/80">
-                Community Health Grid
+              <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-brand-turquoise">
+                Community Health Platform
               </span>
             </div>
           </Link>
@@ -79,19 +81,12 @@ export function Navbar() {
                   href={item.href}
                   onClick={() => setActiveHref(item.href)}
                   className={cn(
-                    "relative rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                    "relative rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
                     isActive
-                      ? "text-neon-cyan"
-                      : "text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
+                      ? "bg-mint-surface text-forest-teal"
+                      : "text-ink-secondary hover:bg-soft-bg hover:text-forest-teal"
                   )}
                 >
-                  {isActive ? (
-                    <motion.span
-                      layoutId="navbar-active-pill"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 -z-10 rounded-lg border border-neon-cyan/25 bg-neon-cyan/10"
-                    />
-                  ) : null}
                   <span>{item.label}</span>
                 </Link>
               );
@@ -104,7 +99,7 @@ export function Navbar() {
                 <Badge label={user.role} tone="cyan" dot />
                 <Link
                   href={user.dashboard_path}
-                  className="glass-control inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-ink-primary transition hover:border-neon-cyan/50 hover:text-neon-cyan"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-clinical-border bg-white px-3.5 py-2 text-xs font-semibold text-forest-teal transition hover:border-brand-turquoise hover:bg-mint-surface"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5" />
                   <span>Dashboard</span>
@@ -122,13 +117,13 @@ export function Navbar() {
               <>
                 <Link
                   href="/auth/login"
-                  className="hidden rounded-xl px-3.5 py-2 text-sm font-medium text-ink-secondary transition hover:bg-white/5 hover:text-ink-primary sm:inline-flex"
+                  className="hidden rounded-xl px-4 py-2 text-sm font-semibold text-forest-teal transition hover:bg-mint-surface sm:inline-flex"
                 >
                   Login
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="hidden items-center gap-1.5 rounded-xl border border-neon-cyan/45 bg-gradient-to-r from-[#1D4ED8] via-[#6D28D9] to-[#A21CAF] px-4 py-2 text-sm font-semibold text-ink-primary shadow-glow-button transition hover:brightness-110 sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-xl bg-forest-teal px-4 py-2.5 text-sm font-semibold text-white shadow-teal-sm transition hover:bg-clinical-teal sm:inline-flex"
                 >
                   <span>Get Started</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -156,9 +151,9 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
-            className="mx-auto mt-2 max-w-7xl lg:hidden"
+            className="border-t border-clinical-border bg-white px-4 pb-5 pt-3 shadow-teal-md lg:hidden"
           >
-            <nav aria-label="Mobile navigation" className="glass-modal rounded-2xl p-4">
+            <nav aria-label="Mobile navigation" className="mx-auto max-w-7xl">
               <div className="flex flex-col gap-1">
                 {PRIMARY_NAV_ITEMS.map((item) => {
                   const isActive = activeHref === item.href;
@@ -173,8 +168,8 @@ export function Navbar() {
                       className={cn(
                         "flex min-h-[42px] items-center rounded-xl px-3.5 py-2 text-sm font-medium transition",
                         isActive
-                          ? "border border-neon-cyan/30 bg-neon-cyan/10 text-neon-cyan"
-                          : "text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
+                          ? "bg-mint-surface font-semibold text-forest-teal"
+                          : "text-ink-secondary hover:bg-soft-bg hover:text-forest-teal"
                       )}
                     >
                       {item.label}
@@ -182,35 +177,35 @@ export function Navbar() {
                   );
                 })}
                 {user ? (
-                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-clinical-border pt-3">
                     <Link
                       href={user.dashboard_path}
                       onClick={() => setMobileOpen(false)}
-                      className="glass-control flex min-h-[42px] items-center justify-center rounded-xl text-sm font-medium text-neon-cyan"
+                      className="flex min-h-[42px] items-center justify-center rounded-xl border border-clinical-border bg-mint-surface text-sm font-semibold text-forest-teal"
                     >
                       Dashboard
                     </Link>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="flex min-h-[42px] items-center justify-center rounded-xl border border-critical-crimson/40 bg-critical-crimson/15 text-sm font-semibold text-rose-200"
+                      className="flex min-h-[42px] items-center justify-center rounded-xl border border-red-200 bg-red-50 text-sm font-semibold text-red-700"
                     >
                       Logout
                     </button>
                   </div>
                 ) : (
-                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-clinical-border pt-3">
                     <Link
                       href="/auth/login"
                       onClick={() => setMobileOpen(false)}
-                      className="glass-control flex min-h-[42px] items-center justify-center rounded-xl text-sm font-medium text-ink-primary"
+                      className="flex min-h-[42px] items-center justify-center rounded-xl border border-clinical-border bg-white text-sm font-semibold text-forest-teal"
                     >
                       Login
                     </Link>
                     <Link
                       href="/auth/register"
                       onClick={() => setMobileOpen(false)}
-                      className="flex min-h-[42px] items-center justify-center rounded-xl border border-neon-cyan/40 bg-electric-blue text-sm font-semibold text-white"
+                      className="flex min-h-[42px] items-center justify-center rounded-xl bg-forest-teal text-sm font-semibold text-white"
                     >
                       Get Started
                     </Link>

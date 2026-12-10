@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    pool: "vmThreads",
     globals: true,
     setupFiles: ["./src/__tests__/setup.ts"],
     exclude: ["**/node_modules/**", "**/.next/**", "e2e/**"],

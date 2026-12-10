@@ -293,7 +293,7 @@ export default function OrganizerOverviewPage() {
         </Link>
       }
     >
-      {/* Flat Profile Readiness & Quick Actions Bar */}
+      {/* Profile Readiness & Operational Quick Actions Bar */}
       <GlassCard className="p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="w-full max-w-md">
@@ -313,6 +313,15 @@ export default function OrganizerOverviewPage() {
                 Coordinate Doctors
               </Button>
             </Link>
+            <Link href="/dashboard/organizer/checkin">
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<QrCode className="h-4 w-4" />}
+              >
+                QR Check-In Desk
+              </Button>
+            </Link>
             <Link href="/dashboard/organizer/attendance">
               <Button
                 size="sm"
@@ -320,6 +329,15 @@ export default function OrganizerOverviewPage() {
                 leftIcon={<CheckCircle2 className="h-4 w-4" />}
               >
                 Attendance Desk
+              </Button>
+            </Link>
+            <Link href="/dashboard/organizer/schedule">
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<CalendarClock className="h-4 w-4" />}
+              >
+                Camp Schedule
               </Button>
             </Link>
             <Link href="/dashboard/organizer/analytics">
@@ -335,7 +353,7 @@ export default function OrganizerOverviewPage() {
         </div>
       </GlassCard>
 
-      {/* 8 Real KPI Cards in Flat Glass Cards */}
+      {/* 8 Real KPI Cards */}
       {loading && !overview ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -359,6 +377,8 @@ export default function OrganizerOverviewPage() {
           <StatCard
             label="Ongoing Camps"
             value={String(overview.ongoing_camps)}
+            delta={overview.ongoing_camps > 0 ? "Live" : undefined}
+            deltaTone="mint"
             icon={<Activity className="h-4 w-4" />}
             supportingText="Currently operating in the field"
           />
@@ -377,6 +397,8 @@ export default function OrganizerOverviewPage() {
           <StatCard
             label="Pending Attendance"
             value={String(overview.pending_registrations)}
+            delta={overview.pending_registrations > 0 ? "Awaiting Check-In" : undefined}
+            deltaTone="amber"
             icon={<ClipboardList className="h-4 w-4" />}
             supportingText="Registered awaiting check-in"
           />
@@ -395,17 +417,17 @@ export default function OrganizerOverviewPage() {
         </div>
       ) : null}
 
-      {/* Flat Operational Schedules & Feeds */}
+      {/* Operational Schedules, Registrations & Staff Roster */}
       {overview ? (
         <div className="grid gap-6 lg:grid-cols-12">
           <GlassCard className="space-y-4 p-6 lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="font-display text-base font-bold text-ink-primary">
+            <div className="flex items-center justify-between border-b border-clinical-border pb-3">
+              <h2 className="font-display text-base font-bold text-forest-teal">
                 Upcoming &amp; Active Camp Schedule
               </h2>
               <Link
                 href="/dashboard/organizer/camps"
-                className="text-xs font-medium text-neon-cyan hover:underline"
+                className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
               >
                 Manage All
               </Link>
@@ -422,11 +444,11 @@ export default function OrganizerOverviewPage() {
                   .map((camp) => (
                     <div
                       key={camp.id}
-                      className="flex flex-col gap-2 rounded-xl border border-white/10 bg-deep-navy/70 p-4 text-xs sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-2 rounded-xl border border-clinical-border bg-soft-bg p-4 text-xs sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-ink-primary">
+                          <span className="font-semibold text-forest-teal">
                             {camp.title}
                           </span>
                           <Badge
@@ -434,8 +456,8 @@ export default function OrganizerOverviewPage() {
                             label={camp.status}
                           />
                         </div>
-                        <p className="mt-1 flex items-center gap-1.5 text-ink-muted">
-                          <MapPin className="h-3.5 w-3.5 text-neon-cyan" />
+                        <p className="mt-1 flex items-center gap-1.5 text-ink-secondary">
+                          <MapPin className="h-3.5 w-3.5 text-brand-turquoise" />
                           {camp.location_name}, {camp.city} ·{" "}
                           {new Date(camp.start_datetime).toLocaleDateString()}
                         </p>
@@ -459,13 +481,13 @@ export default function OrganizerOverviewPage() {
 
           <div className="space-y-5 lg:col-span-5">
             <GlassCard className="space-y-3 p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-ink-primary">
+              <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+                <h2 className="font-display text-sm font-bold text-forest-teal">
                   Recent Registrations
                 </h2>
                 <Link
                   href="/dashboard/organizer/registrations"
-                  className="text-xs text-neon-cyan hover:underline"
+                  className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
                 >
                   View All
                 </Link>
@@ -476,11 +498,11 @@ export default function OrganizerOverviewPage() {
                 overview.recent_registrations.slice(0, 4).map((r) => (
                   <div
                     key={r.registration_id}
-                    className="flex items-center justify-between rounded-xl border border-white/10 bg-deep-navy/70 p-3 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-clinical-border bg-soft-bg p-3 text-xs"
                   >
                     <div>
-                      <p className="font-semibold text-ink-primary">{r.patient_name}</p>
-                      <p className="text-ink-muted">
+                      <p className="font-semibold text-forest-teal">{r.patient_name}</p>
+                      <p className="text-ink-secondary">
                         {r.registration_code} · {r.camp_title}
                       </p>
                     </div>
@@ -494,49 +516,60 @@ export default function OrganizerOverviewPage() {
             </GlassCard>
 
             <GlassCard className="space-y-3 p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-sm font-bold text-ink-primary">
+              <div className="flex items-center justify-between border-b border-clinical-border pb-2.5">
+                <h2 className="font-display text-sm font-bold text-forest-teal">
                   Staff Roster Snapshot
                 </h2>
                 <Link
                   href="/dashboard/organizer/volunteers"
-                  className="text-xs text-neon-cyan hover:underline"
+                  className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
                 >
                   Manage
                 </Link>
               </div>
-              {overview.recent_doctor_assignments.slice(0, 2).map((d) => (
-                <div
-                  key={d.assignment_id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-deep-navy/70 p-2.5 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold text-ink-primary">{d.doctor_name}</p>
-                    <p className="text-ink-muted">
-                      {d.specialization} · {d.camp_title}
-                    </p>
-                  </div>
-                  <Badge tone="emerald" label={d.station_label} />
-                </div>
-              ))}
-              {overview.recent_volunteer_assignments.slice(0, 2).map((v) => (
-                <div
-                  key={v.assignment_id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-deep-navy/70 p-2.5 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold text-ink-primary">{v.volunteer_name}</p>
-                    <p className="text-ink-muted">{v.camp_title}</p>
-                  </div>
-                  <Badge tone="blue" label={v.station_role} />
-                </div>
-              ))}
+              {overview.recent_doctor_assignments.length === 0 &&
+              overview.recent_volunteer_assignments.length === 0 ? (
+                <p className="text-xs text-ink-muted">
+                  No doctors or volunteers assigned yet.
+                </p>
+              ) : (
+                <>
+                  {overview.recent_doctor_assignments.slice(0, 2).map((d) => (
+                    <div
+                      key={d.assignment_id}
+                      className="flex items-center justify-between rounded-xl border border-clinical-border bg-soft-bg p-2.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold text-forest-teal">{d.doctor_name}</p>
+                        <p className="text-ink-secondary">
+                          {d.specialization} · {d.camp_title}
+                        </p>
+                      </div>
+                      <Badge tone="emerald" label={d.station_label} />
+                    </div>
+                  ))}
+                  {overview.recent_volunteer_assignments.slice(0, 2).map((v) => (
+                    <div
+                      key={v.assignment_id}
+                      className="flex items-center justify-between rounded-xl border border-clinical-border bg-soft-bg p-2.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold text-forest-teal">
+                          {v.volunteer_name}
+                        </p>
+                        <p className="text-ink-secondary">{v.camp_title}</p>
+                      </div>
+                      <Badge tone="blue" label={v.station_role} />
+                    </div>
+                  ))}
+                </>
+              )}
               <Link
                 href="/dashboard/organizer/notifications"
-                className="flex items-center justify-between rounded-xl border border-neon-cyan/25 bg-neon-cyan/5 px-3 py-2 text-xs text-neon-cyan hover:bg-neon-cyan/10"
+                className="flex items-center justify-between rounded-xl border border-clinical-border bg-mint-surface px-3 py-2 text-xs text-forest-teal transition hover:border-brand-turquoise"
               >
                 <span className="flex items-center gap-2 font-medium">
-                  <Bell className="h-3.5 w-3.5" />
+                  <Bell className="h-3.5 w-3.5 text-brand-turquoise" />
                   Unread Notifications
                 </span>
                 <span className="font-mono font-bold">

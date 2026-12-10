@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Compass,
   FileHeart,
+  MapPin,
   Pill,
   QrCode,
   Stethoscope,
@@ -21,9 +22,11 @@ import {
   resolvePatientNextStep,
   toPatientCampChoice,
 } from "@/components/command-center";
+import { Badge } from "@/components/data-display/Badge";
 import { ProgressBar } from "@/components/data-display/ProgressIndicators";
-import { Skeleton } from "@/components/feedback/States";
+import { EmptyState, Skeleton } from "@/components/feedback/States";
 import { useToast } from "@/components/feedback/Toast";
+import { Button } from "@/components/ui/Button";
 import { StatCard } from "@/components/ui/Cards";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { extractApiErrorMessage } from "@/services/api-client";
@@ -105,6 +108,13 @@ export default function PatientOverviewPage() {
     [activeReg, nextAppt, overview]
   );
 
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
   const floatingStats: CommandCenterStatCardData[] = useMemo(() => {
     const slotDate = nextAppt?.slot_start ?? overview?.next_appointment_slot ?? null;
     const unread = overview?.unread_notifications ?? 0;
@@ -166,7 +176,7 @@ export default function PatientOverviewPage() {
       badgeTone="mint"
       roleAccent="mint"
       title={`Welcome back, ${overview?.full_name ?? "Patient"}`}
-      subtitle={`Next step: ${nextStep.title} — ${nextStep.guidance}`}
+      subtitle={`Next step: ${nextStep.title} — ${nextStep.guidance} · ${todayLabel}`}
       loading={loading}
       hasData={Boolean(overview)}
       errorMsg={errorMsg}
@@ -178,26 +188,27 @@ export default function PatientOverviewPage() {
       zones={zones}
       floatingStats={floatingStats}
       headerActions={
-        activeReg ? (
-          <Link
-            href={`/dashboard/patient/passes?registrationId=${activeReg.id}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-accent-mint/45 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-mint"
-          >
-            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Open QR Pass</span>
-          </Link>
-        ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {activeReg ? (
+            <Link
+              href={`/dashboard/patient/passes?registrationId=${activeReg.id}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-forest-teal px-3.5 text-xs font-semibold text-white shadow-teal-sm transition hover:bg-clinical-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-turquoise"
+            >
+              <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Open QR Pass</span>
+            </Link>
+          ) : null}
           <Link
             href="/dashboard/patient/camps"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-accent-mint/45 bg-electric-blue px-3.5 text-xs font-semibold text-white transition hover:bg-electric-blue/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-mint"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-clinical-border bg-white px-3.5 text-xs font-semibold text-forest-teal transition hover:border-brand-turquoise hover:bg-mint-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-turquoise"
           >
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Find Health Camps</span>
           </Link>
-        )
+        </div>
       }
     >
-      {/* Profile Readiness Strip */}
+      {/* Profile Readiness & Next Appointment Strip */}
       <GlassCard className="p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2 sm:items-center">
           <ProgressBar
@@ -205,26 +216,28 @@ export default function PatientOverviewPage() {
             value={overview?.profile_completion_percent ?? 0}
             tone="cyan"
           />
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/70 px-4 py-3 text-xs">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-clinical-border bg-soft-bg px-4 py-3 text-xs">
             {overview?.next_appointment_camp && overview.next_appointment_slot ? (
               <div>
-                <p className="font-semibold text-accent-mint">Next Appointment</p>
-                <p className="mt-0.5 text-ink-primary">
+                <p className="font-semibold text-clinical-teal">Next Appointment</p>
+                <p className="mt-0.5 font-medium text-forest-teal">
                   {overview.next_appointment_camp}
                 </p>
-                <p className="font-mono text-[11px] text-ink-muted">
+                <p className="font-mono text-[11px] text-ink-secondary">
                   {new Date(overview.next_appointment_slot).toLocaleString()}
                 </p>
               </div>
             ) : (
               <div>
-                <p className="font-semibold text-ink-primary">No Upcoming Slot</p>
-                <p className="text-ink-muted">Explore active camps to book a checkup.</p>
+                <p className="font-semibold text-forest-teal">No Upcoming Slot</p>
+                <p className="text-ink-secondary">
+                  Explore active camps to book a checkup.
+                </p>
               </div>
             )}
             <Link
               href="/dashboard/patient/appointments"
-              className="shrink-0 text-xs font-semibold text-neon-cyan hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+              className="shrink-0 text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
             >
               Manage
             </Link>
@@ -232,7 +245,7 @@ export default function PatientOverviewPage() {
         </div>
       </GlassCard>
 
-      {/* 5 Real Overview KPI Cards (Flat Glass) */}
+      {/* 5 Real Health Overview KPI Cards */}
       {loading && !overview ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {[1, 2, 3, 4, 5].map((i) => (
@@ -272,9 +285,127 @@ export default function PatientOverviewPage() {
         </div>
       )}
 
-      {/* Quick Actions */}
+      {/* Upcoming Appointments & Registered Health Camps */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <GlassCard className="space-y-4">
+          <div className="flex items-center justify-between border-b border-clinical-border pb-3">
+            <h2 className="text-section-title text-forest-teal">Upcoming Appointments</h2>
+            <Link
+              href="/dashboard/patient/appointments"
+              className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
+            >
+              View All
+            </Link>
+          </div>
+          {appointments.length === 0 ? (
+            <EmptyState
+              icon={<CalendarClock className="h-5 w-5" />}
+              title="No Upcoming Appointments"
+              description="Book a consultation slot at a nearby community health camp."
+              action={
+                <Link href="/dashboard/patient/appointments?book=1">
+                  <Button size="sm" variant="primary">
+                    Book Appointment
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {appointments.slice(0, 4).map((appt) => (
+                <div
+                  key={appt.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-clinical-border bg-soft-bg p-3.5 text-xs"
+                >
+                  <div>
+                    <p className="font-semibold text-forest-teal">{appt.doctor_name}</p>
+                    <p className="mt-0.5 text-ink-secondary">
+                      {appt.camp_title} · {new Date(appt.slot_start).toLocaleString()}
+                    </p>
+                  </div>
+                  <Badge label={appt.status} tone="cyan" />
+                </div>
+              ))}
+            </div>
+          )}
+        </GlassCard>
+
+        <GlassCard className="space-y-4">
+          <div className="flex items-center justify-between border-b border-clinical-border pb-3">
+            <h2 className="text-section-title text-forest-teal">
+              Registered Health Camps &amp; QR Passes
+            </h2>
+            <Link
+              href="/dashboard/patient/registrations"
+              className="text-xs font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
+            >
+              My Registrations
+            </Link>
+          </div>
+          {registrations.length === 0 ? (
+            <EmptyState
+              icon={<Compass className="h-5 w-5" />}
+              title="No Active Camp Registrations"
+              description="Discover upcoming community health camps and reserve your QR entry pass."
+              action={
+                <Link href="/dashboard/patient/camps">
+                  <Button size="sm" variant="primary">
+                    Explore Health Camps
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {registrations.slice(0, 4).map((reg) => (
+                <div
+                  key={reg.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-clinical-border bg-soft-bg p-3.5 text-xs"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-forest-teal">{reg.camp_title}</p>
+                      <Badge
+                        label={reg.status}
+                        tone={reg.status === "ATTENDED" ? "emerald" : "cyan"}
+                      />
+                    </div>
+                    <p className="mt-1 flex items-center gap-1.5 text-ink-secondary">
+                      <MapPin className="h-3.5 w-3.5 text-brand-turquoise" />
+                      {reg.location_name}, {reg.city} ·{" "}
+                      {new Date(reg.camp_start).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <Link href={`/dashboard/patient/passes?registrationId=${reg.id}`}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      leftIcon={<QrCode className="h-3.5 w-3.5" />}
+                    >
+                      QR Pass
+                    </Button>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </GlassCard>
+      </div>
+
+      {/* Quick Actions & Notifications */}
       <GlassCard className="space-y-4">
-        <h2 className="text-section-title">Quick Actions</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-clinical-border pb-3">
+          <h2 className="text-section-title text-forest-teal">
+            Care Shortcuts &amp; Records
+          </h2>
+          <Link
+            href="/dashboard/patient/notifications"
+            className="inline-flex items-center gap-2 rounded-xl border border-clinical-border bg-mint-surface px-3 py-1.5 text-xs font-semibold text-forest-teal transition hover:border-brand-turquoise"
+          >
+            <Bell className="h-3.5 w-3.5 text-brand-turquoise" />
+            <span>Notifications: {overview?.unread_notifications ?? 0} unread</span>
+          </Link>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {[
             {
@@ -308,9 +439,12 @@ export default function PatientOverviewPage() {
               <Link
                 key={action.href}
                 href={action.href}
-                className="glass-control flex min-h-[52px] items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-ink-primary transition hover:border-neon-cyan/50 hover:text-neon-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                className="flex min-h-[52px] items-center gap-3 rounded-xl border border-clinical-border bg-soft-bg px-4 py-3 text-sm font-medium text-forest-teal transition hover:border-brand-turquoise hover:bg-mint-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-turquoise"
               >
-                <Icon className="h-4 w-4 shrink-0 text-neon-cyan" aria-hidden="true" />
+                <Icon
+                  className="h-4 w-4 shrink-0 text-brand-turquoise"
+                  aria-hidden="true"
+                />
                 <span>{action.label}</span>
               </Link>
             );

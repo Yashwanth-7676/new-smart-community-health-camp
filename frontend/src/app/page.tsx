@@ -19,8 +19,8 @@ export default function HomePage() {
       <ImpactStatsSection />
       <AboutMissionSection />
       <HealthcareServicesSection onSelectService={setSelectedServiceFilter} />
-      <CampDiscoverySection initialQuery={selectedServiceFilter} />
       <HowItWorksSection />
+      <CampDiscoverySection initialQuery={selectedServiceFilter} />
       <CommunityImpactSection />
       <FinalCTASection />
     </main>

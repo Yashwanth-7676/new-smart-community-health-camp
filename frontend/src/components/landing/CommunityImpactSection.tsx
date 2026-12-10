@@ -2,28 +2,56 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight, Globe2 } from "lucide-react";
+import { ArrowRight, Building2, HeartHandshake, Stethoscope, Users } from "lucide-react";
 import { Badge } from "@/components/data-display/Badge";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { GlowButton } from "@/components/ui/GlowButton";
 import { fadeSlideUp, viewportReveal } from "@/lib/animation/motion";
-import { LandingEarthExperience } from "@/components/landing/LandingEarthExperience";
+
+const STAKEHOLDER_ROLES = [
+  {
+    title: "For Patients",
+    description:
+      "Discover nearby camps, book appointments online, use QR check-in passes, and view prescriptions.",
+    icon: Users,
+  },
+  {
+    title: "For Doctors",
+    description:
+      "Manage assigned camp queues, record structured clinical consultations, and issue digital prescriptions.",
+    icon: Stethoscope,
+  },
+  {
+    title: "For Organizers",
+    description:
+      "Plan health camps, coordinate doctors and volunteers, and monitor attendance in real time.",
+    icon: Building2,
+  },
+  {
+    title: "For Volunteers",
+    description:
+      "Run walk-in registration assistance, scan patient QR passes, and coordinate on-site check-in.",
+    icon: HeartHandshake,
+  },
+] as const;
 
 export function CommunityImpactSection() {
   return (
-    <section className="py-16 sm:py-24">
+    <section
+      id="for-everyone"
+      className="scroll-mt-24 border-t border-clinical-border bg-white py-16 sm:py-24"
+    >
       <PageContainer>
-        <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="grid items-center gap-12 lg:grid-cols-12">
           <motion.div
             initial="hidden"
             whileInView="visible"
             viewport={viewportReveal}
             variants={fadeSlideUp}
-            className="space-y-5 lg:col-span-6"
+            className="space-y-5 lg:col-span-5"
           >
-            <Badge label="COMMUNITY IMPACT" tone="mint" dot />
-            <h2 className="text-page-title bg-gradient-to-r from-ink-primary via-accent-mint to-neon-cyan bg-clip-text text-transparent">
-              Accessible Preventive Care Strengthens Every Neighborhood.
+            <Badge label="FOR EVERYONE IN THE CARE LOOP" tone="mint" dot />
+            <h2 className="text-page-title text-forest-teal">
+              One Coordinated Platform for Every Community Role.
             </h2>
             <p className="text-base leading-relaxed text-ink-secondary">
               When local organizers, volunteer coordinators, and physicians share a single
@@ -37,20 +65,18 @@ export function CommunityImpactSection() {
             </p>
 
             <div className="flex flex-wrap gap-3 pt-2">
-              <GlowButton
-                href="/auth/register"
-                variant="primary"
-                size="md"
-                rightIcon={<ArrowRight className="h-4 w-4" />}
-              >
-                Join as Organizer, Doctor, or Volunteer
-              </GlowButton>
               <Link
-                href="/3d-showcase"
-                className="glass-control inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-medium text-ink-primary transition hover:border-neon-cyan/45 hover:text-neon-cyan"
+                href="/auth/register"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-forest-teal px-5 text-sm font-semibold text-white shadow-teal-sm transition hover:bg-clinical-teal"
               >
-                <Globe2 className="h-4 w-4 text-neon-cyan" aria-hidden="true" />
-                <span>Inspect 3D Network</span>
+                <span>Join as Organizer, Doctor, or Volunteer</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/camps"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-clinical-border bg-white px-5 text-sm font-semibold text-forest-teal transition hover:border-brand-turquoise hover:bg-mint-surface"
+              >
+                <span>Explore Camps</span>
               </Link>
             </div>
           </motion.div>
@@ -60,9 +86,27 @@ export function CommunityImpactSection() {
             whileInView="visible"
             viewport={viewportReveal}
             variants={fadeSlideUp}
-            className="lg:col-span-6"
+            className="grid gap-4 sm:grid-cols-2 lg:col-span-7"
           >
-            <LandingEarthExperience />
+            {STAKEHOLDER_ROLES.map((role) => {
+              const Icon = role.icon;
+              return (
+                <div
+                  key={role.title}
+                  className="rounded-2xl border border-clinical-border bg-soft-bg p-6 transition-all duration-200 hover:border-brand-turquoise/50 hover:bg-white hover:shadow-teal-sm"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-mint-surface text-clinical-teal">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-4 font-display text-base font-semibold text-forest-teal">
+                    {role.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                    {role.description}
+                  </p>
+                </div>
+              );
+            })}
           </motion.div>
         </div>
       </PageContainer>

@@ -13,14 +13,12 @@ import {
   Stethoscope,
   UserPlus,
 } from "lucide-react";
-import { Badge } from "@/components/data-display/Badge";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/feedback/Alert";
 import { useToast } from "@/components/feedback/Toast";
-import { PageContainer } from "@/components/layout/PageContainer";
 import { Tabs, type TabOption } from "@/components/layout/Tabs";
 import { Button } from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/FormControls";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { Checkbox } from "@/components/ui/SelectionControls";
 import { extractApiErrorMessage } from "@/services/api-client";
 import { registerRequest } from "@/services/auth.service";
@@ -128,56 +126,56 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="relative min-h-[calc(100vh-5rem)] overflow-hidden py-10 sm:py-14">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-midnight/25 via-midnight/40 to-midnight/65"
-      />
-      <PageContainer className="relative z-10 max-w-3xl space-y-6">
-        <GlassCard variant="floating" className="glass-border-aurora p-7 sm:p-10">
-          <div className="space-y-3">
-            <Badge label="SECURE ONBOARDING" tone="violet" dot />
-            <h1 className="text-page-title bg-gradient-to-r from-ink-primary via-accent-mint to-neon-cyan bg-clip-text text-transparent">
-              Join PulseCamp Health
-            </h1>
-            <p className="text-sm text-ink-secondary">
-              Select your role to complete onboarding. Doctors and Organizers undergo
-              administrator credential verification before accessing clinical or camp
-              management privileges.
-            </p>
-          </div>
+    <AuthShell
+      wide
+      eyebrow="Community Onboarding"
+      headline="Join PulseCamp Health."
+      description="Create your account as a Patient, Doctor, Camp Organizer, or Volunteer. Doctor and Organizer credentials undergo administrator review."
+    >
+      <div className="space-y-6">
+        <div>
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-brand-turquoise">
+            Create Account
+          </p>
+          <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-forest-teal">
+            Select your role to register
+          </h2>
+          <p className="mt-1 text-sm text-ink-secondary">
+            Doctors and Organizers undergo administrator credential verification before
+            accessing clinical or camp management privileges.
+          </p>
+        </div>
 
-          <div className="mt-6">
-            <Tabs
-              tabs={ROLE_TABS}
-              activeId={role}
-              onChange={(id) => {
-                setRole(id as PublicRegisterRole);
-                setErrorMsg(null);
-              }}
-              ariaLabel="Select registration role"
-              layoutGroupId="register-role-tabs"
-            />
-          </div>
+        <div>
+          <Tabs
+            tabs={ROLE_TABS}
+            activeId={role}
+            onChange={(id) => {
+              setRole(id as PublicRegisterRole);
+              setErrorMsg(null);
+            }}
+            ariaLabel="Select registration role"
+            layoutGroupId="register-role-tabs"
+          />
+        </div>
 
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-obsidian/70 px-3.5 py-2.5 text-xs text-ink-muted">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-neon-cyan" />
-            <span>
-              Administrator accounts are provisioned strictly through authorized internal
-              governance and cannot be self-registered.
-            </span>
-          </div>
+        <div className="flex items-start gap-2.5 rounded-xl border border-clinical-border bg-mint-surface px-4 py-3 text-xs text-ink-secondary">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-clinical-teal" />
+          <span>
+            Administrator accounts are provisioned strictly through authorized internal
+            governance and cannot be self-registered.
+          </span>
+        </div>
 
-          {errorMsg ? (
-            <Alert
-              variant="error"
-              title="Registration Error"
-              description={errorMsg}
-              className="mt-5"
-            />
-          ) : null}
+        {errorMsg ? (
+          <Alert variant="error" title="Registration Error" description={errorMsg} />
+        ) : null}
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-5">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+          <section className="space-y-4">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Personal &amp; Contact Information
+            </h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
                 label="Full Name"
@@ -213,8 +211,13 @@ export default function RegisterPage() {
                 />
               ) : null}
             </div>
+          </section>
 
-            {role === "PATIENT" ? (
+          {role === "PATIENT" ? (
+            <section className="space-y-4 rounded-xl border border-clinical-border bg-soft-bg p-4">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-clinical-teal">
+                Patient Health Profile (Optional)
+              </h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Select
                   label="Gender (Optional)"
@@ -244,10 +247,15 @@ export default function RegisterPage() {
                   ]}
                 />
               </div>
-            ) : null}
+            </section>
+          ) : null}
 
-            {role === "DOCTOR" ? (
-              <div className="grid gap-4 rounded-2xl border border-neon-cyan/20 bg-obsidian/65 p-4 sm:grid-cols-2">
+          {role === "DOCTOR" ? (
+            <section className="space-y-4 rounded-xl border border-clinical-border bg-soft-bg p-4">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-clinical-teal">
+                Medical Credentials
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Input
                   label="Medical License / Registration Number"
                   required
@@ -276,10 +284,15 @@ export default function RegisterPage() {
                   onChange={(e) => setDocumentReference(e.target.value)}
                 />
               </div>
-            ) : null}
+            </section>
+          ) : null}
 
-            {role === "ORGANIZER" ? (
-              <div className="grid gap-4 rounded-2xl border border-electric-blue/25 bg-obsidian/65 p-4 sm:grid-cols-2">
+          {role === "ORGANIZER" ? (
+            <section className="space-y-4 rounded-xl border border-clinical-border bg-soft-bg p-4">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-clinical-teal">
+                Organization Verification
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Input
                   label="Organization Name"
                   required
@@ -301,10 +314,15 @@ export default function RegisterPage() {
                   className="sm:col-span-2"
                 />
               </div>
-            ) : null}
+            </section>
+          ) : null}
 
-            {role === "VOLUNTEER" ? (
-              <div className="grid gap-4 rounded-2xl border border-clinical-emerald/25 bg-obsidian/65 p-4">
+          {role === "VOLUNTEER" ? (
+            <section className="space-y-4 rounded-xl border border-clinical-border bg-soft-bg p-4">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-clinical-teal">
+                Volunteer Availability &amp; Experience
+              </h3>
+              <div className="grid gap-4">
                 <Input
                   label="Availability"
                   required
@@ -320,13 +338,19 @@ export default function RegisterPage() {
                   onChange={(e) => setExperienceSummary(e.target.value)}
                 />
               </div>
-            ) : null}
+            </section>
+          ) : null}
 
+          <section className="space-y-4">
+            <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Account Security
+            </h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="relative">
                 <Input
                   label="Password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
                   required
                   placeholder="Min 8 chars, upper, lower, digit, symbol"
                   value={password}
@@ -338,7 +362,7 @@ export default function RegisterPage() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-[31px] rounded-lg p-1 text-ink-muted hover:text-neon-cyan"
+                  className="absolute right-3 top-[31px] rounded-lg p-1 text-ink-muted hover:text-forest-teal"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -350,6 +374,7 @@ export default function RegisterPage() {
               <Input
                 label="Confirm Password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
                 required
                 placeholder="Re-enter password"
                 value={confirmPassword}
@@ -368,30 +393,30 @@ export default function RegisterPage() {
               checked={privacyConsent}
               onChange={(e) => setPrivacyConsent(e.target.checked)}
             />
+          </section>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              loading={submitting}
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-              className="w-full"
-            >
-              {submitting ? "Creating Account..." : `Register as ${role}`}
-            </Button>
-          </form>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={submitting}
+            rightIcon={<ArrowRight className="h-4 w-4" />}
+            className="w-full"
+          >
+            {submitting ? "Creating Account..." : `Register as ${role}`}
+          </Button>
+        </form>
 
-          <p className="mt-6 text-center text-sm text-ink-secondary">
-            Already registered?{" "}
-            <Link
-              href="/auth/login"
-              className="font-semibold text-neon-cyan hover:underline"
-            >
-              Sign in here
-            </Link>
-          </p>
-        </GlassCard>
-      </PageContainer>
-    </main>
+        <p className="border-t border-clinical-border pt-5 text-center text-sm text-ink-secondary">
+          Already registered?{" "}
+          <Link
+            href="/auth/login"
+            className="font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
+          >
+            Sign in here
+          </Link>
+        </p>
+      </div>
+    </AuthShell>
   );
 }

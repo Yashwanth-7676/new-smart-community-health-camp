@@ -6,6 +6,7 @@ import { Edit3, Eye, MapPin, Plus, Tent } from "lucide-react";
 import { PaginationControls } from "@/components/admin/PaginationControls";
 import { Badge, type BadgeTone } from "@/components/data-display/Badge";
 import { DataTable, type TableColumn } from "@/components/data-display/DataTable";
+import { Alert } from "@/components/feedback/Alert";
 import { Dialog, Drawer } from "@/components/feedback/Dialog";
 import { Spinner } from "@/components/feedback/Spinner";
 import { EmptyState } from "@/components/feedback/States";
@@ -18,7 +19,6 @@ import {
   createAdminCamp,
   createCampLocation,
   fetchAdminCamps,
-  fetchAdminDoctors,
   fetchCampDetail,
   fetchCampLocations,
   fetchCampRegistrations,
@@ -26,7 +26,6 @@ import {
 } from "@/services/admin.service";
 import { extractApiErrorMessage } from "@/services/api-client";
 import type {
-  AdminDoctorItem,
   CampLocationItem,
   CampRegistrationItem,
   CampStatus,
@@ -66,7 +65,6 @@ function AdminCampsContent() {
   const [loading, setLoading] = useState(true);
 
   const [locations, setLocations] = useState<CampLocationItem[]>([]);
-  const [verifiedDoctors, setVerifiedDoctors] = useState<AdminDoctorItem[]>([]);
 
   // Modals & Drawers
   const [createOpen, setCreateOpen] = useState(false);
@@ -79,13 +77,11 @@ function AdminCampsContent() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [locationId, setLocationId] = useState("");
-  const [specialtiesText, setSpecialtiesText] = useState(
-    "General Medicine, Preventive Screening"
-  );
+  const [specialtiesText, setSpecialtiesText] = useState("");
   const [startDatetime, setStartDatetime] = useState("");
   const [endDatetime, setEndDatetime] = useState("");
   const [maxCapacity, setMaxCapacity] = useState("100");
-  const [selectedDoctorId, setSelectedDoctorId] = useState("");
+  const [createError, setCreateError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Create Venue form
@@ -131,13 +127,9 @@ function AdminCampsContent() {
 
   const loadSupportingLists = useCallback(async () => {
     try {
-      const [locs, docs] = await Promise.all([
-        fetchCampLocations(),
-        fetchAdminDoctors({ verification_status: "APPROVED", page_size: 50 }),
-      ]);
+      const locs = await fetchCampLocations();
       setLocations(locs);
       if (locs.length > 0 && !locationId) setLocationId(locs[0].id);
-      setVerifiedDoctors(docs.items);
     } catch {
       // Handled gracefully when creating
     }
@@ -181,35 +173,68 @@ function AdminCampsContent() {
 
   const handleCreateCamp = async (e: FormEvent) => {
     e.preventDefault();
-    if (!locationId) {
-      pushToast({ title: "Please add or select a venue first", tone: "warning" });
+    setCreateError(null);
+    const trimmedTitle = title.trim();
+    if (trimmedTitle.length < 3) {
+      setCreateError("Camp Name must be at least 3 characters.");
       return;
     }
+    if (!locationId) {
+      setCreateError("Please add or select a venue first.");
+      return;
+    }
+    if (!startDatetime || !endDatetime) {
+      setCreateError("Please provide both start and end date & time.");
+      return;
+    }
+    const start = new Date(startDatetime);
+    const end = new Date(endDatetime);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      setCreateError("End Date & Time must be after Start Date & Time.");
+      return;
+    }
+    const capacityNum = Number(maxCapacity);
+    if (!Number.isInteger(capacityNum) || capacityNum < 1 || capacityNum > 5000) {
+      setCreateError("Maximum Participants must be a whole number between 1 and 5000.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       await createAdminCamp({
-        title,
-        description,
+        title: trimmedTitle,
+        description: description.trim(),
         location_id: locationId,
         specialties: specialtiesText
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean),
-        start_datetime: new Date(startDatetime).toISOString(),
-        end_datetime: new Date(endDatetime).toISOString(),
-        max_capacity: Number(maxCapacity) || 100,
+        start_datetime: start.toISOString(),
+        end_datetime: end.toISOString(),
+        max_capacity: capacityNum,
         status: "UPCOMING",
-        doctor_user_ids: selectedDoctorId ? [selectedDoctorId] : [],
       });
       setCreateOpen(false);
       setTitle("");
       setDescription("");
-      pushToast({ title: "Health camp created", tone: "success" });
+      setSpecialtiesText("");
+      setStartDatetime("");
+      setEndDatetime("");
+      setMaxCapacity("100");
+      setCreateError(null);
+      pushToast({
+        title: "Health camp created",
+        description:
+          "Assign doctors, volunteers, and checklists from Camp Operations or Camp Details.",
+        tone: "success",
+      });
       await loadCamps();
     } catch (err) {
+      const msg = extractApiErrorMessage(err);
+      setCreateError(msg);
       pushToast({
         title: "Camp creation failed",
-        description: extractApiErrorMessage(err),
+        description: msg,
         tone: "error",
       });
     } finally {
@@ -491,27 +516,42 @@ function AdminCampsContent() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Create Health Camp"
-        description="Schedule a community camp and optionally assign verified physicians."
+        description="Enter the essential camp details. Assign doctors, volunteers, and checklists after creation."
       >
-        <form onSubmit={(e) => void handleCreateCamp(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleCreateCamp(e)} className="space-y-4" noValidate>
+          {createError ? <Alert variant="error" title={createError} /> : null}
+          {locations.length === 0 ? (
+            <Alert
+              variant="warning"
+              title="No Venues Available"
+              description="Add a venue before scheduling a health camp."
+              action={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setCreateOpen(false);
+                    setVenueOpen(true);
+                  }}
+                >
+                  Add Venue
+                </Button>
+              }
+            />
+          ) : null}
           <Input
-            label="Camp Title"
+            label="Camp Name"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Preventive Cardiac & Wellness Camp"
-          />
-          <Textarea
-            label="Description"
-            required
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe screenings, target community, and logistics..."
+            placeholder="e.g. Preventive Cardiac & Wellness Camp"
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Select
-              label="Location"
+              label="Venue / Location"
               required
+              disabled={locations.length === 0}
               value={locationId}
               onChange={(e) => setLocationId(e.target.value)}
               placeholder={locations.length ? "Select venue" : "Add a venue first"}
@@ -521,10 +561,12 @@ function AdminCampsContent() {
               }))}
             />
             <Input
-              label="Max Capacity"
+              label="Maximum Participants"
               type="number"
               min={1}
+              max={5000}
               required
+              placeholder="100"
               value={maxCapacity}
               onChange={(e) => setMaxCapacity(e.target.value)}
             />
@@ -546,28 +588,29 @@ function AdminCampsContent() {
             />
           </div>
           <Input
-            label="Specialties (comma-separated)"
+            label="Medical Specialties (Optional)"
+            placeholder="e.g. General Medicine, Preventive Screening (comma-separated)"
             value={specialtiesText}
             onChange={(e) => setSpecialtiesText(e.target.value)}
           />
-          {verifiedDoctors.length > 0 ? (
-            <Select
-              label="Assign Verified Doctor (Optional)"
-              value={selectedDoctorId}
-              onChange={(e) => setSelectedDoctorId(e.target.value)}
-              placeholder="Assign later"
-              options={verifiedDoctors.map((d) => ({
-                value: d.user_id,
-                label: `${d.full_name} (${d.specialization})`,
-              }))}
-            />
-          ) : null}
+          <Textarea
+            label="Description (Optional)"
+            rows={3}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Optional: describe screenings, target community, and arrival notes..."
+          />
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="ghost" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" loading={submitting}>
-              Publish Camp
+            <Button
+              type="submit"
+              variant="primary"
+              loading={submitting}
+              disabled={locations.length === 0}
+            >
+              Create Health Camp
             </Button>
           </div>
         </form>

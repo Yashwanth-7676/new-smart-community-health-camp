@@ -28,7 +28,10 @@ export function Sidebar({
   return (
     <aside
       aria-label={title}
-      className={cn("glass-sidebar flex flex-col rounded-2xl p-3", className)}
+      className={cn(
+        "flex flex-col rounded-2xl border border-clinical-border bg-white p-3 shadow-teal-sm",
+        className
+      )}
     >
       <p className="px-3 pb-2 pt-1 font-mono text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
         {title}
@@ -45,8 +48,8 @@ export function Sidebar({
                 className={cn(
                   "flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-all",
                   active
-                    ? "border border-neon-cyan/30 bg-neon-cyan/10 text-neon-cyan shadow-cyan-glow"
-                    : "border border-transparent text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
+                    ? "border border-brand-turquoise/30 bg-mint-surface text-forest-teal shadow-teal-sm"
+                    : "border border-transparent text-ink-secondary hover:bg-soft-bg hover:text-forest-teal"
                 )}
               >
                 <span className="flex items-center gap-2.5">
@@ -54,7 +57,7 @@ export function Sidebar({
                   <span>{item.label}</span>
                 </span>
                 {item.badge ? (
-                  <span className="rounded-full border border-white/10 bg-surface px-2 py-0.5 font-mono text-[10px] text-ink-secondary">
+                  <span className="rounded-full border border-clinical-border bg-soft-bg px-2 py-0.5 font-mono text-[10px] text-ink-secondary">
                     {item.badge}
                   </span>
                 ) : null}

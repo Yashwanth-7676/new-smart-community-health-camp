@@ -715,7 +715,7 @@ export function AIAssistantWorkspace({ roleMode }: AIAssistantWorkspaceProps) {
           </div>
 
           {errorBanner && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-critical-crimson/45 bg-critical-crimson/10 p-3 text-xs text-rose-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900">
               <span className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 {errorBanner}
@@ -768,7 +768,7 @@ export function AIAssistantWorkspace({ roleMode }: AIAssistantWorkspaceProps) {
               </Button>
             </div>
             <p className="flex items-center gap-1.5 text-[11px] text-ink-muted">
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-300" />
+              <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />
               General guidance only. Always consult a qualified doctor for diagnosis or
               medication decisions.
             </p>

@@ -88,7 +88,7 @@ export async function updateCampOperationLocation(
 
 export async function createCampOperation(payload: {
   title: string;
-  description: string;
+  description?: string;
   location_id: string;
   category?: string;
   specialties?: string[];

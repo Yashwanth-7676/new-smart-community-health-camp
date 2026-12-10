@@ -4,14 +4,12 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { KeyRound } from "lucide-react";
-import { Badge } from "@/components/data-display/Badge";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/feedback/Alert";
 import { Spinner } from "@/components/feedback/Spinner";
 import { useToast } from "@/components/feedback/Toast";
-import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/FormControls";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { extractApiErrorMessage } from "@/services/api-client";
 import { resetPasswordRequest } from "@/services/auth.service";
 
@@ -56,66 +54,73 @@ function ResetPasswordContent() {
   };
 
   return (
-    <main className="py-14">
-      <PageContainer className="max-w-md">
-        <GlassCard variant="floating" className="p-8">
-          <Badge label="SET NEW PASSWORD" tone="cyan" dot />
-          <h1 className="text-page-title mt-4">Choose New Password</h1>
-          <p className="mt-2 text-sm text-ink-secondary">
+    <AuthShell
+      eyebrow="Password Reset"
+      headline="Securely Restore Access"
+      description="Resetting your password revokes all active sessions across devices to keep your clinical records protected."
+    >
+      <div className="mx-auto flex h-full max-w-md flex-col justify-center space-y-6">
+        <div>
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-brand-turquoise">
+            Set New Password
+          </p>
+          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-forest-teal">
+            Choose New Password
+          </h2>
+          <p className="mt-1.5 text-sm text-ink-secondary">
             Resetting your password revokes all active sessions across devices.
           </p>
+        </div>
 
-          {errorMsg ? (
-            <Alert
-              variant="error"
-              title="Reset Failed"
-              description={errorMsg}
-              className="mt-5"
-            />
-          ) : null}
+        {errorMsg ? (
+          <Alert variant="error" title="Reset Failed" description={errorMsg} />
+        ) : null}
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
-            <Input
-              label="Recovery Token"
-              required
-              placeholder="Paste token from recovery email"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-            />
-            <Input
-              label="New Password"
-              type="password"
-              required
-              placeholder="Min 8 chars, upper, lower, digit, symbol"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <Input
-              label="Confirm New Password"
-              type="password"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-            <Button
-              type="submit"
-              variant="primary"
-              loading={submitting}
-              leftIcon={<KeyRound className="h-4 w-4" />}
-              className="w-full"
-            >
-              Update Password
-            </Button>
-          </form>
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+          <Input
+            label="Recovery Token"
+            required
+            placeholder="Paste recovery token"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+          />
+          <Input
+            label="New Password"
+            type="password"
+            required
+            placeholder="Min 8 chars, upper, lower, digit, symbol"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <Input
+            label="Confirm New Password"
+            type="password"
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={submitting}
+            leftIcon={<KeyRound className="h-4 w-4" />}
+            className="w-full"
+          >
+            Update Password
+          </Button>
+        </form>
 
-          <p className="mt-6 text-center text-xs text-ink-secondary">
-            <Link href="/auth/login" className="text-neon-cyan hover:underline">
-              Return to Sign In
-            </Link>
-          </p>
-        </GlassCard>
-      </PageContainer>
-    </main>
+        <p className="border-t border-clinical-border pt-5 text-center text-xs text-ink-secondary">
+          <Link
+            href="/auth/login"
+            className="font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
+          >
+            Return to Sign In
+          </Link>
+        </p>
+      </div>
+    </AuthShell>
   );
 }
 

@@ -23,28 +23,28 @@ const ALERT_STYLES: Record<
   { container: string; iconColor: string; Icon: typeof Info }
 > = {
   info: {
-    container: "border-clinical-info/35 bg-clinical-info/10 text-sky-100",
-    iconColor: "text-clinical-info",
+    container: "border-teal-200 bg-mint-surface text-forest-teal",
+    iconColor: "text-brand-turquoise",
     Icon: Info,
   },
   success: {
-    container: "border-clinical-emerald/35 bg-clinical-emerald/10 text-emerald-100",
-    iconColor: "text-clinical-emerald",
+    container: "border-emerald-200 bg-emerald-50 text-emerald-950",
+    iconColor: "text-emerald-600",
     Icon: CheckCircle2,
   },
   warning: {
-    container: "border-triage-amber/35 bg-triage-amber/10 text-amber-100",
-    iconColor: "text-triage-amber",
+    container: "border-amber-200 bg-amber-50 text-amber-950",
+    iconColor: "text-amber-600",
     Icon: AlertTriangle,
   },
   error: {
-    container: "border-critical-crimson/40 bg-critical-crimson/12 text-rose-100",
-    iconColor: "text-critical-crimson",
+    container: "border-red-200 bg-red-50 text-red-950",
+    iconColor: "text-red-600",
     Icon: AlertCircle,
   },
   medical: {
-    container: "border-neon-cyan/35 bg-neon-cyan/10 text-cyan-50",
-    iconColor: "text-neon-cyan",
+    container: "border-teal-200 bg-mint-surface text-forest-teal",
+    iconColor: "text-clinical-teal",
     Icon: Stethoscope,
   },
 };

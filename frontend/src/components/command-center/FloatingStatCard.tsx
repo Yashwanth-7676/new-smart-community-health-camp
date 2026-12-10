@@ -18,19 +18,19 @@ interface FloatingStatCardProps {
 }
 
 const TONE_ACCENTS: Record<CommandTone, string> = {
-  cyan: "text-neon-cyan border-neon-cyan/35 bg-neon-cyan/10",
-  blue: "text-sky-300 border-electric-blue/35 bg-electric-blue/15",
-  emerald: "text-accent-mint border-accent-mint/35 bg-accent-mint/12",
-  amber: "text-amber-200 border-accent-amber/40 bg-accent-amber/12",
-  crimson: "text-rose-200 border-accent-coral/45 bg-accent-coral/15",
+  cyan: "text-brand-turquoise border-teal-200 bg-mint-surface",
+  blue: "text-clinical-teal border-teal-200 bg-mint-surface",
+  emerald: "text-emerald-700 border-emerald-200 bg-emerald-50",
+  amber: "text-amber-700 border-amber-200 bg-amber-50",
+  crimson: "text-red-700 border-red-200 bg-red-50",
 };
 
 const ACTIVE_CARD_RING: Record<RoleAccent, string> = {
-  cyan: "border-neon-cyan/55 ring-neon-cyan/25 shadow-cyan-glow",
-  violet: "border-accent-violet/60 ring-accent-violet/25 shadow-violet-glow",
-  amber: "border-accent-amber/60 ring-accent-amber/25 shadow-amber-glow",
-  mint: "border-accent-mint/60 ring-accent-mint/25 shadow-mint-glow",
-  coral: "border-accent-coral/60 ring-accent-coral/25 shadow-coral-glow",
+  cyan: "border-brand-turquoise ring-brand-turquoise/20 shadow-teal-md",
+  violet: "border-forest-teal ring-forest-teal/15 shadow-teal-md",
+  amber: "border-amber-400 ring-amber-200 shadow-teal-md",
+  mint: "border-brand-turquoise ring-brand-turquoise/20 shadow-teal-md",
+  coral: "border-red-300 ring-red-200 shadow-teal-md",
 };
 
 /**

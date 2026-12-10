@@ -10,69 +10,69 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Core Dark Surfaces
-        midnight: "#080D18",
-        obsidian: "#0D1626",
-        surface: "#111E30",
-        "surface-elevated": "#17283C",
+        // Core Healthcare Brand Palette (Phase 1)
+        "forest-teal": "#0B3B36",
+        "clinical-teal": "#0F524C",
+        "brand-mint": "#2DD4BF",
+        "brand-turquoise": "#0D9488",
+        "soft-bg": "#F7FAF9",
+        "mint-surface": "#EEF6F4",
+        "clinical-border": "#DCE6E3",
 
-        // Brand & Multi-Accent Palette (Stage UI-1b)
-        "electric-blue": "#2563EB",
-        "neon-cyan": "#00D9FF",
-        "accent-amber": "#FFB020",
-        "accent-coral": "#FF6B5B",
-        "accent-mint": "#2DD4A0",
-        "accent-violet": "#8B5CF6",
-        "accent-magenta": "#E879F9",
+        // Light-First Semantic Surfaces (preserving legacy keys for compatibility)
+        midnight: "#F7FAF9",
+        obsidian: "#EEF6F4",
+        surface: "#FFFFFF",
+        "surface-elevated": "#FFFFFF",
+
+        // Accent Tokens mapped to Clinical Teal / Mint / Semantic
+        "electric-blue": "#0D9488",
+        "neon-cyan": "#0D9488",
+        "accent-amber": "#D97706",
+        "accent-coral": "#DC2626",
+        "accent-mint": "#2DD4BF",
+        "accent-violet": "#0F524C",
+        "accent-magenta": "#14B8A6",
 
         // Per-Role Accent Tokens
-        "role-admin": "#8B5CF6",
-        "role-doctor": "#00D9FF",
-        "role-patient": "#2DD4A0",
-        "role-organizer": "#FFB020",
-        "role-volunteer": "#FF6B5B",
+        "role-admin": "#0B3B36",
+        "role-doctor": "#0D9488",
+        "role-patient": "#059669",
+        "role-organizer": "#D97706",
+        "role-volunteer": "#0F766E",
 
-        // Text Tokens (WCAG AA compliant on Midnight/Obsidian/Surface)
-        "ink-primary": "#F4F8FF",
-        "ink-secondary": "#A6B5C9",
-        "ink-muted": "#8B9BB4",
+        // Text Tokens (WCAG AA compliant on #FFFFFF / #F7FAF9)
+        "ink-primary": "#0F2421",
+        "ink-secondary": "#46605B",
+        "ink-muted": "#647B76",
 
         // Semantic & Medical Status Colors
-        "clinical-emerald": "#2DD4A0",
-        "triage-amber": "#FFB020",
-        "critical-crimson": "#FF6B5B",
-        "medical-critical": "#FF6B5B",
-        "clinical-info": "#00D9FF",
+        "clinical-emerald": "#059669",
+        "triage-amber": "#D97706",
+        "critical-crimson": "#DC2626",
+        "medical-critical": "#DC2626",
+        "clinical-info": "#0D9488",
       },
       fontFamily: {
         display: ["Space Grotesk", "sans-serif"],
         sans: ["Inter", "sans-serif"],
         mono: ["JetBrains Mono", "monospace"],
       },
-      backgroundImage: {
-        "hero-radial":
-          "radial-gradient(circle at 18% 22%, rgba(232, 121, 249, 0.14), transparent 36%), radial-gradient(circle at 76% 26%, rgba(139, 92, 246, 0.19), transparent 44%), radial-gradient(circle at 52% 68%, rgba(0, 217, 255, 0.15), transparent 48%)",
-        "hero-aurora":
-          "linear-gradient(135deg, rgba(0, 217, 255, 0.15) 0%, rgba(139, 92, 246, 0.15) 50%, rgba(232, 121, 249, 0.12) 100%)",
-        "glass-sheen":
-          "linear-gradient(135deg, rgba(244, 248, 255, 0.09) 0%, rgba(139, 92, 246, 0.05) 48%, rgba(0, 217, 255, 0.06) 100%)",
-        "gradient-border-aurora":
-          "linear-gradient(135deg, rgba(0, 217, 255, 0.36), rgba(139, 92, 246, 0.3), rgba(232, 121, 249, 0.26))",
-      },
       boxShadow: {
-        "cyan-glow": "0 0 26px -4px rgba(0, 217, 255, 0.24)",
-        "cyan-glow-lg": "0 0 42px -4px rgba(0, 217, 255, 0.38)",
-        "blue-glow": "0 0 32px -4px rgba(37, 99, 235, 0.34)",
-        "amber-glow": "0 0 28px -4px rgba(255, 176, 32, 0.28)",
-        "coral-glow": "0 0 28px -4px rgba(255, 107, 91, 0.28)",
-        "mint-glow": "0 0 28px -4px rgba(45, 212, 160, 0.28)",
-        "violet-glow": "0 0 30px -4px rgba(139, 92, 246, 0.32)",
-        "magenta-glow": "0 0 28px -4px rgba(232, 121, 249, 0.26)",
-        "aurora-glow":
-          "0 10px 34px -6px rgba(139, 92, 246, 0.26), 0 0 26px -4px rgba(0, 217, 255, 0.24)",
-        "glow-button":
-          "0 10px 30px -6px rgba(37, 99, 235, 0.5), 0 0 24px -4px rgba(139, 92, 246, 0.36)",
-        glass: "0 12px 36px -12px rgba(0, 0, 0, 0.65)",
+        "teal-sm": "0 1px 3px rgba(11, 59, 54, 0.06)",
+        "teal-md": "0 10px 28px -10px rgba(11, 59, 54, 0.12)",
+        "teal-lg": "0 20px 44px -14px rgba(11, 59, 54, 0.16)",
+        "cyan-glow": "0 4px 14px -4px rgba(13, 148, 136, 0.18)",
+        "cyan-glow-lg": "0 8px 24px -6px rgba(13, 148, 136, 0.24)",
+        "blue-glow": "0 4px 14px -4px rgba(13, 148, 136, 0.22)",
+        "amber-glow": "0 4px 14px -4px rgba(217, 119, 6, 0.18)",
+        "coral-glow": "0 4px 14px -4px rgba(220, 38, 38, 0.18)",
+        "mint-glow": "0 4px 14px -4px rgba(45, 212, 191, 0.22)",
+        "violet-glow": "0 4px 14px -4px rgba(15, 82, 76, 0.2)",
+        "magenta-glow": "0 4px 14px -4px rgba(20, 184, 166, 0.2)",
+        "aurora-glow": "0 10px 28px -10px rgba(11, 59, 54, 0.14)",
+        "glow-button": "0 6px 18px -4px rgba(11, 59, 54, 0.28)",
+        glass: "0 4px 16px -6px rgba(11, 59, 54, 0.08)",
       },
       transitionTimingFunction: {
         premium: "cubic-bezier(0.22, 1, 0.36, 1)",

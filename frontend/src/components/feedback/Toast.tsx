@@ -22,21 +22,25 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONE_MAP: Record<ToastTone, { border: string; Icon: typeof Info; color: string }> =
   {
-    info: { border: "border-neon-cyan/40", Icon: Info, color: "text-neon-cyan" },
+    info: {
+      border: "border-brand-turquoise/40",
+      Icon: Info,
+      color: "text-brand-turquoise",
+    },
     success: {
-      border: "border-clinical-emerald/45",
+      border: "border-emerald-300",
       Icon: CheckCircle2,
-      color: "text-clinical-emerald",
+      color: "text-emerald-600",
     },
     warning: {
-      border: "border-triage-amber/45",
+      border: "border-amber-300",
       Icon: AlertTriangle,
-      color: "text-triage-amber",
+      color: "text-amber-600",
     },
     error: {
-      border: "border-critical-crimson/50",
+      border: "border-red-300",
       Icon: AlertCircle,
-      color: "text-critical-crimson",
+      color: "text-red-600",
     },
   };
 
@@ -76,7 +80,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 exit={{ opacity: 0, y: 12, scale: 0.96 }}
                 transition={{ duration: 0.22 }}
                 className={cn(
-                  "glass-floating pointer-events-auto flex items-start gap-3 rounded-xl border p-4",
+                  "pointer-events-auto flex items-start gap-3 rounded-xl border bg-white p-4 shadow-teal-md",
                   border
                 )}
               >
@@ -94,7 +98,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => dismiss(t.id)}
                   aria-label="Dismiss notification"
-                  className="rounded-lg p-1 text-ink-muted transition hover:bg-white/10 hover:text-ink-primary"
+                  className="rounded-lg p-1 text-ink-muted transition hover:bg-mint-surface hover:text-forest-teal"
                 >
                   <X className="h-4 w-4" />
                 </button>

@@ -3,12 +3,12 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { Badge } from "@/components/data-display/Badge";
 import { Alert } from "@/components/feedback/Alert";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/FormControls";
-import { GlassCard } from "@/components/ui/GlassCard";
 import { extractApiErrorMessage } from "@/services/api-client";
 import { changePasswordRequest } from "@/services/auth.service";
 
@@ -77,99 +77,99 @@ export default function ChangePasswordPage() {
   if (loading || !user) {
     return (
       <PageContainer className="flex min-h-[calc(100vh-8rem)] items-center justify-center py-12">
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Loading account security settings...
-        </p>
+        <p className="text-sm text-ink-secondary">Loading account security settings...</p>
       </PageContainer>
     );
   }
 
   return (
-    <PageContainer className="flex min-h-[calc(100vh-8rem)] items-center justify-center py-12">
-      <div className="w-full max-w-md space-y-6">
-        <div className="space-y-2 text-center">
+    <AuthShell
+      eyebrow="Account Security"
+      headline="Protect Your Clinical Access"
+      description="Create a private password that only you know before entering your healthcare portal."
+    >
+      <div className="mx-auto flex h-full max-w-md flex-col justify-center space-y-5">
+        <div className="space-y-2">
           <Badge tone="amber" label="Required Security Step" />
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="font-display text-2xl font-bold tracking-tight text-forest-teal">
             Set your new password
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          </h2>
+          <p className="text-sm text-ink-secondary">
             {user.must_change_password
               ? "Your administrator issued a temporary password. Create a new private password to continue to your dashboard."
               : "Update your account password."}
           </p>
         </div>
 
-        <GlassCard className="p-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {user.must_change_password && (
-              <Alert
-                variant="warning"
-                title="Temporary password active"
-                description="You must change your temporary password before accessing your account."
-              />
-            )}
-
-            {error && (
-              <Alert
-                variant="error"
-                title="Unable to update password"
-                description={error}
-              />
-            )}
-
-            <Input
-              label="Current / Temporary Password"
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setCurrentPassword(e.target.value)
-              }
-              required
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {user.must_change_password && (
+            <Alert
+              variant="warning"
+              title="Temporary password active"
+              description="You must change your temporary password before accessing your account."
             />
+          )}
 
-            <Input
-              label="New Password"
-              type="password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setNewPassword(e.target.value)
-              }
-              hint={PASSWORD_RULE}
-              required
+          {error && (
+            <Alert
+              variant="error"
+              title="Unable to update password"
+              description={error}
             />
+          )}
 
-            <Input
-              label="Confirm New Password"
-              type="password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setConfirmPassword(e.target.value)
-              }
-              required
-            />
+          <Input
+            label="Current / Temporary Password"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setCurrentPassword(e.target.value)
+            }
+            required
+          />
 
-            <Button type="submit" className="w-full" loading={submitting}>
-              Update Password &amp; Continue
-            </Button>
+          <Input
+            label="New Password"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setNewPassword(e.target.value)
+            }
+            hint={PASSWORD_RULE}
+            required
+          />
 
-            <div className="flex items-center justify-between pt-2 text-xs text-slate-500 dark:text-slate-400">
-              <span>Signed in as {user.email}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  void logout().then(() => router.replace("/auth/login"));
-                }}
-                className="font-medium text-teal-600 hover:underline dark:text-teal-400"
-              >
-                Sign out
-              </button>
-            </div>
-          </form>
-        </GlassCard>
+          <Input
+            label="Confirm New Password"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              setConfirmPassword(e.target.value)
+            }
+            required
+          />
+
+          <Button type="submit" size="lg" className="w-full" loading={submitting}>
+            Update Password &amp; Continue
+          </Button>
+
+          <div className="flex items-center justify-between border-t border-clinical-border pt-4 text-xs text-ink-muted">
+            <span>Signed in as {user.email}</span>
+            <button
+              type="button"
+              onClick={() => {
+                void logout().then(() => router.replace("/auth/login"));
+              }}
+              className="font-semibold text-brand-turquoise hover:text-forest-teal hover:underline"
+            >
+              Sign out
+            </button>
+          </div>
+        </form>
       </div>
-    </PageContainer>
+    </AuthShell>
   );
 }

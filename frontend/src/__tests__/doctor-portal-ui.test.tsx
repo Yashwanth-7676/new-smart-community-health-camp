@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import DoctorOverviewPage from "@/app/dashboard/doctor/page";
 import { ToastProvider } from "@/components/feedback/Toast";
 import * as doctorService from "@/services/doctor.service";
@@ -25,6 +25,12 @@ function enableReducedMotion() {
 }
 
 describe("Stage UI-4: Doctor Portal Command Center", () => {
+  beforeAll(async () => {
+    // Pre-warm the dynamically imported Recharts bundle so cold Vite transform
+    // does not eat into the first test's 5000ms execution budget.
+    await import("@/components/doctor/DoctorWorkloadChart");
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     enableReducedMotion();

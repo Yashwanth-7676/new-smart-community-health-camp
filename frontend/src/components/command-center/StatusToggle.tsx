@@ -18,19 +18,19 @@ interface StatusToggleProps {
 }
 
 const TRACK_ON_CLASSES: Record<CommandTone, string> = {
-  cyan: "border-neon-cyan/50 bg-neon-cyan/25",
-  blue: "border-electric-blue/60 bg-electric-blue/30",
-  emerald: "border-clinical-emerald/55 bg-clinical-emerald/25",
-  amber: "border-triage-amber/55 bg-triage-amber/25",
-  crimson: "border-critical-crimson/55 bg-critical-crimson/25",
+  cyan: "border-brand-turquoise bg-mint-surface",
+  blue: "border-clinical-teal bg-mint-surface",
+  emerald: "border-emerald-500 bg-emerald-50",
+  amber: "border-amber-500 bg-amber-50",
+  crimson: "border-red-500 bg-red-50",
 };
 
 const STATUS_BADGE_CLASSES: Record<CommandTone, string> = {
-  cyan: "border-neon-cyan/30 bg-neon-cyan/10 text-neon-cyan",
-  blue: "border-electric-blue/35 bg-electric-blue/15 text-sky-200",
-  emerald: "border-clinical-emerald/35 bg-clinical-emerald/15 text-emerald-200",
-  amber: "border-triage-amber/35 bg-triage-amber/15 text-amber-200",
-  crimson: "border-critical-crimson/35 bg-critical-crimson/15 text-rose-200",
+  cyan: "border-brand-turquoise/35 bg-mint-surface text-clinical-teal",
+  blue: "border-teal-200 bg-teal-50 text-teal-800",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  crimson: "border-red-200 bg-red-50 text-red-700",
 };
 
 /**
@@ -53,7 +53,7 @@ export function StatusToggle({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-obsidian/70 px-3.5 py-3",
+        "flex items-center justify-between gap-3 rounded-xl border border-clinical-border bg-soft-bg px-3.5 py-3",
         className
       )}
     >
@@ -69,7 +69,7 @@ export function StatusToggle({
             {statusText}
           </span>
           {!interactive ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] font-medium text-ink-muted">
+            <span className="inline-flex items-center gap-1 rounded-full border border-clinical-border bg-white px-2 py-0.5 text-[10px] font-medium text-ink-muted">
               <Lock className="h-2.5 w-2.5" aria-hidden="true" />
               Read-only
             </span>

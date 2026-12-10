@@ -14,7 +14,7 @@ export default async function CampsPage({ searchParams }: CampsPageProps) {
       <PageContainer>
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Health Camps" }]} />
       </PageContainer>
-      <CampDiscoverySection initialQuery={q} />
+      <CampDiscoverySection initialQuery={q} headingAs="h1" />
     </main>
   );
 }

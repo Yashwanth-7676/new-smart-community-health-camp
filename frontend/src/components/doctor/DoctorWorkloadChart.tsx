@@ -27,33 +27,41 @@ export default function DoctorWorkloadChart({ data }: DoctorWorkloadChartProps) 
       subtitle="Verified daily appointments & consultation throughput"
     >
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+        <BarChart data={data} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#DCE6E3" vertical={false} />
           <XAxis
             dataKey="date"
-            tick={{ fill: "#A6B5C9", fontSize: 11 }}
+            tick={{ fill: "#46605B", fontSize: 11 }}
+            axisLine={{ stroke: "#DCE6E3" }}
+            tickLine={false}
             tickFormatter={(v: string) => v.slice(5)}
           />
-          <YAxis allowDecimals={false} tick={{ fill: "#A6B5C9", fontSize: 11 }} />
+          <YAxis
+            allowDecimals={false}
+            tick={{ fill: "#46605B", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+          />
           <Tooltip
+            cursor={{ fill: "#EEF6F4" }}
             contentStyle={{
-              backgroundColor: "#0D1626",
-              border: "1px solid rgba(0,217,255,0.25)",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #DCE6E3",
               borderRadius: "12px",
-              color: "#F4F8FF",
+              color: "#0F2421",
               fontSize: "12px",
             }}
           />
           <Bar
             dataKey="appointments"
             name="Appointments"
-            fill="#2563EB"
+            fill="#0B3B36"
             radius={[6, 6, 0, 0]}
           />
           <Bar
             dataKey="consultations"
             name="Consultations"
-            fill="#00D9FF"
+            fill="#0D9488"
             radius={[6, 6, 0, 0]}
           />
         </BarChart>

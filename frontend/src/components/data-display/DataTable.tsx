@@ -24,12 +24,17 @@ export function DataTable<T>({
   className,
 }: DataTableProps<T>) {
   return (
-    <div className={cn("glass-card overflow-hidden rounded-2xl", className)}>
+    <div
+      className={cn(
+        "overflow-hidden rounded-2xl border border-clinical-border bg-white shadow-teal-sm",
+        className
+      )}
+    >
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>
-            <tr className="border-b border-white/10 bg-obsidian/70">
+            <tr className="border-b border-clinical-border bg-soft-bg">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -44,9 +49,12 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06]">
+          <tbody className="divide-y divide-clinical-border">
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="transition-colors hover:bg-white/[0.03]">
+              <tr
+                key={rowKey(row)}
+                className="transition-colors hover:bg-mint-surface/40"
+              >
                 {columns.map((col) => (
                   <td
                     key={col.key}

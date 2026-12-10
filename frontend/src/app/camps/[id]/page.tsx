@@ -48,9 +48,9 @@ export default async function CampDetailPage({ params }: CampDetailPageProps) {
             {camp.overview}
           </p>
 
-          <div className="mt-6 grid gap-4 rounded-2xl border border-white/10 bg-obsidian/70 p-5 sm:grid-cols-2">
+          <div className="mt-6 grid gap-4 rounded-2xl border border-clinical-border bg-soft-bg p-5 sm:grid-cols-2">
             <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 text-neon-cyan" />
+              <MapPin className="mt-0.5 h-5 w-5 text-brand-turquoise" />
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   Location
@@ -83,7 +83,7 @@ export default async function CampDetailPage({ params }: CampDetailPageProps) {
               {camp.services.map((service) => (
                 <li
                   key={service}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-surface/60 px-3.5 py-2.5 text-sm text-ink-primary"
+                  className="flex items-center gap-2 rounded-xl border border-clinical-border bg-soft-bg px-3.5 py-2.5 text-sm text-ink-primary"
                 >
                   <CheckCircle2 className="h-4 w-4 text-clinical-emerald" />
                   <span>{service}</span>
@@ -92,7 +92,7 @@ export default async function CampDetailPage({ params }: CampDetailPageProps) {
             </ul>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-clinical-border pt-6">
             <Link
               href="/camps"
               className="glass-control inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-ink-secondary transition hover:text-ink-primary"

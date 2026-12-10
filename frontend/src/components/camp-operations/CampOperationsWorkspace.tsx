@@ -35,6 +35,7 @@ import {
 import { Badge, type BadgeTone } from "@/components/data-display/Badge";
 import { ChartContainer } from "@/components/data-display/ChartContainer";
 import { ProgressBar } from "@/components/data-display/ProgressIndicators";
+import { Alert } from "@/components/feedback/Alert";
 import { Dialog } from "@/components/feedback/Dialog";
 import { Spinner } from "@/components/feedback/Spinner";
 import { EmptyState } from "@/components/feedback/States";
@@ -301,17 +302,17 @@ export function CampOperationsWorkspace({
   const openCreateCampModal = () => {
     setEditingCampId(null);
     setCampTitle("");
-    setCampCategory("Preventive Screening");
+    setCampCategory("");
     setCampDescription("");
     setCampLocationId(locations[0]?.id ?? "");
-    setCampSpecialties("General Medicine, Preventive Care");
-    setCampFacilities("Clean Water, Backup Power");
+    setCampSpecialties("");
+    setCampFacilities("");
     setCampInstructions("");
     const startDefault = new Date(Date.now() + 3 * 24 * 3600 * 1000);
     const endDefault = new Date(startDefault.getTime() + 6 * 3600 * 1000);
     setCampStart(toLocalDateTimeInput(startDefault.toISOString()));
     setCampEnd(toLocalDateTimeInput(endDefault.toISOString()));
-    setCampCapacity("120");
+    setCampCapacity("100");
     setCampInitialState("DRAFT");
     setCampModalOpen(true);
   };
@@ -332,10 +333,38 @@ export function CampOperationsWorkspace({
   };
 
   const handleSaveCamp = async () => {
+    const trimmedTitle = campTitle.trim();
+    if (trimmedTitle.length < 3) {
+      pushToast({
+        title: "Camp Name required",
+        description: "Camp Name must be at least 3 characters.",
+        tone: "warning",
+      });
+      return;
+    }
     if (!campLocationId) {
       pushToast({
         title: "Venue required",
         description: "Please select or create an active venue first.",
+        tone: "warning",
+      });
+      return;
+    }
+    const start = new Date(campStart);
+    const end = new Date(campEnd);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+      pushToast({
+        title: "Invalid schedule",
+        description: "End Date & Time must be after Start Date & Time.",
+        tone: "warning",
+      });
+      return;
+    }
+    const capacityNum = Number(campCapacity);
+    if (!Number.isInteger(capacityNum) || capacityNum < 1 || capacityNum > 5000) {
+      pushToast({
+        title: "Invalid capacity",
+        description: "Maximum Participants must be between 1 and 5000.",
         tone: "warning",
       });
       return;
@@ -353,37 +382,34 @@ export function CampOperationsWorkspace({
 
       if (editingCampId) {
         await updateCampOperation(editingCampId, {
-          title: campTitle,
-          category: campCategory,
-          description: campDescription,
+          title: trimmedTitle,
+          category: campCategory || undefined,
+          description: campDescription.trim(),
           location_id: campLocationId,
           specialties: specs,
           required_facilities: facs,
           operational_instructions: campInstructions || undefined,
-          start_datetime: new Date(campStart).toISOString(),
-          end_datetime: new Date(campEnd).toISOString(),
-          max_capacity: Number(campCapacity) || 100,
+          start_datetime: start.toISOString(),
+          end_datetime: end.toISOString(),
+          max_capacity: capacityNum,
         });
         pushToast({ title: "Camp details updated", tone: "success" });
         setCampModalOpen(false);
         await refreshAll(editingCampId);
       } else {
         const created = await createCampOperation({
-          title: campTitle,
-          category: campCategory,
-          description: campDescription,
+          title: trimmedTitle,
+          description: campDescription.trim(),
           location_id: campLocationId,
           specialties: specs,
-          required_facilities: facs,
-          operational_instructions: campInstructions || undefined,
-          start_datetime: new Date(campStart).toISOString(),
-          end_datetime: new Date(campEnd).toISOString(),
-          max_capacity: Number(campCapacity) || 100,
+          start_datetime: start.toISOString(),
+          end_datetime: end.toISOString(),
+          max_capacity: capacityNum,
           initial_state: campInitialState,
         });
         pushToast({
           title: "Health camp created",
-          description: `Initialized in ${created.lifecycle_state} state with operational checklist.`,
+          description: `Initialized in ${created.lifecycle_state} state. Assign staff and checklists below.`,
           tone: "success",
         });
         setCampModalOpen(false);
@@ -833,8 +859,8 @@ export function CampOperationsWorkspace({
                     onClick={() => setSelectedCampId(item.id)}
                     className={`w-full rounded-xl border p-3.5 text-left transition-all ${
                       selected
-                        ? "border-neon-cyan/55 bg-electric-blue/15 shadow-blue-glow"
-                        : "border-white/10 bg-obsidian/50 hover:border-white/25"
+                        ? "border-brand-turquoise bg-mint-surface shadow-teal-sm"
+                        : "border-clinical-border bg-soft-bg hover:border-brand-turquoise/50"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -851,7 +877,7 @@ export function CampOperationsWorkspace({
                       </span>
                       <span>{item.checklist_completion_percent}% ready</span>
                       {item.open_issues_count > 0 ? (
-                        <span className="text-amber-300">
+                        <span className="font-medium text-amber-700">
                           {item.open_issues_count} open issue(s)
                         </span>
                       ) : null}
@@ -924,7 +950,7 @@ export function CampOperationsWorkspace({
                 </div>
 
                 {camp.cancellation_reason ? (
-                  <div className="rounded-xl border border-critical-crimson/40 bg-critical-crimson/10 p-3 text-xs text-rose-200">
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-900">
                     <strong>Cancellation Reason:</strong> {camp.cancellation_reason}
                   </div>
                 ) : null}
@@ -948,7 +974,7 @@ export function CampOperationsWorkspace({
 
                 {/* Action Bar */}
                 {workspace.allowed_actions.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-clinical-border pt-3">
                     <span className="mr-1 text-xs font-medium text-ink-muted">
                       Lifecycle Actions:
                     </span>
@@ -1597,31 +1623,61 @@ export function CampOperationsWorkspace({
       <Dialog
         open={campModalOpen}
         onClose={() => setCampModalOpen(false)}
-        title={editingCampId ? "Edit Health Camp Operations" : "Launch Health Camp"}
+        title={editingCampId ? "Edit Health Camp Operations" : "Create Health Camp"}
         className="max-w-2xl"
         footer={
           <>
             <Button variant="ghost" onClick={() => setCampModalOpen(false)}>
               Cancel
             </Button>
-            <Button variant="primary" loading={busyAction} onClick={handleSaveCamp}>
-              {editingCampId ? "Save Changes" : "Create Camp"}
+            <Button
+              variant="primary"
+              loading={busyAction}
+              disabled={locations.length === 0}
+              onClick={handleSaveCamp}
+            >
+              {editingCampId ? "Save Changes" : "Create Health Camp"}
             </Button>
           </>
         }
       >
         <div className="grid max-h-[68vh] gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
+          {locations.length === 0 ? (
+            <div className="sm:col-span-2">
+              <Alert
+                variant="warning"
+                title="No Venues Available"
+                description="Create an active venue before launching a health camp."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                      setCampModalOpen(false);
+                      setVenueModalOpen(true);
+                    }}
+                  >
+                    Create Venue
+                  </Button>
+                }
+              />
+            </div>
+          ) : null}
           <div className="sm:col-span-2">
             <Input
-              label="Camp Title"
+              label="Camp Name"
               required
+              placeholder="e.g. Eastside Preventive Screening Drive"
               value={campTitle}
               onChange={(e) => setCampTitle(e.target.value)}
             />
           </div>
           <Select
-            label="Venue Location"
+            label="Venue / Location"
             required
+            disabled={locations.length === 0}
+            placeholder={locations.length ? "Select venue..." : "No venues available"}
             value={campLocationId}
             onChange={(e) => setCampLocationId(e.target.value)}
             options={locations.map((l) => ({
@@ -1630,18 +1686,15 @@ export function CampOperationsWorkspace({
             }))}
           />
           <Input
-            label="Category"
-            value={campCategory}
-            onChange={(e) => setCampCategory(e.target.value)}
+            label="Maximum Participants"
+            type="number"
+            min={1}
+            max={5000}
+            required
+            placeholder="100"
+            value={campCapacity}
+            onChange={(e) => setCampCapacity(e.target.value)}
           />
-          <div className="sm:col-span-2">
-            <Textarea
-              label="Description"
-              required
-              value={campDescription}
-              onChange={(e) => setCampDescription(e.target.value)}
-            />
-          </div>
           <Input
             label="Start Date & Time"
             type="datetime-local"
@@ -1656,50 +1709,44 @@ export function CampOperationsWorkspace({
             value={campEnd}
             onChange={(e) => setCampEnd(e.target.value)}
           />
-          <Input
-            label="Max Capacity"
-            type="number"
-            min={1}
-            value={campCapacity}
-            onChange={(e) => setCampCapacity(e.target.value)}
-          />
-          {!editingCampId ? (
-            <Select
-              label="Initial State"
-              value={campInitialState}
-              onChange={(e) => setCampInitialState(e.target.value as CampLifecycleState)}
-              options={
-                roleScope === "ADMIN"
-                  ? [
-                      { value: "DRAFT", label: "Draft" },
-                      { value: "APPROVED", label: "Approved" },
-                      { value: "SCHEDULED", label: "Scheduled" },
-                      { value: "REGISTRATION_OPEN", label: "Registration Open" },
-                    ]
-                  : [
-                      { value: "DRAFT", label: "Draft" },
-                      { value: "PENDING_APPROVAL", label: "Submit for Approval" },
-                    ]
-              }
-            />
-          ) : null}
-          <Input
-            label="Specialties (comma-separated)"
-            value={campSpecialties}
-            onChange={(e) => setCampSpecialties(e.target.value)}
-          />
-          <Input
-            label="Required Facilities (comma-separated)"
-            value={campFacilities}
-            onChange={(e) => setCampFacilities(e.target.value)}
-          />
           <div className="sm:col-span-2">
-            <Textarea
-              label="Field Operational Instructions"
-              value={campInstructions}
-              onChange={(e) => setCampInstructions(e.target.value)}
+            <Input
+              label="Medical Specialties (Optional)"
+              placeholder="e.g. General Medicine, Pediatrics, Vision Care (comma-separated)"
+              value={campSpecialties}
+              onChange={(e) => setCampSpecialties(e.target.value)}
             />
           </div>
+          <div className="sm:col-span-2">
+            <Textarea
+              label="Description (Optional)"
+              rows={3}
+              placeholder="Optional: describe screenings, eligibility notes, or arrival instructions..."
+              value={campDescription}
+              onChange={(e) => setCampDescription(e.target.value)}
+            />
+          </div>
+          {editingCampId ? (
+            <>
+              <Input
+                label="Category"
+                value={campCategory}
+                onChange={(e) => setCampCategory(e.target.value)}
+              />
+              <Input
+                label="Required Facilities (comma-separated)"
+                value={campFacilities}
+                onChange={(e) => setCampFacilities(e.target.value)}
+              />
+              <div className="sm:col-span-2">
+                <Textarea
+                  label="Field Operational Instructions"
+                  value={campInstructions}
+                  onChange={(e) => setCampInstructions(e.target.value)}
+                />
+              </div>
+            </>
+          ) : null}
         </div>
       </Dialog>
 

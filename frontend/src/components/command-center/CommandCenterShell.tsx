@@ -74,27 +74,27 @@ const TONE_TO_BADGE: Record<CommandTone, BadgeTone> = {
  * - Flat lower container slot (`children`) for tables, schedules, and audit logs
  */
 const CORNER_GLOW_PRIMARY: Record<RoleAccent, string> = {
-  cyan: "bg-neon-cyan/[0.13]",
-  violet: "bg-accent-violet/[0.16]",
-  amber: "bg-accent-amber/[0.14]",
-  mint: "bg-accent-mint/[0.14]",
-  coral: "bg-accent-coral/[0.14]",
+  cyan: "hidden",
+  violet: "hidden",
+  amber: "hidden",
+  mint: "hidden",
+  coral: "hidden",
 };
 
 const CORNER_GLOW_SECONDARY: Record<RoleAccent, string> = {
-  cyan: "bg-electric-blue/[0.16]",
-  violet: "bg-neon-cyan/[0.12]",
-  amber: "bg-accent-coral/[0.13]",
-  mint: "bg-neon-cyan/[0.13]",
-  coral: "bg-accent-amber/[0.13]",
+  cyan: "hidden",
+  violet: "hidden",
+  amber: "hidden",
+  mint: "hidden",
+  coral: "hidden",
 };
 
 const ACTIVE_PILL_ACCENT: Record<RoleAccent, string> = {
-  cyan: "bg-neon-cyan/20 text-neon-cyan ring-1 ring-inset ring-neon-cyan/45",
-  violet: "bg-accent-violet/20 text-violet-200 ring-1 ring-inset ring-accent-violet/50",
-  amber: "bg-accent-amber/20 text-amber-200 ring-1 ring-inset ring-accent-amber/50",
-  mint: "bg-accent-mint/20 text-accent-mint ring-1 ring-inset ring-accent-mint/50",
-  coral: "bg-accent-coral/20 text-rose-200 ring-1 ring-inset ring-accent-coral/50",
+  cyan: "bg-mint-surface text-forest-teal ring-1 ring-inset ring-brand-turquoise/40",
+  violet: "bg-mint-surface text-forest-teal ring-1 ring-inset ring-forest-teal/35",
+  amber: "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-300",
+  mint: "bg-mint-surface text-forest-teal ring-1 ring-inset ring-brand-turquoise/40",
+  coral: "bg-red-50 text-red-700 ring-1 ring-inset ring-red-200",
 };
 
 export function CommandCenterShell({
@@ -187,7 +187,7 @@ export function CommandCenterShell({
       {/* Main Spatial Command Center Canvas */}
       <section
         aria-label="Camp Command Center"
-        className="relative overflow-hidden rounded-3xl border border-white/12 bg-midnight p-4 shadow-glass sm:p-5 lg:p-6"
+        className="relative overflow-hidden rounded-2xl border border-clinical-border bg-white p-4 shadow-teal-sm sm:p-5 lg:p-6"
       >
         {/* Corner Atmospheric Glows */}
         <div
@@ -211,7 +211,7 @@ export function CommandCenterShell({
 
         <div className="relative z-10 space-y-5">
           {/* Top Status Strip */}
-          <header className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-obsidian/75 px-4 py-3.5 backdrop-blur-xl sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+          <header className="flex flex-col gap-4 rounded-xl border border-clinical-border bg-soft-bg px-4 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge label={badgeLabel} tone={badgeTone} dot />
@@ -239,10 +239,10 @@ export function CommandCenterShell({
                     aria-label="Select active health camp"
                     value={selectedCamp?.id ?? ""}
                     onChange={(e) => onSelectCamp(e.target.value)}
-                    className="glass-control h-9 max-w-[260px] rounded-xl px-3 text-xs font-medium text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                    className="h-9 max-w-[260px] rounded-xl border border-clinical-border bg-white px-3 text-xs font-medium text-forest-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-turquoise"
                   >
                     {camps.map((camp) => (
-                      <option key={camp.id} value={camp.id} className="bg-obsidian">
+                      <option key={camp.id} value={camp.id} className="bg-white">
                         {camp.title} ({camp.locationLabel})
                       </option>
                     ))}

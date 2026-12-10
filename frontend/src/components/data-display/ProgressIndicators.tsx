@@ -9,9 +9,9 @@ interface ProgressBarProps {
 }
 
 const FILL_CLASSES = {
-  cyan: "from-electric-blue to-neon-cyan",
-  emerald: "from-emerald-500 to-teal-300",
-  amber: "from-amber-500 to-yellow-300",
+  cyan: "from-clinical-teal to-brand-mint",
+  emerald: "from-emerald-600 to-emerald-400",
+  amber: "from-amber-600 to-amber-400",
 };
 
 export function ProgressBar({
@@ -45,7 +45,7 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label || "Progress"}
-        className="h-2.5 w-full overflow-hidden rounded-full border border-white/10 bg-obsidian"
+        className="h-2.5 w-full overflow-hidden rounded-full border border-clinical-border bg-soft-bg"
       >
         <div
           className={cn(
@@ -88,7 +88,7 @@ export function CircularProgress({
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke="rgba(244, 248, 255, 0.1)"
+            stroke="#DCE6E3"
             strokeWidth={strokeWidth}
             fill="transparent"
           />
@@ -96,7 +96,7 @@ export function CircularProgress({
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke="#00D9FF"
+            stroke="#0D9488"
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={offset}

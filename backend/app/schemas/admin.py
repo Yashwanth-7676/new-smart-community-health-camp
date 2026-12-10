@@ -197,7 +197,7 @@ class HealthCampCreate(BaseModel):
     """Create a community health camp."""
 
     title: str = Field(min_length=3, max_length=180)
-    description: str = Field(min_length=10, max_length=3000)
+    description: str = Field(default="", max_length=3000)
     location_id: UUID
     organizer_id: UUID | None = None
     specialties: list[str] = Field(default_factory=list)

@@ -25,17 +25,17 @@ interface BadgeProps {
 }
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "border-white/15 bg-white/5 text-ink-secondary",
-  cyan: "border-neon-cyan/35 bg-neon-cyan/10 text-neon-cyan",
-  blue: "border-electric-blue/40 bg-electric-blue/15 text-blue-300",
-  emerald: "border-accent-mint/40 bg-accent-mint/12 text-accent-mint",
-  mint: "border-accent-mint/40 bg-accent-mint/12 text-accent-mint",
-  amber: "border-accent-amber/40 bg-accent-amber/12 text-amber-300",
-  crimson: "border-accent-coral/45 bg-accent-coral/15 text-rose-200",
-  coral: "border-accent-coral/45 bg-accent-coral/15 text-rose-200",
-  violet: "border-accent-violet/45 bg-accent-violet/15 text-violet-300",
-  magenta: "border-accent-magenta/45 bg-accent-magenta/12 text-fuchsia-300",
-  info: "border-neon-cyan/35 bg-neon-cyan/10 text-sky-300",
+  neutral: "border-clinical-border bg-soft-bg text-ink-secondary",
+  cyan: "border-brand-turquoise/30 bg-mint-surface text-clinical-teal",
+  blue: "border-teal-200 bg-teal-50 text-teal-800",
+  emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  mint: "border-brand-turquoise/30 bg-mint-surface text-clinical-teal",
+  amber: "border-amber-200 bg-amber-50 text-amber-800",
+  crimson: "border-red-200 bg-red-50 text-red-700",
+  coral: "border-red-200 bg-red-50 text-red-700",
+  violet: "border-clinical-border bg-mint-surface text-forest-teal",
+  magenta: "border-teal-200 bg-teal-50 text-teal-800",
+  info: "border-brand-turquoise/30 bg-mint-surface text-clinical-teal",
 };
 
 const DOT_CLASSES: Record<BadgeTone, string> = {

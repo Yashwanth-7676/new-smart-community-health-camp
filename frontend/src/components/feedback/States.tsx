@@ -9,7 +9,7 @@ export function Skeleton({ className }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-lg bg-surface-elevated/70", className)}
+      className={cn("animate-pulse rounded-lg bg-[#e2ece9]", className)}
     />
   );
 }
@@ -32,11 +32,11 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-obsidian/50 px-6 py-10 text-center",
+        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-clinical-border bg-white px-6 py-10 text-center",
         className
       )}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-neon-cyan/25 bg-neon-cyan/10 text-neon-cyan">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-surface text-clinical-teal">
         {icon}
       </div>
       <h3 className="mt-4 font-display text-base font-semibold text-ink-primary">

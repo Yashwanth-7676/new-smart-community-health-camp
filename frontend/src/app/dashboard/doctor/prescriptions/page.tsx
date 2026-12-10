@@ -835,8 +835,8 @@ function DoctorPrescriptionsInner() {
                 </div>
 
                 {rx.incomplete_warnings && rx.incomplete_warnings.length > 0 && (
-                  <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-200">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                     <div>{rx.incomplete_warnings.join(" ")}</div>
                   </div>
                 )}
@@ -845,7 +845,7 @@ function DoctorPrescriptionsInner() {
                   {rx.items.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-white/10 bg-obsidian/75 p-3 text-xs"
+                      className="rounded-xl border border-clinical-border bg-soft-bg p-3 text-xs"
                     >
                       <p className="font-semibold text-ink-primary">
                         {item.medication_name}
