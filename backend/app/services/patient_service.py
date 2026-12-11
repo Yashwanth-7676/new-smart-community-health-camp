@@ -348,6 +348,7 @@ async def list_discoverable_camps(
     db: AsyncSession,
     patient_user_id: UUID,
     *,
+    is_demo: bool = False,
     search: str = "",
     service: str = "",
     date_from: str = "",
@@ -365,6 +366,10 @@ async def list_discoverable_camps(
             HealthCamp.lifecycle_state.in_(PUBLIC_DISCOVERABLE_LIFECYCLE_STATES),
         )
     )
+    if is_demo:
+        stmt = stmt.where(HealthCamp.is_demo.is_(True))
+    else:
+        stmt = stmt.where(HealthCamp.is_demo.is_(False))
     if search.strip():
         p = f"%{search.strip()}%"
         stmt = stmt.where(
@@ -417,14 +422,14 @@ async def list_discoverable_camps(
 
 
 async def get_patient_camp_detail(
-    db: AsyncSession, camp_id: UUID, patient_user_id: UUID
+    db: AsyncSession, camp_id: UUID, patient_user_id: UUID, *, is_demo: bool = False
 ) -> PatientCampItem:
     """Return detailed camp view for a patient."""
     row = (
         await db.execute(
             select(HealthCamp, CampLocation)
             .join(CampLocation, CampLocation.id == HealthCamp.location_id)
-            .where(HealthCamp.id == camp_id)
+            .where(HealthCamp.id == camp_id, HealthCamp.is_demo.is_(is_demo))
         )
     ).first()
     if row is None:

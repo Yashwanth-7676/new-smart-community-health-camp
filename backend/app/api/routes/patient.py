@@ -115,6 +115,7 @@ async def patient_discover_camps(
     return await list_discoverable_camps(
         db,
         patient.id,
+        is_demo=patient.is_demo,
         search=search,
         service=service,
         date_from=date_from,
@@ -132,7 +133,9 @@ async def patient_camp_detail(
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> PatientCampItem:
     """Get detailed information for a specific health camp."""
-    return await get_patient_camp_detail(db, camp_id, patient.id)
+    return await get_patient_camp_detail(
+        db, camp_id, patient.id, is_demo=patient.is_demo
+    )
 
 
 @router.post(

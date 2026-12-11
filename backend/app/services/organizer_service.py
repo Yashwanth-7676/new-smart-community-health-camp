@@ -418,17 +418,17 @@ async def list_organizer_locations(
     db: AsyncSession, organizer: User
 ) -> list[OrganizerLocationItem]:
     """List venues created by this organizer or shared platform venues."""
-    rows = (
-        await db.execute(
-            select(CampLocation)
-            .where(
-                or_(
-                    CampLocation.created_by_user_id == organizer.id,
-                    CampLocation.created_by_user_id.is_(None),
-                )
+    if organizer.is_demo:
+        stmt = select(CampLocation).where(CampLocation.created_by_user_id == organizer.id)
+    else:
+        stmt = select(CampLocation).where(
+            or_(
+                CampLocation.created_by_user_id == organizer.id,
+                CampLocation.created_by_user_id.is_(None),
             )
-            .order_by(CampLocation.created_at.desc())
         )
+    rows = (
+        await db.execute(stmt.order_by(CampLocation.created_at.desc()))
     ).scalars().all()
     return [
         OrganizerLocationItem(
@@ -917,7 +917,7 @@ async def update_organizer_camp(
 
 
 async def list_eligible_doctors(
-    db: AsyncSession, search: str = ""
+    db: AsyncSession, search: str = "", *, is_demo: bool = False
 ) -> list[OrganizerEligibleDoctorItem]:
     """List administrator-verified active doctors eligible for camp assignment."""
     stmt = (
@@ -927,6 +927,7 @@ async def list_eligible_doctors(
             User.role == UserRole.DOCTOR,
             User.account_status == AccountStatus.ACTIVE,
             DoctorProfile.verification_status == ApprovalStatus.APPROVED,
+            User.is_demo.is_(is_demo),
         )
     )
     if search.strip():
@@ -1077,7 +1078,7 @@ async def remove_doctor_from_camp(
 
 
 async def list_eligible_volunteers(
-    db: AsyncSession, search: str = ""
+    db: AsyncSession, search: str = "", *, is_demo: bool = False
 ) -> list[OrganizerEligibleVolunteerItem]:
     """List active volunteers eligible for camp support roles."""
     stmt = (
@@ -1086,6 +1087,7 @@ async def list_eligible_volunteers(
         .where(
             User.role == UserRole.VOLUNTEER,
             User.account_status == AccountStatus.ACTIVE,
+            User.is_demo.is_(is_demo),
         )
     )
     if search.strip():

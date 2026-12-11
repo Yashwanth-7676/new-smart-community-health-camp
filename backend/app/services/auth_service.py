@@ -114,6 +114,7 @@ def to_user_response(user: User) -> UserResponse:
         account_status=user.account_status,
         is_email_verified=user.is_email_verified,
         must_change_password=user.must_change_password,
+        is_demo=user.is_demo,
         dashboard_path=resolve_dashboard_path(user),
         profile=profile_summary,
         created_at=user.created_at,

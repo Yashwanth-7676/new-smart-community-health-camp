@@ -23,6 +23,7 @@ REFRESH_COOKIE_NAME = "schcms_refresh"
 
 
 async def get_current_user(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
@@ -73,6 +74,16 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Account is {user.account_status.value.lower()}.",
+        )
+
+    if (
+        user.is_demo
+        and request.method not in ("GET", "HEAD", "OPTIONS")
+        and request.url.path not in ("/api/auth/logout", "/api/auth/refresh")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo mode is read-only. Changes cannot be saved in demonstration mode.",
         )
 
     return user

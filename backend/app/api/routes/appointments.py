@@ -48,14 +48,21 @@ router = APIRouter(
 @router.get("/availability", response_model=DoctorAvailabilityBundleResponse)
 async def get_public_doctor_availability(
     doctor_user_id: UUID,
+    current_user: Annotated[User, Depends(require_active_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> DoctorAvailabilityBundleResponse:
     """View configured weekly rules & exceptions for a doctor."""
-    return await get_doctor_availability_bundle(db, doctor_user_id)
+    return await get_doctor_availability_bundle(
+        db,
+        doctor_user_id,
+        public_only=True,
+        is_demo=current_user.is_demo,
+    )
 
 
 @router.get("/slots", response_model=SlotGenerationResponse)
 async def list_generated_slots(
+    current_user: Annotated[User, Depends(require_active_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
     camp_id: UUID | None = None,
     doctor_user_id: UUID | None = None,
@@ -69,6 +76,7 @@ async def list_generated_slots(
         doctor_user_id=doctor_user_id,
         target_date=target_date,
         allow_legacy_fallback=fallback_legacy,
+        is_demo=current_user.is_demo,
     )
 
 

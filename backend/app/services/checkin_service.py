@@ -416,6 +416,12 @@ async def _resolve_staff_camp_access(
         )
     camp, loc = row
 
+    if camp.is_demo != user.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Health camp not found.",
+        )
+
     if user.account_status != AccountStatus.ACTIVE:
         await _deny_checkin_access(
             db,

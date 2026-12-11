@@ -213,8 +213,20 @@ async def _ensure_doctor_active_verified(
         )
 
 
+NON_PUBLIC_CAMP_LIFECYCLE_STATES = (
+    CampLifecycleState.DRAFT,
+    CampLifecycleState.PENDING_APPROVAL,
+    CampLifecycleState.CANCELLED,
+    CampLifecycleState.COMPLETED,
+)
+
+
 async def get_doctor_availability_bundle(
-    db: AsyncSession, doctor_user_id: UUID
+    db: AsyncSession,
+    doctor_user_id: UUID,
+    *,
+    public_only: bool = False,
+    is_demo: bool = False,
 ) -> DoctorAvailabilityBundleResponse:
     """Load recurring weekly rules & date exceptions for a doctor."""
     weekly_rows = (
@@ -247,14 +259,24 @@ async def get_doctor_availability_bundle(
     } | {e.camp_id for e in exc_rows if e.camp_id is not None}
     camp_titles: dict[UUID, str] = {}
     if camp_ids:
-        crows = (
-            await db.execute(
-                select(HealthCamp.id, HealthCamp.title).where(
-                    HealthCamp.id.in_(camp_ids)
-                )
+        camp_stmt = select(HealthCamp.id, HealthCamp.title).where(
+            HealthCamp.id.in_(camp_ids)
+        )
+        if public_only:
+            camp_stmt = camp_stmt.where(
+                HealthCamp.is_demo.is_(is_demo),
+                HealthCamp.lifecycle_state.notin_(NON_PUBLIC_CAMP_LIFECYCLE_STATES),
             )
-        ).all()
+        crows = (await db.execute(camp_stmt)).all()
         camp_titles = {cid: title for cid, title in crows}
+
+    if public_only:
+        weekly_rows = [
+            r for r in weekly_rows if r.camp_id is None or r.camp_id in camp_titles
+        ]
+        exc_rows = [
+            e for e in exc_rows if e.camp_id is None or e.camp_id in camp_titles
+        ]
 
     return DoctorAvailabilityBundleResponse(
         weekly_rules=[
@@ -774,16 +796,9 @@ async def _compute_slots_for_camp_doctor(
     return generated
 
 
-async def query_available_slots(
-    db: AsyncSession,
-    *,
-    camp_id: UUID | None = None,
-    doctor_user_id: UUID | None = None,
-    target_date: date | None = None,
-    allow_legacy_fallback: bool = False,
-) -> SlotGenerationResponse:
-    """Compute available slots across camps/doctors + deterministic recommendations."""
-    stmt = (
+def _public_slot_base_stmt(*, is_demo: bool = False):
+    """Base query for publicly eligible camp doctor assignments."""
+    return (
         select(CampDoctorAssignment, HealthCamp, CampLocation, User, DoctorProfile)
         .join(HealthCamp, HealthCamp.id == CampDoctorAssignment.camp_id)
         .join(CampLocation, CampLocation.id == HealthCamp.location_id)
@@ -791,18 +806,26 @@ async def query_available_slots(
         .join(DoctorProfile, DoctorProfile.user_id == User.id)
         .where(
             User.account_status == AccountStatus.ACTIVE,
+            User.is_demo.is_(is_demo),
             DoctorProfile.verification_status == ApprovalStatus.APPROVED,
+            HealthCamp.is_demo.is_(is_demo),
             HealthCamp.status.in_([CampStatus.UPCOMING, CampStatus.ONGOING]),
-            HealthCamp.lifecycle_state.notin_(
-                [
-                    CampLifecycleState.DRAFT,
-                    CampLifecycleState.PENDING_APPROVAL,
-                    CampLifecycleState.CANCELLED,
-                    CampLifecycleState.COMPLETED,
-                ]
-            ),
+            HealthCamp.lifecycle_state.notin_(NON_PUBLIC_CAMP_LIFECYCLE_STATES),
         )
     )
+
+
+async def query_available_slots(
+    db: AsyncSession,
+    *,
+    camp_id: UUID | None = None,
+    doctor_user_id: UUID | None = None,
+    target_date: date | None = None,
+    allow_legacy_fallback: bool = False,
+    is_demo: bool = False,
+) -> SlotGenerationResponse:
+    """Compute available slots across camps/doctors + deterministic recommendations."""
+    stmt = _public_slot_base_stmt(is_demo=is_demo)
     if camp_id is not None:
         stmt = stmt.where(HealthCamp.id == camp_id)
     if doctor_user_id is not None:
@@ -829,18 +852,7 @@ async def query_available_slots(
     # Deterministic recommendations across broader camp / city context
     broad_slots = all_slots
     if target_date is not None or doctor_user_id is not None:
-        broad_stmt = (
-            select(CampDoctorAssignment, HealthCamp, CampLocation, User, DoctorProfile)
-            .join(HealthCamp, HealthCamp.id == CampDoctorAssignment.camp_id)
-            .join(CampLocation, CampLocation.id == HealthCamp.location_id)
-            .join(User, User.id == CampDoctorAssignment.doctor_user_id)
-            .join(DoctorProfile, DoctorProfile.user_id == User.id)
-            .where(
-                User.account_status == AccountStatus.ACTIVE,
-                DoctorProfile.verification_status == ApprovalStatus.APPROVED,
-                HealthCamp.status.in_([CampStatus.UPCOMING, CampStatus.ONGOING]),
-            )
-        )
+        broad_stmt = _public_slot_base_stmt(is_demo=is_demo)
         broad_rows = (await db.execute(broad_stmt)).all()
         broad_slots = []
         for _, c, loc_obj, u, p in broad_rows:

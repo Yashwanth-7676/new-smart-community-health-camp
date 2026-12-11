@@ -10,17 +10,19 @@ import {
 } from "react";
 import { readBrowserCookie, setAccessToken } from "@/services/api-client";
 import {
+  demoLoginRequest,
   fetchMeRequest,
   loginRequest,
   logoutRequest,
   refreshSessionRequest,
 } from "@/services/auth.service";
-import type { AuthUser } from "@/types/auth";
+import type { AuthUser, DemoRole } from "@/types/auth";
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string, rememberMe: boolean) => Promise<AuthUser>;
+  demoLogin: (role: DemoRole) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
   setAuthenticatedUser: (user: AuthUser) => void;
@@ -88,6 +90,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const demoLogin = useCallback(async (role: DemoRole): Promise<AuthUser> => {
+    const res = await demoLoginRequest(role);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   const logout = useCallback(async () => {
     await logoutRequest();
     setUser(null);
@@ -95,7 +103,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, logout, refreshUser, setAuthenticatedUser: setUser }}
+      value={{
+        user,
+        loading,
+        login,
+        demoLogin,
+        logout,
+        refreshUser,
+        setAuthenticatedUser: setUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

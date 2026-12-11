@@ -280,11 +280,32 @@ async def _matching_camp_ids(db: AsyncSession, f: AnalyticsFilterEcho) -> list[U
 
 async def get_filter_options(db: AsyncSession, actor: User) -> AnalyticsFilterOptionsResponse:
     """Return scoped dropdown filter options for locations, camps, organizations & doctors."""
-    locs = (
-        await db.execute(select(CampLocation.id, CampLocation.name).order_by(CampLocation.name))
-    ).all()
+    if actor.is_demo:
+        loc_stmt = (
+            select(CampLocation.id, CampLocation.name)
+            .join(User, User.id == CampLocation.created_by_user_id)
+            .where(User.is_demo.is_(True))
+            .order_by(CampLocation.name)
+        )
+    else:
+        loc_stmt = (
+            select(CampLocation.id, CampLocation.name)
+            .outerjoin(User, User.id == CampLocation.created_by_user_id)
+            .where(
+                or_(
+                    CampLocation.created_by_user_id.is_(None),
+                    User.is_demo.is_(False),
+                )
+            )
+            .order_by(CampLocation.name)
+        )
+    locs = (await db.execute(loc_stmt)).all()
 
-    camp_stmt = select(HealthCamp.id, HealthCamp.title).order_by(desc(HealthCamp.start_datetime))
+    camp_stmt = (
+        select(HealthCamp.id, HealthCamp.title)
+        .where(HealthCamp.is_demo.is_(actor.is_demo))
+        .order_by(desc(HealthCamp.start_datetime))
+    )
     if actor.role == UserRole.ORGANIZER:
         camp_stmt = camp_stmt.where(HealthCamp.organizer_id == actor.id)
     camps = (await db.execute(camp_stmt.limit(100))).all()
@@ -295,6 +316,7 @@ async def get_filter_options(db: AsyncSession, actor: User) -> AnalyticsFilterOp
             await db.execute(
                 select(User.id, OrganizerProfile.organization_name)
                 .join(OrganizerProfile, OrganizerProfile.user_id == User.id)
+                .where(User.is_demo.is_(actor.is_demo))
                 .order_by(OrganizerProfile.organization_name)
             )
         ).all()
@@ -312,7 +334,10 @@ async def get_filter_options(db: AsyncSession, actor: User) -> AnalyticsFilterOp
     docs = (
         await db.execute(
             select(User.id, User.full_name)
-            .where(User.role == UserRole.DOCTOR)
+            .where(
+                User.role == UserRole.DOCTOR,
+                User.is_demo.is_(actor.is_demo),
+            )
             .order_by(User.full_name)
             .limit(100)
         )

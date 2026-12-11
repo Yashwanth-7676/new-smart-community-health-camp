@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     remember_me_refresh_days: int = 30
     email_verify_expire_hours: int = 24
     require_email_verification: bool | None = None
+    demo_mode_enabled: bool = False
     password_reset_expire_minutes: int = 30
     cookie_secure: bool = False
     field_encryption_key: str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="

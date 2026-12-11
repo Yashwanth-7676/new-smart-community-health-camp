@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import pulseMark from "@/assets/pulse-mark.svg";
 import { useAuth } from "@/components/auth/AuthContext";
+import { Alert } from "@/components/feedback/Alert";
 import { useToast } from "@/components/feedback/Toast";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { IconButton } from "@/components/ui/Button";
@@ -277,6 +278,15 @@ export function PortalShell({
           tabIndex={-1}
           className="flex-1 p-4 outline-none sm:p-6 lg:p-8"
         >
+          {user?.is_demo ? (
+            <div className="mb-5">
+              <Alert
+                variant="info"
+                title="Read-Only Demo Mode Active"
+                description="You are exploring PulseCamp Health with an isolated demonstration account. Production records are hidden and changes cannot be saved."
+              />
+            </div>
+          ) : null}
           {children}
         </main>
       </div>

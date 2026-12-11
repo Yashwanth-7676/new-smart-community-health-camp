@@ -129,6 +129,12 @@ class ResetPasswordRequest(BaseModel):
         return self
 
 
+class DemoLoginRequest(BaseModel):
+    """One-click demonstration login payload (non-Admin roles only)."""
+
+    role: str = Field(min_length=3, max_length=24)
+
+
 class RoleProfileSummary(BaseModel):
     """Role-specific status metadata exposed to the authenticated user."""
 
@@ -153,6 +159,7 @@ class UserResponse(BaseModel):
     account_status: AccountStatus
     is_email_verified: bool
     must_change_password: bool = False
+    is_demo: bool = False
     dashboard_path: str
     profile: RoleProfileSummary
     created_at: datetime

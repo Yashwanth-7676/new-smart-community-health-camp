@@ -2,6 +2,7 @@ import { apiRequest, setAccessToken } from "@/services/api-client";
 import type {
   AuthTokenResponse,
   AuthUser,
+  DemoRole,
   RegisterPayload,
   RegisterResponse,
 } from "@/types/auth";
@@ -15,6 +16,16 @@ export async function loginRequest(
     method: "POST",
     skipAuth: true,
     body: JSON.stringify({ email, password, remember_me: rememberMe }),
+  });
+  setAccessToken(data.access_token);
+  return data;
+}
+
+export async function demoLoginRequest(role: DemoRole): Promise<AuthTokenResponse> {
+  const data = await apiRequest<AuthTokenResponse>("/auth/demo-login", {
+    method: "POST",
+    skipAuth: true,
+    body: JSON.stringify({ role }),
   });
   setAccessToken(data.access_token);
   return data;

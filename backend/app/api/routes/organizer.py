@@ -196,11 +196,12 @@ async def organizer_camp_announcement(
 
 @router.get("/doctors", response_model=list[OrganizerEligibleDoctorItem])
 async def organizer_eligible_doctors(
+    organizer: Annotated[User, Depends(require_approved_organizer)],
     db: Annotated[AsyncSession, Depends(get_db)],
     search: str = Query(default="", max_length=120),
 ) -> list[OrganizerEligibleDoctorItem]:
     """List verified active doctors eligible for camp scheduling."""
-    return await list_eligible_doctors(db, search)
+    return await list_eligible_doctors(db, search, is_demo=organizer.is_demo)
 
 
 @router.get(
@@ -248,11 +249,12 @@ async def organizer_remove_doctor(
 
 @router.get("/volunteers", response_model=list[OrganizerEligibleVolunteerItem])
 async def organizer_eligible_volunteers(
+    organizer: Annotated[User, Depends(require_approved_organizer)],
     db: Annotated[AsyncSession, Depends(get_db)],
     search: str = Query(default="", max_length=120),
 ) -> list[OrganizerEligibleVolunteerItem]:
     """List active volunteers eligible for camp support."""
-    return await list_eligible_volunteers(db, search)
+    return await list_eligible_volunteers(db, search, is_demo=organizer.is_demo)
 
 
 @router.get(

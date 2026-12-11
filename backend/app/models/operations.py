@@ -337,6 +337,9 @@ class HealthCamp(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     contact_info: Mapped[str | None] = mapped_column(String(255), nullable=True)
     cancellation_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     status: Mapped[CampStatus] = mapped_column(
         Enum(CampStatus, name="camp_status_enum"),
         default=CampStatus.UPCOMING,

@@ -22,6 +22,10 @@ services:
         value: "false"
       - key: SCHCMS_REQUIRE_EMAIL_VERIFICATION
         value: "false"
+      # College-demo deployment flag: keep "true" only on the demo Render service.
+      # Any production deployment with real patient data MUST override this to "false" in the Render dashboard.
+      - key: SCHCMS_DEMO_MODE_ENABLED
+        value: "true"
       - key: SCHCMS_SMS_WORKER_ENABLED
         value: "false"
       # Restrictive loopback default: Render uses dynamic internal proxies without a published static CIDR.

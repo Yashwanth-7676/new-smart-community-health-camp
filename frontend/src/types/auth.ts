@@ -51,6 +51,8 @@ export interface RoleProfileSummary {
   availability: string | null;
 }
 
+export type DemoRole = "PATIENT" | "DOCTOR" | "ORGANIZER" | "VOLUNTEER";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -60,6 +62,7 @@ export interface AuthUser {
   account_status: AccountStatus;
   is_email_verified: boolean;
   must_change_password?: boolean;
+  is_demo?: boolean;
   dashboard_path: string;
   profile: RoleProfileSummary;
   created_at: string;

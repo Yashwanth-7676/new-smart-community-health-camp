@@ -3,7 +3,15 @@
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarRange,
+  Eye,
+  EyeOff,
+  HandHeart,
+  Stethoscope,
+  User,
+} from "lucide-react";
 import { useAuth } from "@/components/auth/AuthContext";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Alert } from "@/components/feedback/Alert";
@@ -13,11 +21,23 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/FormControls";
 import { Checkbox } from "@/components/ui/SelectionControls";
 import { extractApiErrorMessage } from "@/services/api-client";
+import type { DemoRole } from "@/types/auth";
+
+const DEMO_PORTAL_OPTIONS: Array<{
+  role: DemoRole;
+  label: string;
+  icon: typeof User;
+}> = [
+  { role: "PATIENT", label: "Continue as Patient", icon: User },
+  { role: "DOCTOR", label: "Continue as Doctor", icon: Stethoscope },
+  { role: "ORGANIZER", label: "Continue as Organizer", icon: CalendarRange },
+  { role: "VOLUNTEER", label: "Continue as Volunteer", icon: HandHeart },
+];
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login } = useAuth();
+  const { login, demoLogin } = useAuth();
   const { pushToast } = useToast();
 
   const [email, setEmail] = useState("");
@@ -25,10 +45,14 @@ function LoginFormContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<DemoRole | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const isBusy = submitting || demoLoadingRole !== null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isBusy) return;
     setErrorMsg(null);
 
     if (!email.trim() || !password) {
@@ -63,6 +87,25 @@ function LoginFormContent() {
       );
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = async (role: DemoRole) => {
+    if (isBusy) return;
+    setErrorMsg(null);
+    setDemoLoadingRole(role);
+    try {
+      const demoUser = await demoLogin(role);
+      pushToast({
+        title: `Demo Mode: ${demoUser.full_name}`,
+        description: `Exploring as ${demoUser.role} (read-only demonstration)`,
+        tone: "info",
+      });
+      router.push(demoUser.dashboard_path);
+    } catch (err) {
+      setErrorMsg(extractApiErrorMessage(err, "Demo login is unavailable right now."));
+    } finally {
+      setDemoLoadingRole(null);
     }
   };
 
@@ -149,6 +192,7 @@ function LoginFormContent() {
             variant="primary"
             size="lg"
             loading={submitting}
+            disabled={isBusy}
             rightIcon={<ArrowRight className="h-4 w-4" />}
             className="w-full"
           >
@@ -156,7 +200,43 @@ function LoginFormContent() {
           </Button>
         </form>
 
-        <div className="mt-8 border-t border-clinical-border pt-6 text-center text-sm text-ink-secondary">
+        <section
+          aria-labelledby="demo-explore-heading"
+          className="mt-8 rounded-2xl border border-clinical-border bg-mint-surface/60 p-5"
+        >
+          <h3
+            id="demo-explore-heading"
+            className="font-display text-base font-semibold text-forest-teal"
+          >
+            Explore PulseCamp Health
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+            Experience the platform using demonstration accounts. No registration
+            required.
+          </p>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {DEMO_PORTAL_OPTIONS.map(({ role, label, icon: Icon }) => {
+              const active = demoLoadingRole === role;
+              return (
+                <Button
+                  key={role}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  loading={active}
+                  disabled={isBusy}
+                  leftIcon={<Icon className="h-4 w-4 text-clinical-teal" />}
+                  onClick={() => void handleDemoLogin(role)}
+                  className="justify-start border-clinical-border bg-white text-forest-teal hover:border-clinical-teal hover:bg-mint-surface"
+                >
+                  {active ? "Starting Demo..." : label}
+                </Button>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="mt-6 border-t border-clinical-border pt-6 text-center text-sm text-ink-secondary">
           New to PulseCamp Health?{" "}
           <Link
             href="/auth/register"

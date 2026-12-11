@@ -18,6 +18,7 @@ from app.models.user import User
 from app.schemas.auth import (
     AuthTokenResponse,
     ChangePasswordRequest,
+    DemoLoginRequest,
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
@@ -40,6 +41,7 @@ from app.services.auth_service import (
     to_user_response,
     verify_user_email,
 )
+from app.services.demo_service import authenticate_demo_user
 from app.services.email_service import EmailService, get_email_service
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -128,6 +130,28 @@ async def login(
     )
     token_resp, raw_refresh, csrf_token, max_age = await authenticate_user(
         db, payload, settings, ip
+    )
+    _set_auth_cookies(response, settings, raw_refresh, csrf_token, max_age)
+    return token_resp
+
+
+@router.post("/demo-login", response_model=AuthTokenResponse)
+async def demo_login(
+    request: Request,
+    response: Response,
+    payload: DemoLoginRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AuthTokenResponse:
+    """Authenticate an isolated demonstration account for non-Admin roles."""
+    ip = request.client.host if request.client else "unknown"
+    await auth_rate_limiter.check_async(
+        f"demo-login:ip:{ip}",
+        limit=20,
+        window_seconds=60,
+    )
+    token_resp, raw_refresh, csrf_token, max_age = await authenticate_demo_user(
+        db, payload.role, settings, ip
     )
     _set_auth_cookies(response, settings, raw_refresh, csrf_token, max_age)
     return token_resp

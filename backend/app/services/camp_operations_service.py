@@ -260,6 +260,12 @@ async def _resolve_camp_access(
         )
     camp, loc = row
 
+    if camp.is_demo != user.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Health camp not found.",
+        )
+
     if user.role == UserRole.ADMIN:
         _require_approved_manager_status(user)
         return camp, loc, "ADMIN"
@@ -501,12 +507,15 @@ async def list_operation_locations(
     stmt = select(CampLocation).order_by(CampLocation.created_at.desc())
     if user.role == UserRole.ORGANIZER:
         _require_approved_manager_status(user)
-        stmt = stmt.where(
-            or_(
-                CampLocation.created_by_user_id == user.id,
-                CampLocation.created_by_user_id.is_(None),
+        if user.is_demo:
+            stmt = stmt.where(CampLocation.created_by_user_id == user.id)
+        else:
+            stmt = stmt.where(
+                or_(
+                    CampLocation.created_by_user_id == user.id,
+                    CampLocation.created_by_user_id.is_(None),
+                )
             )
-        )
     elif user.role != UserRole.ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -764,6 +773,10 @@ async def list_camps_scoped(
         stmt = stmt.where(
             HealthCamp.lifecycle_state.in_(PUBLIC_DISCOVERABLE_LIFECYCLE_STATES)
         )
+    if user.is_demo:
+        stmt = stmt.where(HealthCamp.is_demo.is_(True))
+    elif user.role != UserRole.ADMIN:
+        stmt = stmt.where(HealthCamp.is_demo.is_(False))
 
     if search.strip():
         pat = f"%{search.strip()}%"
